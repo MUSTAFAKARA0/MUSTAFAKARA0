@@ -70,6 +70,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const flushRef = useRef<() => Promise<boolean>>(async () => true);
   // Süren otomatik kayıt isteği (durum değişikliği önce bunun bitmesini bekler)
   const savePromise = useRef<Promise<unknown> | null>(null);
+  const conflictRef = useRef(false);
 
   useEffect(() => {
     valuesRef.current = values;
@@ -116,6 +117,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
 
       if (!res.ok) {
         if (res.code === 'conflict') {
+          conflictRef.current = true;
           setConflict(true);
           setSave({ kind: 'error', message: 'Çakışma' });
           return false;
@@ -199,8 +201,21 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     return () => window.removeEventListener('beforeunload', handler);
   }, []);
 
+  // Panel menüsüyle çıkışta tarayıcı uyarısı çalışmaz: otomatik kaydı bekleyen değişiklik kapanırken gönderilir.
+  // Çakışmada gönderilmez (başkasının kaydını ezmemek için seçim kullanıcınındır).
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    const pending = () => dirty.current.size > 0 || locationDirty.current || featuresDirty.current;
+    if (conflictRef.current || (!pending() && !inFlight.current)) return;
+    void (async () => {
+      try {
+        await savePromise.current; // süren kayıt bitsin; ondan sonra kalan değişiklik gönderilir
+        if (conflictRef.current || !pending() || (await flushRef.current())) return;
+      } catch {
+        // bağlantı hatası: aşağıdaki ileti
+      }
+      toast.error('İlandaki son değişiklik kaydedilemedi. İlanı açıp yeniden yazın.');
+    })();
   }, []);
 
   function goTo(next: EditorStepId) {
@@ -236,7 +251,10 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     const res = await setPropertyStatus(values.id, status, updatedAtRef.current);
     setStatusPending(null);
     if (!res.ok) {
-      if (res.code === 'conflict') setConflict(true);
+      if (res.code === 'conflict') {
+        conflictRef.current = true;
+        setConflict(true);
+      }
       toast.error(res.error);
       return;
     }
