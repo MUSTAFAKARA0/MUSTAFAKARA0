@@ -77,7 +77,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
             <h2 id="tema-galerisi" className="text-[15px] font-bold">
               Tema galerisi <span className="font-medium text-muted-foreground">({themes.length} tema)</span>
             </h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">Her tema farklı yazı tipi, köşe, kart, üst bölüm, karşılama alanı, düğme ve alt bölüm karakterine sahiptir. Önizlemeler gerçek tema motoruyla, bu sitenin marka bilgileriyle çizilir.</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">Her tema farklı yazı tipi, köşe, kart, üst bölüm, karşılama alanı, düğme ve alt bölüm karakterine sahiptir. Kartlardaki küçük resim örnek düzendir: temanın renk ve biçimini bu sitenin marka bilgileriyle gösterir, sitenin kendisi değildir.</p>
           </div>
           <Checkbox
             checked={usePalette}
