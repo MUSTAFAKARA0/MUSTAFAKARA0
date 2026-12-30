@@ -62,7 +62,7 @@ Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paket
 - **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da "Yakında" yazar ve açılamaz; önceden açtıysanız kapatabilirsiniz.
 - Birden fazla ofise üyeyseniz sol üstteki **Ofis değiştir** ile geçiş yaparsınız.
 
-Üst çubukta arama kutusu (ilan no, başlık, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.
+Üst çubukta arama kutusu (ilan no, başlık, ilçe, mahalle, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.
 
 ## İlk kurulum (yeni ofis)
 
