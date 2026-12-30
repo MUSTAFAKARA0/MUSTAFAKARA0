@@ -6,7 +6,7 @@ export class ReadError extends Error {
   readonly name = 'ReadError';
   readonly code: string;
   constructor(what: string, code: string, message: string) {
-    super(`${what} okunamadı: ${message}`);
+    super(`${what} okunamadı${code ? ` (${code})` : ''}: ${message}`);
     this.code = code;
   }
 }
