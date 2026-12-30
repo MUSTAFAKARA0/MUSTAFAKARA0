@@ -9,9 +9,13 @@
 
 > **Yeni tablo açan dosya yetkisini kendi yazar.** Supabase 30.10.2026'dan beri kurulu projelerde de yeni tabloya API yetkisini kendiliğinden vermiyor. Dosya, gereken her rol için (`service_role` dahil) açık `grant` satırı taşır. Eski dosyaların çoğu varsayılan yetkiye dayanır: böyle bir paketi kurulu bir veritabanına almadan önce varsayılan yetkinin açık olduğuna bakın:
 > ```sql
-> select defaclobjtype as tur, defaclacl from pg_default_acl where defaclnamespace = 'public'::regnamespace and defaclrole = 'postgres'::regrole;
+> select r.rol, coalesce(bool_or(a.privilege_type = 'SELECT'), false) as acik
+>   from (values ('anon'), ('authenticated'), ('service_role')) r(rol)
+>   left join pg_default_acl d on d.defaclnamespace = 'public'::regnamespace and d.defaclrole = 'postgres'::regrole and d.defaclobjtype = 'r'
+>   left join lateral aclexplode(d.defaclacl) a on a.grantee = r.rol::regrole
+>  group by 1 order by 1;
 > ```
-> `r` (tablo) satırında `service_role=` yoksa yetki kapalıdır: paketi uygulamayın, eksik `grant` satırları ayrı bir dosyayla ve onayla eklenir.
+> `service_role` satırı `f` (false) ise yetki kapalıdır. Eksik `grant` satırlarını taşıyan dosya hazır ve onaylı olmadan paketi uygulamayın; hazır olunca paketten **hemen sonra** çalıştırın.
 
 ## Dört yer, dört anlam
 
