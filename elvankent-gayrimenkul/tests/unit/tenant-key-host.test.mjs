@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { NextRequest } from 'next/server.js';
+import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match.js';
 
 const HEADERS = `data:text/javascript,${encodeURIComponent('export const headers = async () => globalThis.__istekBasliklari; export const cookies = async () => ({ get: () => undefined, getAll: () => [] });')}`;
 const NEXT = { 'next/headers': HEADERS, 'next/navigation': 'next/dist/client/components/navigation.react-server.js', 'next/cache': 'next/cache.js', 'next/server': 'next/server.js' };
@@ -56,4 +57,12 @@ test("kiracı anahtarı Host'tan hesaplanır: diğer istek başlıkları sonucu 
 
 test("kiracı anahtarı Host'tan hesaplanır: Host yoksa varsayılan ofis", async () => {
   assert.equal(await sunucu({ 'x-forwarded-host': 'ofis-b.example.test' }), 'varsayilan-ofis');
+});
+
+test('iç kiracı yolu dış adres değildir: yalnız /t ve altı ana sayfaya yönlenir', async () => {
+  const kurallar = (await (await import('../../next.config.ts')).default.redirects()).filter((r) => r.source.startsWith('/t/'));
+  assert.deepEqual(kurallar, [{ source: '/t/:path*', destination: '/', permanent: false }]);
+  const eslesir = (yol) => getPathMatch(kurallar[0].source)(yol) !== false;
+  for (const yol of ['/t', '/t/_', '/t/ofis-a.example.test/iletisim', '/t/ofis-a/x.png']) assert.equal(eslesir(yol), true, yol);
+  for (const yol of ['/', '/tarla', '/tum-ilanlar', '/satilik', '/ilan/t', '/admin', '/api/track', '/karay']) assert.equal(eslesir(yol), false, yol);
 });

@@ -173,6 +173,9 @@ const nextConfig: NextConfig = {
     // Kalıcı (308) yönlendirmeler: eski site ve V1 adresleri.
     // İlan/sayfa bazlı dinamik yönlendirmeler veritabanındaki `redirects` tablosundadır.
     return [
+      // Kiracı sayfalarının iç adresi (/t/{anahtar}/…) dış adres değildir: bulunulan sitenin ana sayfasına gider. Yönlendirmeler
+      // proxy'den ÖNCE ve yalnız gelen adrese bakar (Next "Execution order"); proxy'nin /t/… yeniden yazmasına uygulanmaz.
+      { source: '/t/:path*', destination: '/', permanent: false },
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/index.php', destination: '/', permanent: true },
       { source: '/iletisim.html', destination: '/iletisim', permanent: true },
