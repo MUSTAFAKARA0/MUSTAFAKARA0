@@ -1,7 +1,7 @@
 # CRM modülleri: Match, Akıllı Sunum, Görevler, Takvim, Sabah özeti, Analitik, Talep Radar
 
-**Son güncelleme:** 17.12.2026 (Talep Radar bölümü ve boşluk eklendi)
-**Kapsam:** Bu belge kodu (`src/`) ve bekleyen SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Modüllerin bir kısmının SQL'i **bekleyen** (`supabase/pending/`) durumdadır: canlı veritabanındaki durumları bu belgede **doğrulanmadı**; canlıdaki durum için bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md) (`canli_sema_tespiti`).
+**Son güncelleme:** 30.12.2026
+**Kapsam:** Bu belge kodu (`src/`) ve ek SQL dosyalarını (`supabase/pending/`) okuyarak yazıldı. Bu modüllerin SQL'i temel şemada değil, ek paketlerdedir; klasörün adı "pending" olsa da orada duran dosya uygulanmamış demek değildir. Bir veritabanında hangi paketin kurulu olduğu `supabase/ops/canli_sema_tespiti.sql` ile görülür ([VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md)); bu belge canlı durum yazmaz.
 
 Bu modüllerin ortak kuralı: her özellik üç katmanda korunur. Arayüz (menü) gizler, sunucu eylemi izni denetler, veritabanı (RLS, fonksiyon ya da tetikleyici) son sözü söyler. Paket hakkı, abonelik durumu, rol ve kota ayrı kavramlardır (`src/platform/features/catalog.ts` başlığı).
 
@@ -97,9 +97,9 @@ Kaynak: `PLAN_FEATURE_MATRIX` (`src/platform/features/catalog.ts`). Bu tablo kod
 - **SQL:** `supabase/pending/20270510000001_demand_radar.sql` (yalnız okuma fonksiyonları, bir paket anahtarı, eğilim indeksi; yeni tablo yok); runbook `supabase/ops/demand_radar/`
 - **Testler:** `tests/security/demand-radar.test.mjs`, `tests/unit/radar.test.mjs`, `tests/unit/radar-ui.test.mjs`, `tests/e2e/demand-radar.spec.ts`
 
-## Bekleyen SQL ve runbook özeti
+## Ek SQL paketleri ve runbook özeti
 
-| Modül | Bekleyen dosya | Runbook | Ön koşul (runbook README'sinden) |
+| Modül | Dosya (`supabase/pending/`) | Runbook | Ön koşul (runbook README'sinden) |
 | --- | --- | --- | --- |
 | Kriterler | `20261222000001_search_criteria.sql` | `search_criteria` | doğrulanmadı |
 | Match çekirdeği | `20270208000001_match_core.sql` | `match_core` | README'de belirtilmemiş |
