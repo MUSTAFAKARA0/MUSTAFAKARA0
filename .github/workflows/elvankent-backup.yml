@@ -217,5 +217,22 @@ jobs:
           [[ "$gun" =~ ^[0-9]+$ ]] || { echo "::warning title=Saklama süresi::BACKUP_RETENTION_DAYS geçersiz; 30 gün kullanıldı"; gun=30; }
           if [ "$gun" -lt 14 ]; then echo "::warning title=Saklama süresi::BACKUP_RETENTION_DAYS 14'ten küçük; 14 gün kullanıldı"; gun=14; fi
           rclone delete "dest:$BUCKET/db" --min-age "${gun}d"   # .dump, .fingerprint.txt, .tables.txt, .sha256 birlikte
-          rclone delete "dest:$BUCKET/storage/deleted" --min-age 90d
-          rclone rmdirs "dest:$BUCKET/storage/deleted" --leave-root || true
+          # Silinen dosyaların kopyaları 90 gün durur; süre klasör adındaki güne (silindiği geceye) göre sayılır. Dosya tarihine
+          # bakılmaz: rclone taşırken dosyanın yüklendiği tarihi korur, eski bir fotoğrafın kopyası aynı gece silinirdi.
+          sinir=$(date -u -d '90 days ago' +%F)
+          klasorler=$(rclone lsf --dirs-only "dest:$BUCKET/storage/deleted")
+          while IFS= read -r klasor; do
+            # Yalnız yedeğin açtığı klasörler (YYYY-AA-GGTSSDDZ); başka addaki klasöre dokunulmaz
+            [[ "$klasor" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})T[0-9]{4}Z/$ ]] || continue
+            [[ "${BASH_REMATCH[1]}" > "$sinir" ]] && continue
+            log="$RUNNER_TEMP/rclone-saklama.log"
+            rc=0
+            rclone purge "dest:$BUCKET/storage/deleted/${klasor%/}" --log-file "$log" --log-level NOTICE </dev/null || rc=$?
+            if [ "$rc" != 0 ]; then
+              bash elvankent-gayrimenkul/scripts/rclone-log-summary.sh "$log" "silinen dosyalar"
+              rm -f "$log"
+              echo "::error title=Saklama süresi::Süresi dolan silinen dosya klasörü temizlenemedi (rclone çıkış kodu $rc)"
+              exit "$rc"
+            fi
+            rm -f "$log"
+          done <<< "$klasorler"
