@@ -2670,6 +2670,8 @@ export type Database = {
           transit_distance_m: number | null
           floor_position: string | null
           og_media_id: string | null
+          dues_currency: Database['public']['Enums']['currency_code']
+          deposit_currency: Database['public']['Enums']['currency_code']
         }
         Insert: {
           id?: string
@@ -2751,6 +2753,8 @@ export type Database = {
           transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
+          dues_currency?: Database['public']['Enums']['currency_code']
+          deposit_currency?: Database['public']['Enums']['currency_code']
         }
         Update: {
           id?: string
@@ -2832,6 +2836,8 @@ export type Database = {
           transit_distance_m?: number | null
           floor_position?: never
           og_media_id?: string | null
+          dues_currency?: Database['public']['Enums']['currency_code']
+          deposit_currency?: Database['public']['Enums']['currency_code']
         }
         Relationships: [
           {

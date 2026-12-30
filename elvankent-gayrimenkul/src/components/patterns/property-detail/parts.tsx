@@ -8,7 +8,7 @@ import { ContactPanel } from '@/components/property/contact-panel';
 import { PropertyGrid } from '@/components/property/property-grid';
 import { Button } from '@/components/ui/button';
 import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from '@/lib/contact-links';
-import { formatDate, formatListingPrice, formatNumber, formatPhoneDisplay, formatPrice } from '@/lib/format';
+import { formatDate, formatFee, formatListingPrice, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
 import type { Parcel } from '@/modules/properties/parcel-rows';
@@ -148,7 +148,7 @@ export function PriceFacts({ p }: { p: PropertyDetail }) {
         </span>
       )}
       {p.grossM2 && p.price && p.listingType === 'sale' && <span className="numeric">m² fiyatı ≈ {formatPrice(Math.round(p.price / p.grossM2), p.currency)}</span>}
-      {p.dues ? <span className="numeric">Aidat {formatNumber(p.dues)} ₺</span> : null}
+      {p.dues ? <span className="numeric">Aidat {formatFee(p.dues, p.duesCurrency)}</span> : null}
       {p.priceNegotiable && <span>Pazarlık payı var</span>}
     </div>
   );

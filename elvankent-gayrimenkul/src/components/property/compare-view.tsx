@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { getCompareDetails } from '@/app/actions/public';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
-import { formatArea, formatListingPrice, formatNumber, formatPrice, yesNo } from '@/lib/format';
+import { formatArea, formatFee, formatListingPrice, formatPrice, yesNo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
@@ -50,7 +50,7 @@ const ROWS: Row[] = [
   { label: 'Site içinde', value: (p) => yesNo(p.inComplex) },
   { label: 'Krediye uygun', value: (p) => (p.listingType === 'sale' ? yesNo(p.creditEligible) : null) },
   { label: 'Tapu', value: (p) => (p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null) },
-  { label: 'Aidat', value: (p) => (p.dues ? `${formatNumber(p.dues)} ₺` : null) },
+  { label: 'Aidat', value: (p) => (p.dues ? formatFee(p.dues, p.duesCurrency) : null) },
   { label: 'Konum', value: (p) => [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || null },
   { label: 'Özellikler', value: (p) => p.features.map((f) => f.label).join(', ') || null },
 ];

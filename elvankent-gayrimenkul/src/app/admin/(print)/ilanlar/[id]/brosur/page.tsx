@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { mediaUrl } from '@/modules/media/variants';
-import { formatArea, formatDate, formatListingPrice, formatNumber, formatPhoneDisplay } from '@/lib/format';
+import { formatArea, formatDate, formatFee, formatListingPrice, formatPhoneDisplay } from '@/lib/format';
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import { extraRows } from '@/modules/properties/listing-extras';
 import { getPropertyForPreview } from '@/modules/properties/queries';
@@ -49,7 +49,7 @@ export default async function BrochurePage({ params }: PageProps<'/admin/ilanlar
     { label: 'Isıtma', value: p.heating ? (HEATING_LABELS[p.heating] ?? p.heating) : null },
     { label: 'Otopark', value: p.parking ? (PARKING_LABELS[p.parking] ?? p.parking) : null },
     { label: 'Tapu', value: p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null },
-    { label: 'Aidat', value: p.dues ? `${formatNumber(p.dues)} ₺` : null },
+    { label: 'Aidat', value: p.dues ? formatFee(p.dues, p.duesCurrency) : null },
     ...Object.values(extraRows(p)).flat().map(([label, value]) => ({ label, value })),
   ].filter((f): f is { label: string; value: string } => Boolean(f.value));
   const logo = brandingUrl(s?.logo_url);

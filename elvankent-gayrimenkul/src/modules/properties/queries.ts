@@ -391,6 +391,9 @@ type DetailRow = Omit<CardRow, 'city' | 'district' | 'neighborhood'> &
     price_negotiable: boolean;
     dues: number | string | null;
     deposit: number | string | null;
+    /** Bekleyen geçişin sütunları (20270623000001): uygulanmamışsa satırda yoktur, tutar ₺ sayılır */
+    dues_currency?: CurrencyCode;
+    deposit_currency?: CurrencyCode;
     city_id: number | null;
     district_id: number | null;
     neighborhood_id: number | null;
@@ -450,7 +453,9 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
     updatedAt: row.updated_at,
     priceNegotiable: row.price_negotiable,
     dues: toNumber(row.dues),
+    duesCurrency: row.dues_currency ?? 'TRY',
     deposit: toNumber(row.deposit),
+    depositCurrency: row.deposit_currency ?? 'TRY',
     cityId: row.city_id,
     districtId: row.district_id,
     neighborhoodId: row.neighborhood_id,

@@ -22,6 +22,7 @@ import { actionAnswer } from './action-answer';
  *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
  *  LD-10  aynı başlık "benzer ilanlar" kartında da taşmaz; beş kart düzeninin hepsi denenir
  *  LD-11  fiyat süzgeci yalnız ₺ ilanları gösterir; dışarıda dövizli ilan kaldıysa site ve panel aynı notu yazar
+ *  LD-12  aidat ve depozitonun para birimi fiyattan ayrı seçilir; site, karşılaştırma, broşür ve kopya aynı işareti taşır; geçiş yokken ₺ kalır
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -562,4 +563,53 @@ test('LD-11 fiyat süzgeci yalnız ₺ ilanlar; dövizli ilan dışarıda kaldı
     await expect(card('Dolarlı')).toBeVisible();
     await expect(note).toHaveCount(0);
   }
+});
+
+test('LD-12 aidat ve depozito kendi para birimiyle görünür', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const feeReady = !(await service!.from('properties').select('deposit_currency').limit(1)).error;
+  if (!feeReady && process.env.CI) throw new Error('CI: fee_currency geçişi uygulanmamış');
+  await listing('panel', 'Kira', { listing_type: 'rent', price: 1500, currency: 'USD', dues: 2000, deposit: 3000, gross_m2: 100, net_m2: 90, status: 'published' });
+  const { id, slug } = O.panel.props.Kira;
+  const visitor = await (await browser.newContext()).newPage();
+  const fees = async () => {
+    await visitor.goto(site('panel', `/ilan/${slug}`));
+    await expect.poll(() => fact(visitor, 'Net alan')).toBe('90 m²');
+    return Promise.all(['Aidat', 'Depozito'].map((l) => fact(visitor, l)));
+  };
+  // Seçilmemişse ₺: fiyatın dolar olması iki tutarı değiştirmez
+  expect(await fees()).toEqual(['2.000 ₺ / ay', '3.000 ₺']);
+  await login(page);
+  await page.goto(`/admin/ilanlar/${id}?adim=temel`);
+  await expect(page.getByLabel('Depozito', { exact: true })).toHaveValue('3.000');
+  if (!feeReady) {
+    // Geçiş uygulanmamış: seçim çıkmaz, tutar kaydedilir
+    await expect(page.getByLabel(/para birimi$/i)).toHaveCount(1);
+    await page.getByLabel('Depozito', { exact: true }).fill('3500');
+    await expect.poll(fees, { timeout: 30_000 }).toEqual(['2.000 ₺ / ay', '3.500 ₺']);
+    await visitor.context().close();
+    return;
+  }
+  await expect(page.getByLabel('Para birimi', { exact: true })).toHaveValue('USD');
+  await expect(page.getByLabel('Aidatın para birimi')).toHaveValue('TRY');
+  await page.getByLabel('Depozitonun para birimi').selectOption('USD');
+  await expect.poll(fees, { timeout: 30_000 }).toEqual(['2.000 ₺ / ay', '3.000 $']);
+  await page.getByLabel('Aidatın para birimi').selectOption('EUR');
+  await expect.poll(fees, { timeout: 30_000 }).toEqual(['2.000 € / ay', '3.000 $']);
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    await noOverflow(page, `temel bilgiler ${size.width}`);
+  }
+  await visitor.evaluate((x) => localStorage.setItem('eg:compare', JSON.stringify([x])), id);
+  await visitor.goto(site('panel', '/karsilastir'));
+  await expect(visitor.getByRole('row', { name: /^Aidat/ })).toContainText('2.000 €');
+  await page.goto(`/admin/ilanlar/${id}/brosur`);
+  await expect(page.locator('main dd', { hasText: '2.000 €' })).toBeVisible();
+  await page.goto('/admin/ilanlar');
+  await page.getByRole('button', { name: `Kira deneme ilanı ${RUN} için işlemler` }).filter({ visible: true }).click();
+  await page.getByRole('menuitem', { name: 'Kopyasını oluştur' }).click();
+  await expect(page).not.toHaveURL(/\/admin\/ilanlar(\?|$)/, { timeout: 30_000 });
+  const copy = ok(await service!.from('properties').select('currency, dues_currency, deposit_currency').eq('organization_id', O.panel.org).like('title', 'Kira%(kopya)').single());
+  expect(copy).toEqual({ currency: 'USD', dues_currency: 'EUR', deposit_currency: 'USD' });
+  await visitor.context().close();
 });

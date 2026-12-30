@@ -86,7 +86,7 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 
 **Yeni ilan:** ilan türü, emlak tipi ve başlıkla taslak açılır, sonra adımlar gelir. Değişiklikler kendiliğinden kaydedilir. Aynı ilanı başka biri kaydettiyse uyarı görürsünüz; üzerine yazılmaz.
 
-1. **Temel bilgiler:** başlık, tür, fiyat, para birimi, aidat, depozito, pazarlık. Olağan dışı fiyatlarda uyarı çıkar.
+1. **Temel bilgiler:** başlık, tür, fiyat, para birimi, aidat, depozito, pazarlık. Aidat ve depozitonun yanında para birimi seçimi varsa fiyattan ayrı seçilir; yoksa ikisi de ₺ yazılır. Olağan dışı fiyatlarda uyarı çıkar.
 2. **Konum:** il, ilçe, mahalle, açık adres (gizli) ve harita noktası. **Sitede gösterim:** *Yaklaşık konum (~200 m)* önerilir; *Sadece mahalle* ya da *Tam konum* seçilebilir. Tam konum için mülk sahibinin onayını alın. Açık adres ziyaretçiye gösterilmez. **Ziyaretçi böyle görecek** kutusu sitedeki haritayı seçiminize göre anında gösterir. Nokta girilmezse mahallenin noktası, o yoksa ilçe ya da il merkezi “yaklaşık” yazısıyla çıkar. **İlçe merkezine dön** yalnız haritayı kaydırır, noktayı değiştirmez.
 3. **Özellikler:** alan, oda, bina, arsa / imar, tapu bilgileri ve olanaklar.
 4. **Fotoğraflar:** sürükleyip bırakın ya da **Fotoğraf seç**. JPG, PNG, WEBP, AVIF veya HEIC; dosya başına en fazla 50 MB, en az 600×400 px, ilan başına 50 fotoğraf. Büyük dosyalar kesintiden sonra kaldığı yerden sürer. Fotoğraf menüsünde **Kapak fotoğrafı yap, Açıklamayı düzenle, Sola / Sağa döndür, Fotoğrafı değiştir, Öne al, Arkaya al, Sil** vardır.
