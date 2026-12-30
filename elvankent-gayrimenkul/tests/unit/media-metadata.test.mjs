@@ -6,6 +6,7 @@
  *  KB-03  JPEG: dosya sonuna eklenmiş veri ve IPTC / yorum / XMP bölümleri gider; aşamalı JPEG bozulmaz
  *  KB-04  PNG metin bölümleri gider; bozuk dosyada null döner
  *  KB-06  Sonu kesik JPEG tamamlanmış gibi gösterilmez: temizlik null döner, görsel denetimi dosyayı reddeder
+ *  KB-07  Yön, sayı türü ve bayt sırası nasıl yazılmış olursa olsun korunur
  *  KB-05  Depodaki dosya: temizse dokunulmaz; değilse silinip temiz kopya yazılır; hata yolları
  */
 import { describe, test } from 'node:test';
@@ -112,6 +113,22 @@ describe('Özgün fotoğraf: konum ve kişisel üst veri silinir', () => {
         // Tarayıcı, temizlenemeyen dosyayı olduğu gibi gönderir
         await assert.rejects(processImage(Buffer.from(clean ?? cut)), `${progressive ? 'aşamalı' : 'düz'}, ${length} bayt`);
         assert.equal(clean, null);
+      }
+    }
+  });
+
+  test('KB-07 yön her sayı türünde ve bayt sırasında korunur', async () => {
+    const plain = await sharp(noise, { raw: { width: 90, height: 60, channels: 3 } }).jpeg().toBuffer();
+    for (const little of [true, false]) {
+      for (const [type, size] of [[1, 1], [3, 2], [4, 4]]) {
+        const tiff = Buffer.alloc(26);
+        const put = (value, at, bytes) => (little ? tiff.writeUIntLE(value, at, bytes) : tiff.writeUIntBE(value, at, bytes));
+        tiff.write(little ? 'II' : 'MM');
+        for (const [value, at, bytes] of [[42, 2, 2], [8, 4, 4], [1, 8, 2], [0x0112, 10, 2], [type, 12, 2], [1, 14, 4], [6, 18, size]]) put(value, at, bytes);
+        const input = Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, 34]), Buffer.from('Exif\0\0'), tiff, plain.subarray(2)]);
+        const name = `${little ? 'II' : 'MM'}, tür ${type}`;
+        assert.equal((await sharp(input).metadata()).orientation, 6, `örnek: ${name}`);
+        assert.equal((await sharp(Buffer.from(stripPrivateMetadata(input))).metadata()).orientation, 6, name);
       }
     }
   });

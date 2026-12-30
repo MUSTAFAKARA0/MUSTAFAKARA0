@@ -43,7 +43,9 @@ function orientationOf(tiff: Uint8Array): number {
   const count = view.getUint16(ifd, little);
   for (let i = 0, at = ifd + 2; i < count && at + 12 <= tiff.length; i++, at += 12) {
     if (view.getUint16(at, little) !== 0x0112) continue;
-    const value = view.getUint16(at + 8, little);
+    // Olağan tür SHORT'tur; bazı programlar BYTE (1), LONG (4) ya da SLONG (9) yazar
+    const type = view.getUint16(at + 2, little);
+    const value = type === 1 ? view.getUint8(at + 8) : type === 4 || type === 9 ? view.getUint32(at + 8, little) : view.getUint16(at + 8, little);
     return value >= 1 && value <= 8 ? value : 1;
   }
   return 1;
