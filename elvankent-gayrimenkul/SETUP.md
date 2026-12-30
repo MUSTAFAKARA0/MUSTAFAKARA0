@@ -104,8 +104,14 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 ## B. Sıfırdan kurulum (yeni proje)
 
 1. [supabase.com](https://supabase.com) üzerinde yeni proje oluşturun (bölge: Frankfurt `eu-central-1` önerilir).
-2. `supabase/migrations/` klasöründeki **tüm** dosyaları dosya adı sırasıyla uygulayın (`supabase db push` veya SQL Editor).
-   - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
+2. Tam şemayı tek komutla kurun (yalnız **boş** projede; psql ve Supabase CLI 2.121.0 gerekir):
+   ```bash
+   DB_URL='postgresql://KULLANICI:SIFRE@SUNUCU:5432/postgres' bash scripts/bos-kurulum.sh --uzak
+   ```
+   - Adres: Supabase Dashboard › **Connect** › Direct connection ya da Session pooler. Şifredeki özel karakterler adres biçiminde yazılır (ör. `@` → `%40`); adres kabuk geçmişinde kalmasın diye satırın başına boşluk koyun.
+   - Betik `supabase/migrations/` ve `supabase/pending/` dosyalarını sırayla uygular, sonra `supabase/ops/kurulum_son_kontrol.sql` ile veritabanını depoyla karşılaştırır. Çıktıda `1 · SONUÇ · TAMAM` görünmeli. Veritabanı boş değilse hiçbir şey yapmadan durur.
+   - Bu yol yerelde, boş veritabanında denendi; barındırılan yeni bir projede denenmedi. Yarıda kalırsa projeyi silip yeniden açın.
+   - **Kurulu (içinde kayıt olan) bir veritabanında bu komut kullanılmaz.** Orada her paket `supabase/ops/<modül>/` runbook'uyla, tek tek ve sahibin onayıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Sonraki paketler yeni projede de bu yolla gelir.
    - **Paket matrisini açın:** `supabase/ops/feature_matrix/06_activate.sql`. Açılana kadar paket hakları eski dört sütundan okunur: Başlangıç ve Profesyonel ofis kendi alan adını ekleyemez, tanıtım sayfasındaki paket tablosu ise matrisi gösterir. Durum: `/platform/planlar` ekranında kutular yerine özellik listesi görünüyorsa matris açıktır.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
    - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Şirket Ayarları**'ndan değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
@@ -131,6 +137,24 @@ npm run dev                  # http://localhost:3000
 
 Uygulama derlemesi (`npm run build`) ortam değişkeni istemez; eksik değişkenler çalışma zamanında hata verir.
 
+### Tek komutla (önerilen)
+
+Docker, psql ve Supabase CLI 2.121.0 kuruluysa (`npm i supabase@2.121.0` ayrı bir klasörde; komutun yolu `SUPABASE_BIN` ile verilir):
+
+```bash
+npm run yerel:kur       # boş veritabanı + demo verisi + yönetici + taze derleme + 3000 ve 3001 sunucuları; sonunda TAMAM yazar
+npm run test:unit       # sonra testler
+npm run test:e2e
+npm run yerel:durdur    # sunucuları ve bu yerel veritabanını (verisiyle) kaldırır
+```
+
+- `.env.local` yoksa yerel değerlerle yazılır; varsa ve başka bir projeyi gösteriyorsa betik durur. Dolu bir yerel veritabanında da durur.
+- Yalnız veritabanı: `npm run yerel:kur -- --yalniz-veritabani`.
+- Başka bir Supabase yığını 543xx portlarını kullanıyorsa `YEREL_PORT_ON=563 npm run yerel:kur` (kapatırken de aynı değer).
+- Güvenlik testlerinden (`npm run test:rls`) önce platform MFA bayrağını açın; aşağıda "Uçtan uca test hazırlığı" 4. adım.
+
+Aşağıdaki iki bölüm aynı işi elle, adım adım anlatır.
+
 ### Yerel Supabase
 
 `test:rls` ve `test:e2e` (ve bazı `test:unit` dosyaları) için yerel veritabanı gerekir. Aşağıdaki adımlar CI'daki `database` işinden (`.github/workflows/elvankent-ci.yml` › "Yerel Supabase") türetilmiştir ve 23.12.2026'da temiz bir klonda baştan sona denenmiştir (Linux, Node 22). Yalnız yerel yığına uygulayın, canlı bağlantı bilgisi kullanmayın.
@@ -149,7 +173,7 @@ Uygulama derlemesi (`npm run build`) ortam değişkeni istemez; eksik değişken
 
 9. Bilgisayarda dolu bir gösterim ofisi isterseniz: [docs/DEMO_SETUP.md](./docs/DEMO_SETUP.md).
 
-Kaldırmak için: `supabase stop --no-backup` (yalnız bu yerel yığını ve verisini siler). Proje kimliği klasör adından gelir; aynı adlı iki kopya aynı yerel veritabanını paylaşır.
+Kaldırmak için: `supabase stop --no-backup` (yalnız bu yerel yığını ve verisini siler). Elle kurulumda proje kimliği klasör adından gelir; aynı adlı iki kopya aynı yerel veritabanını paylaşır.
 
 ### Uçtan uca test hazırlığı
 
@@ -176,6 +200,7 @@ npm run build        # Production build
 npm run check        # typecheck + lint + build
 npm run prelaunch    # canlıya çıkış kontrolü (-- --production ile canlı değerlerde)
 npm run db:types     # Veritabanı şemasından TypeScript tipleri (DATABASE_URL gerekir)
+npm run db:sema      # Tek parça şema dökümü (taze yerel veritabanı gerekir)
 ```
 
 > `test:rls` ve `test:e2e` gerçek veritabanına yazar. **Canlı veritabanında çalıştırılmaz**; yalnız yerel ya da ayrı bir test projesinde kullanın.

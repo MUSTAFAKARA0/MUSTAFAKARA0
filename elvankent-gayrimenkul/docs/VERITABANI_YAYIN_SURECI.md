@@ -62,6 +62,10 @@ Bazı klasörlerde ek dosyalar vardır (`feature_matrix` için `06_activate.sql`
 6. **Kod yayınını SQL ile eşleştirin.** Kod ile SQL'in hangi sırada yayınlanacağı modüle göre değişir ve her README'de yazılıdır. Örneğin görevler modülünde README, yeni kodun tablo yokken de güvenle çalıştığını ve bu yüzden önce birleştirme, sonra `01–04` adımlarının güvenli olduğunu belirtir. Bu bilgi yoksa sahipten yazılı sıra alın.
 7. **Duman testi.** Canlıda ilgili ekranı açıp etkilenen akışı deneyin.
 
+## Boş veritabanına ilk kurulum
+
+Yukarıdaki sıra **kurulu** bir veritabanı içindir. Yeni ve boş bir veritabanında paketler tek tek alınmaz: `scripts/bos-kurulum.sh` temel ve ek dosyaların hepsini sırayla uygular, sonunda tam kontrolü çalıştırır. Veritabanında tek bir nesne bile varsa hiçbir şey yapmadan durur. Komutlar: [SETUP.md](../SETUP.md) › B ve D.
+
 ## Geri alma
 
 - Önce **uygulamayı** önceki sürüme döndürün (Vercel'de önceki dağıtım), sonra `05_rollback.sql`'i çalıştırın. Görevler modülünün README'si bu sırayı açıkça ister.
