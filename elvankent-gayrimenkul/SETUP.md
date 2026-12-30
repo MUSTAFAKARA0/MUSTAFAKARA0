@@ -144,6 +144,7 @@ Docker, psql ve Supabase CLI 2.121.0 kuruluysa (`npm i supabase@2.121.0` ayrı b
 ```bash
 npm run yerel:kur       # boş veritabanı + demo verisi + yönetici + taze derleme + 3000 ve 3001 sunucuları; sonunda TAMAM yazar
 npm run test:unit       # sonra testler
+npx playwright install chromium   # yalnız ilk kez: tarayıcı testlerinin tarayıcısı
 npm run test:e2e
 npm run yerel:durdur    # sunucuları ve bu yerel veritabanını (verisiyle) kaldırır; SUPABASE_BIN verdiyseniz burada da verin
 ```

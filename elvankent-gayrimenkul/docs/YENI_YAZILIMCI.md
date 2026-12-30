@@ -19,7 +19,7 @@ Gerektiğinde: [MODULLER.md](./MODULLER.md) (CRM), [WEB_SITESI_YONETIMI.md](./WE
 2. **Üretim dalına birleştirmek siteyi yayınlar, veritabanını değiştirmez.** Yeni kod, ek paket veritabanında yokken de çalışmalıdır; örnek: `src/modules/crm/match.ts` içindeki `LEGACY` denetimi.
 3. **Veritabanı dosyasının numarası bugünün tarihi değildir.** Yeni numara `supabase/pending/` içindeki **son dosyadan büyük** olur; yoksa dosya sıranın ortasına düşer. Bir işlevin geçerli hâli `supabase/schema/bugunku_sema.sql` içinde aranır.
 4. **`createServiceClient()` satır güvenliğini (RLS) atlar.** Panelde `createSessionClient()` kullanın. Servis istemcisi gerekiyorsa önce `requirePermission(…)` çağırın ve sorguya ofis kimliği (`organization_id`) koşulunu kendiniz yazın.
-5. **Eski derleme yanlış sonuç verir.** Kod ya da veritabanı değiştiyse tarayıcı testlerinden önce yeniden derleyin (`npm run yerel:durdur`, `npm run yerel:kur`). Testler yalnız yerel veritabanında çalışır; canlı bağlantı bilgisini `.env.local` içine yazmayın.
+5. **Eski derleme yanlış sonuç verir.** Kod ya da veritabanı değiştiyse tarayıcı testlerinden önce yeniden derleyin (`npm run yerel:durdur`, `npm run yerel:kur`). İlk koşudan önce bir kez `npx playwright install chromium` gerekir. Testler yalnız yerel veritabanında çalışır; canlı bağlantı bilgisini `.env.local` içine yazmayın.
 
 ## İlk örnek iş: bir boş ekran yazısını değiştirmek
 
