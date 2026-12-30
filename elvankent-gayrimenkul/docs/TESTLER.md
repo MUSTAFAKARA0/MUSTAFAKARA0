@@ -40,7 +40,7 @@
   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: bazı spec'ler geçici veri için kullanır
   - `DB_URL`: bazı spec'ler (ör. `presentations.spec.ts`) için
   - `PLAYWRIGHT_CHROMIUM_PATH`: isteğe bağlı, Chromium yolu
-  - `E2E_PART`: CI'da testleri iki parçaya böler (`tests/e2e/parts.mjs`); yerelde tanımsız bırakılır, bütün testler çalışır
+  - `E2E_PART`: CI'da testleri üç parçaya böler (`tests/e2e/parts.mjs`); yerelde tanımsız bırakılır, bütün testler çalışır
 - Projeler (`playwright.config.ts`): `desktop` (Desktop Chrome), `mobile` (Pixel 7; yalnız `visitor`, `responsive`, `acceptance`), `iphone` (iPhone 13 ekran boyutu ve dokunma, Chromium ile; gerçek Safari değildir).
 - CI güvenlik kuralı: `CI=true` iken `NEXT_PUBLIC_SUPABASE_URL` yerel değilse Playwright yapılandırması başlamaz.
 

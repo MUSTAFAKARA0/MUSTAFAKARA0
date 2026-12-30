@@ -89,7 +89,7 @@ jobs:
           draft=false
           if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ]; then draft=true; fi
           echo "draft=$draft" | tee -a "$GITHUB_OUTPUT"
-          # KI-23 canlı denetim provası ve O-5 uygulama betiği testleri (database 2/2): yalnız provanın okuduğu dosyalar değiştiyse.
+          # KI-23 canlı denetim provası ve O-5 uygulama betiği testleri (database 2/3): yalnız provanın okuduğu dosyalar değiştiyse.
           # Belirsizlikte (aralık yok, git hatası, elle başlatma) ops=true. Liste, provanın çağırdığı betiklerin ve okuduğu
           # klasörlerin kapanışıdır; tests/unit/ci-gate.test.mjs kapanışı yeniden hesaplar ve listede olmayan dosyada düşer.
           ops=true
@@ -158,10 +158,10 @@ jobs:
           # Proje klasörüne dokunan tüm commit'ler taranır (node_modules/.next değil)
           ./gitleaks git . --log-opts="-- elvankent-gayrimenkul" --no-banner --redact --exit-code 1
 
-  # P2-F (13.12.2026): iki dengeli parça (matris). CI #403'te tek iş 58 dk sürdü (E2E 42 dk). Parça 1: birim + güvenlik
-  # testleri + E2E'nin geri kalanı; parça 2: KI-24 / KI-23 provaları + ağır site / tasarım / pilot E2E dosyaları
-  # (tests/e2e/parts.mjs; yeni dosya varsayılan olarak parça 1'e düşer, hiçbir dosya dışarıda kalmaz). İki parça da
-  # zorunlu: needs.database.result, parçalardan biri başarısız / iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
+  # P2-F (13.12.2026), üç parça (30.12.2026): matris. Parça 1: birim + güvenlik testleri + listelerde olmayan E2E dosyaları;
+  # parça 2: KI-24 / KI-23 provaları + 2. liste; parça 3: 3. liste (tests/e2e/parts.mjs; yeni dosya varsayılan olarak
+  # parça 1'e düşer, hiçbir dosya dışarıda kalmaz). Üç parça da zorunlu: needs.database.result, parçalardan biri başarısız /
+  # iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
   database:
     if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' && needs.changes.outputs.draft != 'true' }}
     needs: [changes, quality]
@@ -170,8 +170,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
-    name: database (${{ matrix.part }}/2)
+        part: [1, 2, 3]
+    name: database (${{ matrix.part }}/3)
     env:
       E2E_PART: ${{ matrix.part }}
     steps:
