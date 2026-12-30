@@ -15,9 +15,10 @@ import {
 import { istanbulDayEnd } from '@/modules/billing/istanbul-day';
 import { isClosedStatus } from '@/modules/properties/closed-day';
 import type { ListingStatus } from '@/modules/properties/constants';
-import { LISTING_EXTRA_COLUMNS } from '@/modules/properties/listing-extras';
+import { readListingParts, writeListingParts } from '@/modules/properties/duplicate';
 import { missingInfo, type MissingInfoRow, type MissingItem } from '@/modules/properties/missing-info';
-import { ActionError, assertNoDbError, mapDbError, NotFoundError, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
+import { LISTING_EXTRA_COLUMNS } from '@/modules/properties/listing-extras';
+import { ActionError, assertNoDbError, mapDbError, NotFoundError, PartialSuccess, runAction, toActionFailure, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { SITE_ONLY_ADDRESS_MESSAGE } from '@/platform/features/site-only';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -342,6 +343,7 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     // Yalnız "tablo yok" (geçişten önceki şema) yok sayılır; başka hatada ada / parselsiz kopya oluşmaz
     if (parcelError && !['42P01', 'PGRST205'].includes(parcelError.code)) assertNoDbError(parcelError);
     if (!source) throw new NotFoundError();
+    const parts = await readListingParts(ctx.supabase, id);
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
       'status_changed_at', 'closed_on', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'og_media_id', 'is_featured', 'show_on_homepage',
@@ -353,15 +355,12 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     const { data: created, error: insertError } = await ctx.supabase.from('properties').insert(insert).select('id').single();
     assertNoDbError(insertError);
     if (!created) throw new ActionError('İlan kopyalanamadı.');
-    const [{ data: features }, { data: location }] = await Promise.all([
-      ctx.supabase.from('property_features').select('feature_id').eq('property_id', id),
-      ctx.supabase.from('property_locations').select('address, latitude, longitude, precision').eq('property_id', id).maybeSingle(),
-    ]);
-    if (features?.length) {
-      await ctx.supabase.from('property_features').insert(features.map((f) => ({ property_id: created.id, feature_id: f.feature_id, organization_id: ctx.org.id })));
-    }
-    if (location) await ctx.supabase.from('property_locations').insert({ ...location, ...(ctx.siteOnly ? { address: null } : {}), property_id: created.id, organization_id: ctx.org.id });
+    const missing = await writeListingParts(ctx.supabase, ctx.org.id, created.id, {
+      ...parts,
+      location: parts.location && { ...parts.location, ...(ctx.siteOnly ? { address: null } : {}) },
+    });
     invalidate(ctx.org.id);
-    return { id: created.id };
+    if (missing.length) return new PartialSuccess({ id: created.id }, `İlan kopyalandı ama şu bilgiler aktarılamadı: ${missing.join(', ')}. Yeni taslakta elle tamamlayın.`);
   }, 'İlan kopyalandı. Fotoğrafları yeni taslağa ekleyebilirsiniz.');
+    return { id: created.id };
 }

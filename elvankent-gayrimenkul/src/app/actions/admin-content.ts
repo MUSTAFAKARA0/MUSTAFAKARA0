@@ -7,7 +7,8 @@ import { slugify } from '@/lib/slug';
 import { isUuid } from '@/lib/utils';
 import { openBlanks, placeholderValues } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, type PageKey } from '@/modules/content/default-pages';
-import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
+import { moveRedirect } from '@/modules/content/move-address';
+import { ActionError, assertNoDbError, NotFoundError, PartialSuccess, runAction, type ActionResult } from '@/platform/actions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { saveSeoDraft } from '@/site-editor/service';
 import type { SavedDraft } from '@/site-editor/types';
@@ -71,23 +72,19 @@ function invalidateRedirects(orgId: string) {
 }
 
 /**
- * Adresi değişen (yayında olmuş) içerik için kalıcı yönlendirme. Zincirler
- * düzleştirilir; yeni adrese işaret eden eski bir yönlendirme varsa kaldırılır.
- * Yönlendirme tablosu `seo.manage` yetkisi ister (RLS); yetki yoksa atlanır.
+ * Adresi değişen (yayında olmuş) içeriğin eski adresini yönlendirir. Yönlendirme tablosu `seo.manage` yetkisi ister (RLS);
+ * yetki yoksa atlanır. Yönlendirme yazılamadıysa false.
  */
-async function moveAddress(ctx: OrgContext, fromPath: string, toPath: string) {
-  if (fromPath === toPath || !ctx.can('seo.manage')) return;
-  const db = ctx.supabase;
-  await db.from('redirects').delete().eq('organization_id', ctx.org.id).eq('from_path', toPath);
-  await db.from('redirects').update({ to_path: toPath }).eq('organization_id', ctx.org.id).eq('to_path', fromPath);
-  const { error } = await db
-    .from('redirects')
-    .upsert({ organization_id: ctx.org.id, from_path: fromPath, to_path: toPath, status_code: 308 }, { onConflict: 'organization_id,from_path' });
-  if (error) console.warn('[content] redirect upsert failed', error.code);
+async function moveAddress(ctx: OrgContext, fromPath: string, toPath: string): Promise<boolean> {
+  if (fromPath === toPath || !ctx.can('seo.manage')) return true;
+  const moved = await moveRedirect(ctx.supabase, ctx.org.id, fromPath, toPath);
   invalidateRedirects(ctx.org.id);
 }
+  return moved;
 
 // -----------------------------------------------------------------------------
+const REDIRECT_MISSING = 'eski adresin yönlendirmesi oluşturulamadı; eski bağlantı çalışmayabilir. SEO sayfasındaki Yönlendirmeler bölümünden ekleyin.';
+
 // Blog yazıları
 // -----------------------------------------------------------------------------
 const postSchema = z
@@ -174,11 +171,10 @@ export async function savePost(
     }
     const { data, error } = await ctx.supabase.from('posts').update(fields).eq('id', id).select(returning).single();
     assertNoDbError(error);
-    if (existing.published_at && data!.slug !== existing.slug) {
-      await moveAddress(ctx, `/blog/${existing.slug}`, `/blog/${data!.slug}`);
-    }
+    const moved = !existing.published_at || data!.slug === existing.slug || (await moveAddress(ctx, `/blog/${existing.slug}`, `/blog/${data!.slug}`));
     invalidateContent(ctx.org.id);
-    return { id: data!.id, slug: data!.slug, status: data!.status, updatedAt: data!.updated_at, publishedAt: data!.published_at };
+    const saved = { id: data!.id, slug: data!.slug, status: data!.status, updatedAt: data!.updated_at, publishedAt: data!.published_at };
+    return moved ? saved : new PartialSuccess(saved, `Yazı kaydedildi ama ${REDIRECT_MISSING}`);
   });
 }
 
@@ -208,9 +204,9 @@ export async function purgePost(id: string): Promise<ActionResult<null>> {
     if (!post.deleted_at) throw new ActionError('Yalnızca çöp kutusundaki yazılar kalıcı olarak silinebilir.');
     const { error } = await ctx.supabase.from('posts').delete().eq('id', id);
     assertNoDbError(error);
-    if (post.published_at) await moveAddress(ctx, `/blog/${post.slug}`, '/blog');
+    const moved = !post.published_at || (await moveAddress(ctx, `/blog/${post.slug}`, '/blog'));
     invalidateContent(ctx.org.id);
-    return null;
+    return moved ? null : new PartialSuccess(null, `Yazı silindi ama ${REDIRECT_MISSING}`);
   }, 'Yazı kalıcı olarak silindi.');
 }
 
@@ -367,11 +363,10 @@ export async function saveRegionPage(id: string | null, raw: RegionInput): Promi
       throw new ActionError('Lütfen işaretli alanları kontrol edin.', 'validation', { slug: ['Bu adres başka bir bölge sayfasında kullanılıyor.'] });
     }
     assertNoDbError(error);
-    if (existing && existing.status === 'published' && existing.slug !== data!.slug) {
-      await moveAddress(ctx, `/bolgeler/${existing.slug}`, `/bolgeler/${data!.slug}`);
-    }
+    const moved = existing?.status !== 'published' || existing.slug === data!.slug || (await moveAddress(ctx, `/bolgeler/${existing.slug}`, `/bolgeler/${data!.slug}`));
     invalidateContent(ctx.org.id);
-    return { id: data!.id, slug: data!.slug };
+    const saved = { id: data!.id, slug: data!.slug };
+    return moved ? saved : new PartialSuccess(saved, `Bölge sayfası kaydedildi ama ${REDIRECT_MISSING}`);
   }, 'Bölge sayfası kaydedildi.');
 }
 
@@ -381,9 +376,9 @@ export async function deleteRegionPage(id: string): Promise<ActionResult<null>> 
     const region = await loadRegion(ctx, id);
     const { error } = await ctx.supabase.from('region_pages').delete().eq('id', region.id);
     assertNoDbError(error);
-    if (region.status === 'published') await moveAddress(ctx, `/bolgeler/${region.slug}`, '/bolgeler');
+    const moved = region.status !== 'published' || (await moveAddress(ctx, `/bolgeler/${region.slug}`, '/bolgeler'));
     invalidateContent(ctx.org.id);
-    return null;
+    return moved ? null : new PartialSuccess(null, `Bölge sayfası silindi ama ${REDIRECT_MISSING}`);
   }, 'Bölge sayfası silindi.');
 }
 

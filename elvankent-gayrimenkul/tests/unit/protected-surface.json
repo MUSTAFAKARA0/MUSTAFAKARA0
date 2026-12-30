@@ -569,6 +569,9 @@
   "fillPlaceholders",
   "markdownToPlainText"
  ],
+ "src/modules/content/move-address.ts": [
+  "moveRedirect"
+ ],
  "src/modules/content/plain-text.ts": [
   "markdownToPlainText"
  ],
@@ -1595,6 +1598,11 @@
   "DistrictPlaces",
   "DistrictPlacesStore",
   "createDistrictPlaces"
+ ],
+ "src/modules/properties/duplicate.ts": [
+  "ListingParts",
+  "readListingParts",
+  "writeListingParts"
  ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",

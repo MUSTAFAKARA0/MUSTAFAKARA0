@@ -46,7 +46,8 @@ export function ActionButton({
         toast.error(res.error);
         return false;
       }
-      toast.success(successMessage ?? res.message ?? 'İşlem tamamlandı.');
+      if (res.warning) toast.warning(res.warning);
+      else toast.success(successMessage ?? res.message ?? 'İşlem tamamlandı.');
       if (redirectTo) router.push(redirectTo);
       else startTransition(() => router.refresh());
       return true;

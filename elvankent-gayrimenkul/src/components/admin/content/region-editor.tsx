@@ -128,7 +128,8 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
     setSavedSlug(res.data.slug);
     setSavedStatus(status);
     setSnapshot(JSON.stringify([name, res.data.slug, cityId, districtId, neighborhoodId, intro, body, faqs.map((f) => [f.q, f.a]), seoTitle, seoDescription, status, sortOrder]));
-    toast.success('Bölge sayfası kaydedildi.');
+    if (res.warning) toast.warning(res.warning);
+    else toast.success('Bölge sayfası kaydedildi.');
     if (!initial) router.replace(`/admin/bolgeler/${res.data.id}`);
     else router.refresh();
   }
@@ -344,7 +345,8 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                   toast.error(res.error);
                   return false;
                 }
-                toast.success(res.message ?? 'Bölge sayfası silindi.');
+                if (res.warning) toast.warning(res.warning);
+                else toast.success(res.message ?? 'Bölge sayfası silindi.');
                 setSnapshot(current);
                 router.push('/admin/bolgeler');
               }}

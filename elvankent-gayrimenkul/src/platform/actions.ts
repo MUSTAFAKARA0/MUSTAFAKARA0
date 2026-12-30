@@ -7,7 +7,8 @@ import '@/lib/zod-tr';
  * denenebilir olup olmadığını anlatan Türkçe bir mesaj döner.
  */
 export type ActionResult<T = null> =
-  | { ok: true; data: T; message?: string }
+  /** warning: işlem yapıldı ama bir parçası eksik kaldı; başarı iletisi yerine gösterilir */
+  | { ok: true; data: T; message?: string; warning?: string }
   | { ok: false; error: string; code?: string; fieldErrors?: Record<string, string[]> };
 
 export class ActionError extends Error {
@@ -192,10 +193,21 @@ export function assertNoDbError(error: DbErrorLike | null | undefined): void {
   if (error) throw Object.assign(new ActionError(mapDbError(error), error.message), { cause: error });
 }
 
-export async function runAction<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {
+/** runAction içindeki işlev, eksik kalan parça varsa sonucunu bununla döndürür */
+export class PartialSuccess<T> {
+  readonly data: T;
+  readonly warning: string;
+  constructor(data: T, warning: string) {
+    this.data = data;
+    this.warning = warning;
+  }
+}
+
+export async function runAction<T>(fn: () => Promise<T | PartialSuccess<T>>, message?: string): Promise<ActionResult<T>> {
   try {
-    const data = await fn();
-    return { ok: true, data, message };
+    const result = await fn();
+    if (result instanceof PartialSuccess) return { ok: true, data: result.data, warning: result.warning };
+    return { ok: true, data: result, message };
   } catch (error) {
     return toActionFailure(error);
   }
