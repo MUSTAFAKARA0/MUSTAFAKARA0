@@ -19,7 +19,7 @@ export function PanelError({ error, reset, homeHref, homeLabel }: { error: Error
     <div role="alert" className="mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-border bg-surface px-6 py-14 text-center">
       <h1 className="text-[1.35rem] font-semibold text-foreground">Bu ekran şu anda yüklenemedi</h1>
       <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">
-        Geçici bir sorun oluştu. Kaydedilmiş verileriniz etkilenmedi. Tekrar deneyebilir veya ana ekrana dönebilirsiniz.
+        Bilgiler zamanında alınamadı ya da geçici bir sorun oluştu. Kaydedilmiş verileriniz etkilenmedi. Tekrar deneyebilir veya ana ekrana dönebilirsiniz.
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         <Button onClick={reset}>

@@ -16,7 +16,7 @@ export default function TenantError({ error, reset }: { error: Error & { digest?
     <div role="alert" className="container-page flex flex-col items-center py-24 text-center">
       <h1 className="font-display text-display-lg">Sayfa şu anda yüklenemedi</h1>
       <p className="mt-4 max-w-md text-muted-foreground">
-        Geçici bir sorun oluştu; işleminiz etkilenmedi. Birkaç saniye sonra tekrar deneyebilir veya ana sayfaya dönebilirsiniz.
+        Bilgiler zamanında alınamadı ya da geçici bir sorun oluştu; işleminiz etkilenmedi. Birkaç saniye sonra tekrar deneyebilir veya ana sayfaya dönebilirsiniz.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button onClick={reset}>

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import type { User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { signingKey } from '@/lib/signing-key';
 import { createSessionClient, type DB } from '@/lib/supabase/server';
 import { requestHostSurface } from '@/platform/tenant/config';
@@ -139,7 +139,7 @@ interface ContextRow {
  * bağlamı (session_context: profil, üyelikler, aktif ofis, yetkiler, plan, marka)
  * AYNI ANDA istenir → 1 ağ gidiş-dönüşü. Önceden 4–5 ardışık sorgu yapılıyordu.
  * Güvenlik: bağlam, çağıranın RLS yetkileriyle okunur; getUser başarısızsa bağlam atılır.
- * session_context yoksa (migration uygulanmamış) null döner → eski sorgulara dönülür.
+ * session_context yoksa (migration uygulanmamış) null döner → eski sorgulara dönülür. Başka hata sayfayı durdurur.
  */
 const loadSession = cache(async () => {
   const supabase = await createSessionClient();
@@ -150,7 +150,10 @@ const loadSession = cache(async () => {
     supabase.rpc('session_context', { p_preferred_org: preferred && isUuidLike(preferred) ? preferred : undefined, p_host_key: hostKey ?? undefined }),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
   ]);
+  // Doğrulama sunucusuna ulaşılamadı: oturum yok sayılıp girişe yönlendirilmez, hata ekranı açılır
+  if (isAuthRetryableFetchError(userRes.error)) throw new Error(`Oturum doğrulanamadı: ${userRes.error.message}`);
   if (userRes.error || !userRes.data.user) return null;
+  if (ctxRes.error && !['PGRST202', '42883'].includes(ctxRes.error.code)) throw new Error(`Oturum bilgisi yüklenemedi: ${ctxRes.error.message}`);
   const context = ctxRes.error ? null : ((ctxRes.data as unknown as ContextRow | null) ?? null);
   return { supabase, user: userRes.data.user, aal: aalRes.data?.currentLevel === 'aal2' ? ('aal2' as const) : ('aal1' as const), context };
 });

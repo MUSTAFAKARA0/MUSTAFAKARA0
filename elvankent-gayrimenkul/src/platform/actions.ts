@@ -134,6 +134,8 @@ export function mapDbError(error: DbErrorLike): string {
   if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   if (key === 'site_only_mode' && error.hint) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
+  // Okuma süre sınırı (lib/supabase/read-deadline.ts)
+  if (key.startsWith('AbortError:')) return 'Veritabanı zamanında yanıt vermedi. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.';
   // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
   if (error.code === '23514' && key.includes('leads_budget_range')) return 'En fazla bütçe, en az bütçeden küçük olamaz.';
   if (error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
