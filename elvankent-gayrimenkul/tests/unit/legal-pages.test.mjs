@@ -8,6 +8,7 @@
  *  YM-05  onay ofisin beyanıdır: panelde ve sitede "hukuk danışmanı onayladı" izlenimi yoktur; sunucu boş yerle onay almaz
  *  YM-07  canlıya çıkış denetimi onaylı metindeki boş yeri de bildirir
  *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
+ *  YM-09  gizlilik metni, iki kipte de, basılınca Google Haritalar'a gidildiğini söyler
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -53,6 +54,11 @@ describe('YM yasal sayfalar', () => {
       assert.match(kvkk, /barındırma da (?:KVKK bakımından )?yurt dışına aktarımdır/);
     }
     assert.match(pageTemplate('kvkk', false), /kişisel verileriniz yurt dışına aktarılmaktadır/);
+  });
+
+  test('YM-09 Google Haritalar bağlantısı', () => {
+    assert.match(read('src/modules/properties/location-display.ts'), /https:\/\/www\.google\.com\/maps\//, 'bağlantı kalktıysa cümle de kalkar');
+    for (const siteOnly of [false, true]) assert.match(pageTemplate('privacy', siteOnly), /Google Haritalar bağlantıları yalnızca bastığınızda açılır\. Bastığınızda sitemizden ayrılıp Google'a gidersiniz/);
   });
 
   test('YM-02 boş yerler', () => {
