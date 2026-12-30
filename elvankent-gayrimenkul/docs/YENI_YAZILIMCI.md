@@ -25,7 +25,7 @@ Gerektiğinde: [MODULLER.md](./MODULLER.md) (CRM), [WEB_SITESI_YONETIMI.md](./WE
 
 Küçük, zararsız ve bütün yolu gösterir.
 
-1. Dal açın. `src/components/common/empty-state-copy.ts` içinde `favorites` başlığını değiştirin.
+1. Dal açın. `src/components/common/empty-state-copy.ts` içinde `favorites` açıklamasını (`description`) değiştirin. Başlığı seçerseniz onu sınayan testleri de değiştirmeniz gerekir (ES-03 ve `tests/e2e/visitor.spec.ts`).
 2. Kuralları okuyun: aynı dosyanın başındaki açıklama ve `tests/unit/empty-state-variants.test.mjs`.
 3. Bakın: `npm run dev`, sonra `http://localhost:3000/favoriler`.
 4. Denetleyin: `npm run typecheck`, `npm run lint`, `npm run test:unit`.
