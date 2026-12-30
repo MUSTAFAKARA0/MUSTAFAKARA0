@@ -8,6 +8,7 @@ Tam prosedür, komutlar ve doğrulama kayıtları: **docs/BACKUP_RESTORE.md**. B
 | Rutin | Günlük otomatik yedek (GitHub Actions `elvankent-backup.yml`): veritabanı dökümü + tablo parmak izi + Storage. Haftada bir iş akışının yeşil olduğunu ve son yedeğin tarihini kontrol edin | BACKUP_RESTORE.md › Otomatik günlük yedek |
 | Canlı migration öncesi | Sağlayıcı yedeği (Supabase Backups/PITR) + elle `pg_dump -Fc` + Storage yedeği | DEPLOYMENT_RUNBOOK.md adım 1–2 |
 | Tüm veritabanı bozuldu | Tam geri yükleme (yetkilerle birlikte; `--no-privileges` KULLANILMAZ) → `postflight_v2.sql` | BACKUP_RESTORE.md › Tam geri yükleme |
+| Geri yüklemeden sonra (her zaman) | Yedekten sonra silinen müşteriler yeniden silinir; adım elle yapılır | BACKUP_RESTORE.md › Silmeleri yineleme |
 | Tek müşterinin verisi silindi / bozuldu | Kopya projeye geri yükle → yalnızca o organizasyonun satırlarını taşı (diğer müşterilere dokunma) | BACKUP_RESTORE.md › Kısmi kurtarma |
 | Fotoğraf / logo kayboldu | Storage yedeğinden ilgili klasör | BACKUP_RESTORE.md › Fotoğraflar ve marka görselleri |
 | Gece yedeği "Toplu silme" hatasıyla durdu | Önce hangi dosyaların silindiğine bakın; kayıpsa geri yükleyin, bilerek silindiyse onay kutusuyla bir kez çalıştırın | BACKUP_RESTORE.md › Toplu silme uyarısı |

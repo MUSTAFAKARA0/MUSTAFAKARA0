@@ -82,9 +82,36 @@ Bağlantı adresini komut geçmişine yazmamak için değişkeni bir dosyadan ok
 2. `pg_restore --no-owner --single-transaction --dbname "postgresql://…HEDEF…" db-TARIH.dump` — **`--no-privileges` KULLANMAYIN.** Tek işlem: hata olursa hedefte yarım geri yükleme kalmaz.
 3. Son kontrol: `psql "…HEDEF…" -f supabase/ops/postflight_v2.sql` → tüm "durum"lar TAMAM (KARŞILAŞTIRIN satırları hariç). Özellikle 18, 23, 24, 25: yalnızca sunucuya açık fonksiyonların istemciye kapalı olduğunu doğrular.
 4. Parmak izi: `psql "…HEDEF…" -X -q -At -f supabase/ops/backup_fingerprint.sql | diff db-TARIH.fingerprint.txt -` → çıktı boş olmalı. Tablo sayıları: aynı şekilde `backup_table_counts.sql` ile `db-TARIH.tables.txt` (yedeği alan rolün göremediği tablolar listede yoktur; `scripts/restore-drill.sh` bunu kendisi süzer).
-5. Uygulamanın ortam değişkenlerini (Vercel) hedef projeye çevirin, `/api/health` ve bir ilan sayfasıyla smoke test yapın.
+5. **Silmeleri yineleyin** (aşağıdaki "Silmeleri yineleme"): yedekten sonra silinen ya da anonimleştirilen müşteriler geri gelmiştir. Uygulama hedefe bağlanmadan önce yapılır.
+6. Uygulamanın ortam değişkenlerini (Vercel) hedef projeye çevirin, `/api/health` ve bir ilan sayfasıyla smoke test yapın.
 
-Sağlayıcı yedeğiyle (Supabase › Database › Backups / PITR › Restore) geri yüklendiğinde de 3–5. adımlar aynen uygulanır. Parmak izi ve tablo sayıları sunucu dilinden ve saat diliminden bağımsızdır (Faz 3); farklı bir sunucuya yüklemede de birebir karşılaştırılır.
+Sağlayıcı yedeğiyle (Supabase › Database › Backups / PITR › Restore) geri yüklendiğinde de 3–6. adımlar aynen uygulanır. Parmak izi ve tablo sayıları sunucu dilinden ve saat diliminden bağımsızdır (Faz 3); farklı bir sunucuya yüklemede de birebir karşılaştırılır.
+
+### Silmeleri yineleme
+Silme defteri (`privacy_erasure_ledger`) aynı veritabanındadır; geri yüklenen defterde yedekten sonraki silmeler yoktur. Bu adım kendiliğinden çalışmaz, elle yapılır. Defterde ad ya da telefon yoktur, yalnız kayıt kimliği ve işlem vardır.
+
+Defteri bulabildiğiniz **en yeni** kaynaktan alın: canlı hâlâ açılıyorsa canlıdan (sağlayıcı yedeğiyle aynı projenin üzerine dönülecekse **geri yüklemeden önce**); açılmıyorsa en yeni gece yedeğinden (ayrı, boş bir veritabanına yükleyip oradan). Daha eski bir yedeğe dönseniz bile defter en yenisinden alınır.
+
+```bash
+psql "postgresql://…CANLI…" -X -q -v ON_ERROR_STOP=1 -c "\copy (select organization_id, subject_type, subject_id, action, created_at from public.privacy_erasure_ledger order by id) to 'silme-defteri.csv' csv"
+psql "postgresql://…HEDEF…" -X -q -At -v ON_ERROR_STOP=1 --single-transaction <<'SQL'
+create temp table defter (organization_id uuid, subject_type text, subject_id uuid, action text, created_at timestamptz);
+\copy defter from 'silme-defteri.csv' csv
+insert into public.privacy_erasure_ledger (organization_id, subject_type, subject_id, action, created_at)
+select d.* from defter d
+ where exists (select 1 from public.organizations o where o.id = d.organization_id)
+   and not exists (select 1 from public.privacy_erasure_ledger l where l.subject_id = d.subject_id and l.action = d.action);
+select public.privacy_reapply_erasures();
+select 'geri gelen silinmiş müşteri: ' || count(*) from public.privacy_erasure_ledger l join public.customers c on c.id = l.subject_id
+ where l.action = 'purge' or c.anonymized_at is null;
+SQL
+```
+İlk satır kaç müşterinin anonimleştirildiğini ve silindiğini yazar (`{"purged": m, "anonymized": n}`); son satır **0** olmalıdır. Komut ikinci kez çalıştırılırsa bir şey değiştirmez. Bitince `silme-defteri.csv` dosyasını silin.
+
+Sınırlar:
+- Canlı tamamen kaybolduysa son gece yedeğinden sonraki silmeler (en çok bir günlük; yedek gecikmişse daha uzun) defterden bulunamaz. O aralıktaki silme isteklerini yazışmalardan bulup panelde yeniden yapın.
+- Defter yalnız müşteri anonimleştirme ve kalıcı silmelerini tutar. Silinen ofisler için: [ofis-teslim-silme.md](operations/ofis-teslim-silme.md) › "Yedekten geri dönülürse".
+- Yedek, talep notu kuralından önce alınmışsa ek adım gerekir: `supabase/ops/lead_note_anonymize/README.md` › "Yedekten geri yükleme sonrası".
 
 ### Neden `--no-privileges` YOK
 FAZ 0 provasında `--no-privileges` ile alınan bir yedek boş veritabanına geri yüklendi: veritabanının yetki kısıtlamaları (REVOKE) kayboldu ve **yalnızca sunucu anahtarıyla çağrılması gereken 81 güvenlik fonksiyonu** (davet kabulü, alan adı işlemleri, şifre sıfırlama sınırı, KARAY talep kaydı…) anonim istemciye açıldı (11 → 92). Son kontrol bunu 18, 23, 24 ve 25. satırlarda HATA olarak yakaladı. Yetkiler korunarak alınan yedekte aynı geri yükleme 21/21 TAMAM ve parmak izi birebir aynı çıktı. İş akışı bu nedenle düzeltildi.
@@ -148,6 +175,16 @@ dosyalarını karşılaştırır ve hepsini siler. Canlıya bağlanacak sırrı 
 
 Gereken sırlar: yalnız okuma yetkili `RESTORE_S3_ACCESS_KEY_ID` ve `RESTORE_S3_SECRET_ACCESS_KEY`. Üç ayda bir yineleyin.
 
+## Doğrulama kaydı (yerel, 30.12.2026)
+
+Sahte dosya ve sahte müşteriyle; canlı veritabanına ve canlı depoya bağlanılmadı.
+
+| Deneme | Sonuç |
+| --- | --- |
+| Silmeleri yineleme: üç müşterili kopya yedeklendi, sonra asılda biri anonimleştirildi, biri kalıcı silindi; yedek ayrı veritabanına yüklendi (PostgreSQL 17) | Geri yüklemede ikisi de geri geldi. Belgedeki komut `{"purged": 1, "anonymized": 1}` ve 0 yazdı; silinen yok, anonim olan anonim, üçüncü müşteri olduğu gibi. İkinci çalıştırma hiçbir şeyi değiştirmedi |
+| Silinen dosyanın kopyası: iş akışının adımları rclone v1.75.2 ile yerel S3 sunucusunda | 100 gün önce yüklenip silinen dosyanın kopyası temizlikten sonra duruyor; 90 ve 95 günlük silme klasörleri gitti, 89 günlük duruyor |
+| Toplu silme: aynı ortamda bir kovadaki 39 dosyanın 32'si silindi | Denetim hata ile durdu; yedekteki dosyalar aynı kaldı. Onayla çalıştırınca silinenler `storage/deleted` altına taşındı |
+
 ## Doğrulama kaydı (FAZ 3, yerel, 11.10.2026)
 
 Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Production veritabanına, gerçek Supabase projesine ve gerçek müşteri verisine **dokunulmadı**; yazma gerektiren denemeler `karay_p3_*` adlı geçici veritabanlarında ve geçici bir kovada yapıldı, sonda silindi.
@@ -184,4 +221,4 @@ Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Produc
 
 Yerel prova Supabase'e benzeyen yerel bir PostgreSQL 16 yığınında yapıldı. Gerçek gece yedeği ayrıca bir test çalıştırıcısındaki yerel yığına yüklendi (KI-24). **Barındırılan yeni bir Supabase projesine geri yükleme henüz denenmedi.**
 
-**Geri yükleme tatbikatı:** 3 ayda bir son gece yedeğini test projesine geri yükleyip "Tam geri yükleme" 3–5'i uygulayın; sonucu bu tabloya ekleyin.
+**Geri yükleme tatbikatı:** 3 ayda bir son gece yedeğini test projesine geri yükleyip "Tam geri yükleme" 3–6'yı uygulayın; sonucu bu tabloya ekleyin.
