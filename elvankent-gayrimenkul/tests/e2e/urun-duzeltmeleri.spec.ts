@@ -7,7 +7,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  * Küçük ürün düzeltmeleri (kendi geçici ofisiyle; test sonunda silinir).
  *
  *  UD-01  WhatsApp düğmesi "Ara" düğmesini örtmez; kaydırınca geri gelir (390 ve 1280 px)
- *  UD-02  Karşılaştırma çubuğu ve WhatsApp düğmesi odaktaki form alanını örtmez; odak çıkınca çubuk geri gelir (390 ve 1280 px)
+ *  UD-02  Karşılaştırma çubuğu ve WhatsApp düğmesi odaktaki form alanını (KVKK kutusu ve gönder düğmesi dahil) örtmez; odak çıkınca çubuk geri gelir (390 ve 1280 px)
  *  UD-03  Karşılaştırma: para birimi farklıysa fiyat vurgulanmaz; enerji ve iskân satırı doluysa görünür
  *  UD-04  Fiyat sıralaması: iki yönde de önce ₺, sonra $
  *  UD-05  Panel araması mahalle adıyla bulur, yeri de yazar
@@ -101,7 +101,7 @@ for (const width of [390, 1280]) {
     await expect(whatsapp(page)).toBeVisible();
   });
 
-  test(`UD-02 ${width} px: karşılaştırma çubuğu odaktaki form alanını örtmez`, async ({ page }) => {
+  test(`UD-02 ${width} px: karşılaştırma çubuğu odaktaki form alanını ve gönder düğmesini örtmez`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.goto(site('/ilanlar'));
     await page.getByRole('button', { name: 'Karşılaştır' }).first().click();
@@ -114,7 +114,7 @@ for (const width of [390, 1280]) {
       const form = page.locator('main form').filter({ has: page.locator('[name="kvkk"]') }).first();
       await expect(form.locator('textarea')).toBeVisible();
       const met: string[] = [];
-      for (const field of await form.locator('input:not([type="hidden"], [tabindex="-1"], [type="checkbox"]), textarea, select').all()) {
+      for (const field of await form.locator('input:not([type="hidden"], [tabindex="-1"]), textarea, select, button[type="submit"]').all()) {
         const name = (await field.getAttribute('name')) ?? (await field.getAttribute('type'))!;
         await field.evaluate((e: HTMLElement) => e.focus({ preventScroll: true }));
         await toBottom(field);
@@ -124,7 +124,7 @@ for (const width of [390, 1280]) {
         await expect.poll(() => covers(whatsapp(page), field), `${path}: WhatsApp düğmesi "${name}" alanını örtüyor`).toBe(false);
         if (await bar.isHidden()) met.push(name);
       }
-      if (width === 390 || path !== '/iletisim') expect(met, `${path}: çubuğun yerine gelmesi gereken alanlar`).toEqual(expect.arrayContaining(['phone']));
+      if (width === 390 || path !== '/iletisim') expect(met, `${path}: çubuğun yerine gelmesi gereken alanlar`).toEqual(expect.arrayContaining(['phone', 'kvkk', 'submit']));
       await page.evaluate(() => (document.activeElement as HTMLElement).blur());
       await expect(bar).toBeVisible();
     }

@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 
-/** Yazı yazılan ya da seçim yapılan alan (işaret kutusu ve düğme değil) */
-const FIELD = 'textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"])';
+/** Formun klavyeyle gezilen her öğesi: alanlar, işaret kutusu ve gönder düğmesi */
+const FIELD = 'input, textarea, select, form button';
 const SEARCH_BUTTON = 'form[role="search"] button[type="submit"]';
 
 /**
- * Köşede sabit duran öğe, arama düğmesini ya da odaktaki form alanını örtüyor mu? Çağıran öğeyi `invisible` yapar: yeri
+ * Köşede sabit duran öğe, arama düğmesini ya da formun odaktaki öğesini örtüyor mu? Çağıran öğeyi `invisible` yapar: yeri
  * korunduğu için ölçüm sürer, alan açılınca geri gelir. `key` değişince (sayfa, öğenin görünmesi) yeniden ölçülür.
  */
 export function useCoversForm(ref: RefObject<HTMLElement | null>, key: string): boolean {
