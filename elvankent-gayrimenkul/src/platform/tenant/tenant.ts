@@ -158,8 +158,8 @@ async function loadTenant(key: string): Promise<Tenant | null> {
     orgClient.rpc('public_site_state', { p_org: org.id }, { get: true }),
     orgClient.rpc('public_site_only', { p_org: org.id }, { get: true }),
   ]);
-  // Okunamayan ayar varsayılanla değiştirilmez: ofisin adı ve iletişimi olmayan bir sayfa önbelleğe girerdi
-  for (const { error } of [settingsRpc, domainsRpc, planRes]) {
+  // Okunamayan bilgi varsayılanla değiştirilmez: ofisin adı olmayan bir sayfa çizilir ya da bakımdaki ve askıdaki site açık görünürdü
+  for (const { error } of [settingsRpc, domainsRpc, planRes, siteRes, stateRes]) {
     if (error && !missingFunction(error)) throw new Error(`Site bilgisi yüklenemedi: ${error.message}`);
   }
   const siteState = resolveSiteState(stateRes);
