@@ -59,7 +59,7 @@ ${statistics}
 
 Bu hizmetler çerez kullanmaz; ziyaretler kimliğinizle eşleştirilmeden toplu olarak sayılır. Yalnızca çerez bildiriminde "Kabul et" demeniz veya "Çerez tercihleri" penceresinde "Analitik" seçeneğini açmanız hâlinde yüklenir; onay vermezseniz hiç çalıştırılmaz. Onayınızı sayfanın alt kısmındaki "Çerez tercihleri" bağlantısından dilediğiniz zaman geri alabilirsiniz.`;
 
-const termsPage = (formRule: string) => `Bu web sitesini kullanarak aşağıdaki koşulları kabul etmiş sayılırsınız. Site, {{unvan}} ({{sirket}}) tarafından işletilmektedir. Site altyapısı KARAYS tarafından yer sağlayıcı sıfatıyla sunulmaktadır.
+const termsPage = (formRule: string) => `Bu web sitesini kullanarak aşağıdaki koşulları kabul etmiş sayılırsınız. Site, {{unvan}} ({{sirket}}) tarafından işletilmektedir. Site altyapısı KARAYS tarafından sağlanmaktadır.
 
 ## İlan bilgileri
 
