@@ -17,7 +17,7 @@ eder; davranış `tests/security/extension-type.test.mjs` (UT-01…) ile sınan�
 | Ofis ne görür | Sahip, abonelik sayfasında (ve `extension_payments()` ile) yalnız geçerli türü, tutarı, ödeme tarihini ve dönem sonunu görür. Kaydın düzeltildiğini, eski değeri, belge numarasını, nedeni ve yazanı ne ekranda ne doğrudan API'de görür: türü yazılı satır ve aşağıdaki iki işlem kaydı ofis üyesine iki sınırlayıcı okuma kuralıyla kapalıdır. Uzatmanın kendisi (`subscription.extended`: yeni dönem sonu) ofisin işlem kaydında görünür; uzatanın adı yerine "KARAYS" yazılması `payment_refund` paketiyle gelir |
 | İşlem kaydı | `subscription.extension_type` ve `subscription.extension_corrected`: olay ve tür; tutar, tarih ve numara yazılmaz. Yalnız iki adımlı doğrulanmış süper yönetici okur |
 | Eski satırlar | Türü boş kalır, tahmin edilmez, güncellenmez |
-| Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken **elle dönem uzatma kapalıdır** ve ekran nedenini söyler |
+| Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken **elle dönem uzatma kapalıdır** ve ekran nedenini söyler. **31.12.2026'dan sonraki kod bu paketi kurulu varsayar**: paket geri alınırsa ilgili konsol işlemi hata verir ve hiçbir şey yazmaz; önce eski uygulama sürümüne dönülür. |
 | PX yeniden kurulursa | PX'in `03`'ü eski fonksiyonu oturuma yeniden açar; ardından bu paketin `03`'ü de çalıştırılır (`04`'ün 2. satırı gösterir). Bu paketten sonra PX'in kendi `04`'ünün yetki satırı bilerek HATA verir |
 | Geri alma | `05_rollback.sql` türü yazılı tek uzatma varsa **DURUR**. PX geri alınacaksa önce bu paket geri alınır. `payment_refund` kuruluysa bu paketin `05`'i durur: önce o geri alınır |
 

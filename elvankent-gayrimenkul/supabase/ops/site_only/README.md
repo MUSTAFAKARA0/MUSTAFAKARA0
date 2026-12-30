@@ -16,7 +16,7 @@ yazılmaz, sayaç artmaz. Site, ilan, fotoğraf ve ekip işleri değişmez.
 | Açma / kapama | Yalnız süper yönetici: konsol › Organizasyonlar › ofis › "Yalnız site ve ilan". İşlem kaydına yazılır |
 | Ofiste kayıt varsa | Açılmaz (`site_only_has_records`); ekranda sayılar gösterilir. Çöp kutusundaki kayıt da sayılır. Hiçbir kayıt silinmez |
 | Güncelleme ve silme | Var olan satırda engellenmez (kişisel veri silme yolu kapanmasın) |
-| Kod sırası | Serbest. Fonksiyon yokken konsol kipi açtırmaz, uygulama bugünkü gibi çalışır |
+| Kod sırası | Serbest. Fonksiyon yokken konsol kipi açtırmaz, uygulama bugünkü gibi çalışır. **31.12.2026'dan sonraki kod bu paketi kurulu varsayar**: paket geri alınırsa ilgili konsol işlemi hata verir ve hiçbir şey yazmaz; önce eski uygulama sürümüne dönülür. |
 | Geri alma | `05_rollback.sql`; işaretli ofis varken DURUR |
 
 **Eski sayaç kayıtları:** kip açılmadan önce yazılmış görüntülenme olayları silinmez, kipin açılmasını da engellemez.

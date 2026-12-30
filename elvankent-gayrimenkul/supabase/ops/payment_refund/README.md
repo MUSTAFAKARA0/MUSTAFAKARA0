@@ -16,7 +16,7 @@ eder; davranış `tests/security/payment-refund.test.mjs` (IK-01…) ile sınan�
 | Yönetici adı | Platform işleminde `audit_logs` satırında "KARAYS" yazar, kimlik boştur. Gerçek kişi `audit_platform_actors` tablosundadır; konsol oradan okur. Var olan satırlar da taşınır |
 | Yazanı olan ödeme satırı | Ofise kapanır; ofis aynı satırları `office_payments()` ile yazansız ve geçerli iadeleriyle okur |
 | Ofis ne görür | İadenin geçerli tutarı ve tarihi. Belge numarası, neden, düzeltme ve yazan görünmez |
-| Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken dönemi ileri alan plan ve deneme işlemi ile iade **kapalıdır**, ekran nedenini söyler; ileri almayan plan değişikliği çalışır |
+| Kod sırası | **Önce kod, sonra bu paket.** Kod yayında, paket uygulanmamışken dönemi ileri alan plan ve deneme işlemi ile iade **kapalıdır**, ekran nedenini söyler; ileri almayan plan değişikliği çalışır. **31.12.2026'dan sonraki kod bu paketi kurulu varsayar**: paket geri alınırsa ilgili konsol işlemi hata verir ve hiçbir şey yazmaz; önce eski uygulama sürümüne dönülür. |
 | Başka paket yeniden kurulursa | UT, ST, H ya da `payment_provider`'ın `03`'ü yeniden çalıştırılırsa bu paketin `03`'ü de çalıştırılır (`04`'ün 2. satırı gösterir). Bu paketten sonra ST ve H'nin kendi `04`'lerinin yetki satırı bilerek HATA verir; aynı nedenle `payment_extension/04`'ün 2. satırı da `extension_type`'tan sonra HATA verir |
 | Geri alma | `05_rollback.sql` tek iade varsa **DURUR**. Yoksa yönetici adlarını işlem kaydına geri yazar ve ofise yeniden açar. UT, ST ya da H geri alınacaksa önce bu paket geri alınır |
 
