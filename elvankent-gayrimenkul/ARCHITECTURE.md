@@ -43,7 +43,7 @@ Karar tek yerdedir: `src/platform/tenant/host.ts`. `src/proxy.ts` bunu oturum ç
 | `shared` | `PLATFORM_ROOT_DOMAIN`, `localhost`, IP, `*.vercel.app` | Varsayılan kiracının sitesi, `/admin`, `/platform`; `KARAY_HOSTS` tanımlı değilse `/karay` |
 | `tenant` | Ofislerin alan adları ve `{kısa-ad}.{PLATFORM_ROOT_DOMAIN}` | Yalnız ofis sitesi ve `/admin`; `/platform` ve `/karay` 404 |
 
-Kiracı anahtarı: geliştirme / önizleme adresleri ve `NEXT_PUBLIC_SITE_URL` → varsayılan kiracı (`DEFAULT_TENANT_SLUG`, yoksa veritabanındaki `organizations.is_default`); platform alt alan adı → kısa ad; diğerleri → `organization_domains` tablosundaki **aktif** alan adı. Proxy istemcinin gönderdiği `x-tenant-key` başlığını her zaman ezer ve isteği `/t/{anahtar}/…` yoluna yeniden yazar; `/t/*` dışarıdan 404'tür. Böylece her ofisin sayfaları önbellekte ayrı durur.
+Kiracı anahtarı: geliştirme / önizleme adresleri ve `NEXT_PUBLIC_SITE_URL` → varsayılan kiracı (`DEFAULT_TENANT_SLUG`, yoksa veritabanındaki `organizations.is_default`); platform alt alan adı → kısa ad; diğerleri → `organization_domains` tablosundaki **aktif** alan adı. Proxy istemcinin gönderdiği `x-tenant-key` başlığını her zaman ezer ve isteği `/t/{anahtar}/…` yoluna yeniden yazar; dıştan gelen `/t/*` ana sayfaya yönlendirilir (`next.config.ts`), proxy'ye ulaşırsa 404. Böylece her ofisin sayfaları önbellekte ayrı durur.
 
 ### Veri yalıtımı
 
