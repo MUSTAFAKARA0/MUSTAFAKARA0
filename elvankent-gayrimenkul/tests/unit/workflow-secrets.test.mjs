@@ -107,6 +107,11 @@ describe('CI: yerel yığın portları geçici port aralığından ayrılır (#1
       const i = ci.indexOf(ad);
       assert.ok(i > 0 && ci.lastIndexOf(ayir, i) > ci.lastIndexOf('\n  ', ci.lastIndexOf('runs-on:', i)), `${ad}: önce port ayırma`);
     }
+    // İşin ilk adımıdır: indirme ve kurulum bağlantıları portlardan birini önceden alırsa ayırma onu geri vermez (30.12)
+    for (const is of ['database', 'database-legacy-schema']) {
+      const j = ci.indexOf('    steps:\n', ci.indexOf(`\n  ${is}:\n`));
+      assert.ok(ci.slice(j + '    steps:\n'.length).startsWith('      - name: Yerel yığın portları'), `${is}: port ayırma ilk adım`);
+    }
     const live = readFileSync(path.join(root, 'elvankent-gayrimenkul/scripts/live-like-stack.sh'), 'utf8');
     assert.match(live, /s\/= 543\(\[0-9\]\{2\}\)\$\/= 553\\1\//, 'canlı benzeri yığın 553xx kullanır (ayrılan aralık)');
   });
