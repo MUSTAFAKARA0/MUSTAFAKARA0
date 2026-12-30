@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Veritabanı şemasından TypeScript tiplerini üretir (Supabase CLI
- * `supabase gen types typescript` çıktısıyla aynı biçim).
+ * Veritabanı şemasından TypeScript tiplerini üretir ve src/types/supabase.ts ile karşılaştırır.
  *
- * Kullanım:
- *   DATABASE_URL=postgresql://postgres:SIFRE@HOST:5432/postgres npm run db:types
+ * Kullanım (yerel veritabanı; bekleyen dosyalar uygulanmış):
+ *   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run db:types
+ *   ... npm run db:types -- --yaz /tmp/uretilen.ts    ham üretilen tipleri verilen dosyaya da yazar (parça kopyalamak için)
  *
- * Supabase CLI kullanıyorsanız alternatif olarak:
- *   npx supabase gen types typescript --project-id PROJE_KODU --schema public > src/types/supabase.ts
+ * src/types/supabase.ts elle daraltılmıştır (boş olabilen dönüşler, yazmaya kapalı tablolar, gizli sütunlar): üzerine yazılmaz.
+ * Karşılaştırma kuralları ve bilerek dışarıda bırakılanlar: scripts/db-types-karsilastir.mjs, scripts/db-types-disarida.json.
  *
  * Gereksinim: `psql` komut satırı istemcisi.
  */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { farklar } from './db-types-karsilastir.mjs';
 
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) {
@@ -22,7 +23,8 @@ if (!dbUrl) {
 }
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const outFile = path.join(root, 'src', 'types', 'supabase.ts');
+const typesFile = path.join(root, 'src', 'types', 'supabase.ts');
+const yaz = process.argv.indexOf('--yaz');
 
 function query(sql) {
   const out = execFileSync('psql', [dbUrl, '-X', '-At', '-c', sql], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -132,7 +134,7 @@ for (const col of columns) {
 }
 
 const ind = (n) => '  '.repeat(n);
-let out = `// Bu dosya otomatik üretilir: npm run db:types — elle düzenlemeyin.\n\n`;
+let out = '// Veritabanı şemasından üretildi (scripts/gen-db-types.mjs --yaz)\n\n';
 out += `export type Json =\n  | string\n  | number\n  | boolean\n  | null\n  | { [key: string]: Json | undefined }\n  | Json[]\n\n`;
 out += `export type Database = {\n${ind(1)}public: {\n`;
 
@@ -231,5 +233,12 @@ out += `export type TablesUpdate<T extends keyof PublicSchema["Tables"]> = Publi
 out += `export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T]\n`;
 out += `export type FunctionReturns<T extends keyof PublicSchema["Functions"]> = PublicSchema["Functions"][T]["Returns"]\n`;
 
-writeFileSync(outFile, out);
-console.info(`✓ ${path.relative(root, outFile)} üretildi: ${tables.size} tablo/görünüm, ${seen.size} fonksiyon, ${enums.length} enum.`);
+if (yaz > 0) writeFileSync(path.resolve(process.argv[yaz + 1]), out);
+const disarida = JSON.parse(readFileSync(new URL('./db-types-disarida.json', import.meta.url), 'utf8'));
+const fark = farklar(readFileSync(typesFile, 'utf8'), out, disarida);
+const ozet = `${tables.size} tablo/görünüm, ${seen.size} fonksiyon, ${enums.length} enum`;
+if (fark.length) {
+  console.error(`✗ ${path.relative(root, typesFile)} şemayla uyuşmuyor (${ozet}):\n${fark.map((f) => `  - ${f}`).join('\n')}`);
+  process.exit(1);
+}
+console.info(`✓ ${path.relative(root, typesFile)} şemayla uyumlu: ${ozet}.`);

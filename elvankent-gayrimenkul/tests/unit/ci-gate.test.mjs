@@ -112,7 +112,7 @@ describe('elvankent-ci.yml bağlantısı', () => {
     const read = (p) => readFileSync(new URL(p, root), 'utf8');
     const seen = new Set();
     const refs = new Set();
-    const queue = ['scripts/canli-denetim-prova.sh', 'scripts/o5b-uygula-test.sh', 'scripts/o5c-uygula-test.sh', 'scripts/live-like-stack.sh'];
+    const queue = ['scripts/canli-denetim-prova.sh', 'scripts/live-like-stack.sh'];
     while (queue.length) {
       const f = queue.pop();
       if (seen.has(f)) continue;
@@ -129,7 +129,7 @@ describe('elvankent-ci.yml bağlantısı', () => {
         if (/\.(sh|mjs|js|py)$/.test(r)) queue.push(r);
       }
     }
-    assert.ok(seen.size >= 10, `kapanış beklenenden küçük: ${seen.size}`);
+    assert.ok(seen.size >= 7, `kapanış beklenenden küçük: ${seen.size}`);
     for (const f of seen) assert.ok(filter.test(`elvankent-gayrimenkul/${f}`), `yol filtresi ${f} dosyasını kapsamıyor`);
     for (const r of refs) {
       if (seen.has(r)) continue;

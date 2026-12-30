@@ -21,7 +21,7 @@ import { requirePagePermission } from '@/platform/auth/session';
 export const metadata: Metadata = { title: 'Müşteriler' };
 
 const inputCls =
-  'h-11 w-full rounded-xl border border-border bg-surface pr-3 pl-10 text-base sm:text-sm focus:border-primary focus:ring-4 focus:ring-primary/12 focus:outline-none';
+  'h-11 w-full rounded-xl border border-field bg-surface pr-3 pl-10 text-base sm:text-sm focus:border-primary-ink focus:outline-2 focus:outline-offset-0 focus:outline-primary-ink';
 
 export default async function CustomersPage({ searchParams }: PageProps<'/admin/musteriler'>) {
   const ctx = await requirePagePermission('leads.read');

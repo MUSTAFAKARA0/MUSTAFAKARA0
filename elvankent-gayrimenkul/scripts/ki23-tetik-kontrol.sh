@@ -11,12 +11,12 @@
 #   önceki commit yok (0000…, yeni dal) : önceki KAPALI sayılır
 #   önceki commit geçmişte bulunamıyor (zorla gönderim vb.): çalıştırma (güvenli taraf)
 #   yeni commit önceki commit'in devamı değil (zorla gönderimle eski bir "açık" commit'e dönüş): çalıştırma
-#   TETIK_SIKI=1 (canlıya yazan O-5 iş akışları): önceki commit yok (dal silinip yeniden açıldı) da çalıştırmaz
+#   TETIK_SIKI=1 (sıkı kip): önceki commit yok (dal silinip yeniden açıldı) da çalıştırmaz
 # Yeniden çalıştırmak için sahip satırı önce kapatıp (commit) sonra yeniden açar (commit). Actions'taki "Re-run" iş akışında
 # ayrıca engellidir (github.run_attempt == 1).
 # =============================================================================
 set -euo pipefail
-# İstek dosyası (depo köküne göre); başka iş akışları kendi dosyasını TETIK_DOSYA ile verir (ör. O-5a)
+# İstek dosyası (depo köküne göre); başka iş akışları kendi dosyasını TETIK_DOSYA ile verir
 FILE=${TETIK_DOSYA:-elvankent-gayrimenkul/ops-requests/ki23-canli-denetim.request}
 [[ "$FILE" =~ ^elvankent-gayrimenkul/ops-requests/[a-z0-9-]+\.request$ ]] || { echo "Tetik: istek dosyası yolu geçersiz — çalıştırılmadı"; exit 1; }
 BEFORE=${1:-}; AFTER=${2:-}

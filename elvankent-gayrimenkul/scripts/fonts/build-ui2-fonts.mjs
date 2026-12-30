@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * D "Gün Işığı" yazı tipleri (Plus Jakarta Sans, DM Sans, Geist Mono) — tekrar üretilebilir paketleme.
+ * KARAYS tasarım sistemi yazı tipleri (Geist Mono, Manrope, Inter) — tekrar üretilebilir paketleme.
  *
  * Yalnızca geliştirici çalıştırır, build çalıştırmaz (build Google Fonts'a ya da ağa bağlanmaz, K-13).
  * Kaynak: design-lab/karays-2/shared/fonts (fontsource değişken woff2, OFL; zaten yalnızca latin + latin-ext: Türkçe ğ ş ı İ ç ö ü).
@@ -40,8 +40,6 @@ const RANGES = {
     'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
 };
 const FAMILIES = [
-  { id: 'jakarta', family: 'PlusJakartaSans', label: 'Plus Jakarta Sans', dir: 'plus-jakarta-sans', weight: '200 800', variable: '--font-jakarta', license: 'Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)' },
-  { id: 'dmsans', family: 'DMSans', label: 'DM Sans', dir: 'dm-sans', weight: '100 1000', variable: '--font-dmsans', license: 'Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)' },
   { id: 'geistmono', family: 'GeistMono', label: 'Geist Mono', dir: 'geist-mono', weight: '100 900', variable: '--font-geistmono', license: 'Copyright 2023 The Geist Project Authors (https://github.com/vercel/geist-font)' },
   // APEX + SIGNATURE (2027): başlık Manrope, gövde Inter
   { id: 'manrope', family: 'ApexManrope', label: 'Manrope', dir: 'manrope', weight: '200 800', variable: '--font-apex-manrope', license: 'Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)' },

@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "npm run test:unit && npm run test:rls",
     "test:unit": "node --import ./tests/unit/register-alias.mjs --conditions=react-server --test tests/unit/*.test.mjs",
+    "test:kapsam": "node scripts/test-kapsam.mjs",
     "test:rls": "node --env-file-if-exists=.env.local --test --test-concurrency=1 tests/security/*.test.mjs",
     "test:e2e": "playwright test",
     "test:build": "node --test tests/build/*.test.mjs",

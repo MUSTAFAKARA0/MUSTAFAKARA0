@@ -109,7 +109,7 @@ npm run create-admin -- eposta@ornek.com '<yerel-test-parolasi>' --super-admin  
 | `npm run import:locations -- --file=… [--apply]` | İl/ilçe/mahalle CSV içe aktarma (bkz. docs/LOCATION_DATA.md) |
 | `npm run test:e2e` | Playwright uçtan uca testler (ziyaretçi, yönetici, responsive) |
 | `npm run create-admin -- e-posta şifre [--org=] [--role=] [--super-admin]` | Hesap oluşturur, ofise üye yapar |
-| `npm run db:types` | Veritabanından TypeScript tipleri üretir (`DATABASE_URL`) |
+| `npm run db:types` | Tip dosyasını (`src/types/supabase.ts`) yerel şemayla karşılaştırır (`DATABASE_URL`) |
 | `npm run yerel:kur` / `npm run yerel:durdur` | Yerel veritabanı, demo verisi ve iki sunucu; tek komut (bkz. SETUP.md › D) |
 | `npm run db:sema` | Tek parça şema dökümünü ve kurulum son kontrol listesini yeniden üretir |
 | `npm run assets` | Favicon, varsayılan OG görseli ve DEMO görselleri yeniden üretir |
