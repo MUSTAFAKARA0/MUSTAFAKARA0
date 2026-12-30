@@ -35,6 +35,8 @@ export function hasUnsavedChanges(): boolean {
  */
 export function useSavedValue<T extends object | null>(server: T): [T, (saved: T) => void] {
   const [own, setOwn] = useState<{ server: T; saved: T } | null>(null);
+  // Eski kayıt bırakılır: sunucu değeri sonra yine aynı (ör. null) olursa geri alınan taslak kayıtlı sayılmasın
+  if (own && own.server !== server) setOwn(null);
   return [own && own.server === server ? own.saved : server, (saved) => setOwn({ server, saved })];
 }
 

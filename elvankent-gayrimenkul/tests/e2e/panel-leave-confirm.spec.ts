@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
  *   - PL-05 telefonda menüden çıkışta da sorulur
  *   - PL-06 site formunda kayıttan sonra sayfa tazelenirken sorulmaz; o sırada yeni yazılan için sorulur
  *   - PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar
+ *   - PL-08 kaydedilen menü taslağı geri alınınca form silinen düzeni kayıtlı saymaz
  */
 const email = process.env.E2E_ADMIN_EMAIL;
 const password = process.env.E2E_ADMIN_PASSWORD;
@@ -181,4 +182,33 @@ test('PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar', async ({ page }) 
   await page.getByRole('button', { name: 'Çıkış' }).click();
   await expect(page).toHaveURL(/\/platform\/giris/);
   expect(dialogs.count).toBe(2);
+});
+
+test('PL-08 taslak geri alınınca form silinen düzeni kayıtlı saymaz', async ({ page }) => {
+  await page.goto('/admin/site/menu');
+  const label = page.locator('main ol li').first().getByRole('textbox').first();
+  // Düğme yalnız yayınlanmamış taslak varken çizilir
+  const discard = page.getByRole('button', { name: 'Taslağı geri al' });
+  const revert = async () => {
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Geri al' });
+    await expect(async () => {
+      if (!(await confirm.isVisible())) await discard.click();
+      await expect(confirm).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 }); // sayfa etkinleşmeden basılan düğme yanıt vermez
+    await confirm.click();
+    await expect(discard).toHaveCount(0);
+  };
+  await expect(label).toBeVisible();
+  if (await discard.isVisible()) {
+    await revert();
+    await page.reload();
+  }
+  const before = await label.inputValue();
+  await label.fill('Denenen menü adı');
+  await page.getByRole('button', { name: 'Taslağa kaydet' }).click();
+  await expect(discard).toBeVisible();
+  await revert();
+  await expect(page.getByText('Kaydedilmemiş değişiklikler var — taslağa kaydedin.')).toBeVisible();
+  await page.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(label).toHaveValue(before);
 });
