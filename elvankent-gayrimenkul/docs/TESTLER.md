@@ -75,6 +75,8 @@ Bu adımlar yalnızca CI'daki geçici veritabanında çalışır; canlıya bir e
 
 ## Yerelde tam tur (öneri)
 
+Tek komut: `npm run yerel:kur` veritabanını, demo verisini, test yöneticisini, taze derlemeyi ve iki sunucuyu hazırlar ([SETUP.md](../SETUP.md) › D). Elle adımlar:
+
 1. Yerel Supabase'i başlatın (`supabase start`) ve veritabanını sıfırlayın (`supabase db reset`); demo seed'i gerekiyorsa ayrıca uygulayın.
 2. `.env.local` dosyasını `.env.example` üzerinden hazırlayın (değerleri kendiniz girin; bu belgede değer yoktur).
 3. `npm run test:unit`
