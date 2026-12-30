@@ -9,61 +9,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { getCompareDetails } from '@/app/actions/public';
 import { useCompare, useHydrated } from '@/hooks/use-local-list';
-import { formatArea, formatListingPrice, formatNumber, formatPrice, yesNo } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, LISTING_TYPE_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
+import { bestIndex, COMPARE_ROWS } from '@/modules/properties/compare';
+import { LISTING_TYPE_LABELS } from '@/modules/properties/constants';
 import type { PropertyDetail } from '@/modules/properties/types';
 
 type LoadState = { key: string; status: 'error' } | { key: string; status: 'ready'; items: PropertyDetail[] };
-
-interface Row {
-  label: string;
-  value: (p: PropertyDetail) => string | null;
-  /** En iyi değeri vurgula (en düşük fiyat, en geniş alan...) */
-  best?: 'min' | 'max';
-  numeric?: (p: PropertyDetail) => number | null;
-}
-
-const ROWS: Row[] = [
-  { label: 'Fiyat', value: (p) => formatListingPrice(p.price, p.currency, p.listingType), best: 'min', numeric: (p) => p.price },
-  {
-    label: 'm² fiyatı',
-    value: (p) => (p.price && p.grossM2 && p.listingType === 'sale' ? formatPrice(Math.round(p.price / p.grossM2), p.currency) : null),
-    best: 'min',
-    numeric: (p) => (p.price && p.grossM2 && p.listingType === 'sale' ? p.price / p.grossM2 : null),
-  },
-  { label: 'Brüt alan', value: (p) => formatArea(p.grossM2), best: 'max', numeric: (p) => p.grossM2 },
-  { label: 'Net alan', value: (p) => formatArea(p.netM2), best: 'max', numeric: (p) => p.netM2 },
-  { label: 'Oda', value: (p) => p.roomsLabel },
-  { label: 'Banyo', value: (p) => (p.bathroomCount ? String(p.bathroomCount) : null) },
-  { label: 'Kat', value: (p) => floorLabel(p.floor, p.totalFloors) },
-  {
-    label: 'Bina yaşı',
-    value: (p) => (p.buildingAge === null ? null : p.buildingAge === 0 ? 'Sıfır' : String(p.buildingAge)),
-    best: 'min',
-    numeric: (p) => p.buildingAge,
-  },
-  { label: 'Isıtma', value: (p) => (p.heating ? (HEATING_LABELS[p.heating] ?? p.heating) : null) },
-  { label: 'Otopark', value: (p) => (p.parking ? (PARKING_LABELS[p.parking] ?? p.parking) : null) },
-  { label: 'Asansör', value: (p) => yesNo(p.hasElevator) },
-  { label: 'Eşyalı', value: (p) => yesNo(p.isFurnished) },
-  { label: 'Site içinde', value: (p) => yesNo(p.inComplex) },
-  { label: 'Krediye uygun', value: (p) => (p.listingType === 'sale' ? yesNo(p.creditEligible) : null) },
-  { label: 'Tapu', value: (p) => (p.deedStatus ? (DEED_STATUS_LABELS[p.deedStatus] ?? p.deedStatus) : null) },
-  { label: 'Aidat', value: (p) => (p.dues ? `${formatNumber(p.dues)} ₺` : null) },
-  { label: 'Konum', value: (p) => [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || null },
-  { label: 'Özellikler', value: (p) => p.features.map((f) => f.label).join(', ') || null },
-];
-
-function bestIndex(items: PropertyDetail[], row: Row): number | null {
-  if (!row.best || !row.numeric || items.length < 2) return null;
-  const values = items.map((p) => row.numeric?.(p) ?? null);
-  const valid = values.filter((v): v is number => v !== null);
-  if (valid.length < 2) return null;
-  const target = row.best === 'min' ? Math.min(...valid) : Math.max(...valid);
-  const idx = values.indexOf(target);
-  return values.filter((v) => v === target).length === 1 ? idx : null;
-}
 
 /** Karşılaştırma tablosu. Mobilde yatay kaydırılır, özellik sütunu sabit kalır. */
 export function CompareView() {
@@ -121,7 +72,7 @@ export function CompareView() {
     );
   }
 
-  const rows = ROWS.filter((r) => items.some((p) => r.value(p)));
+  const rows = COMPARE_ROWS.filter((r) => items.some((p) => r.value(p)));
   const colWidth = 'min-w-[11.5rem] sm:min-w-[14rem]';
 
   return (
