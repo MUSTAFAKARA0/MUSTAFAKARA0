@@ -114,6 +114,12 @@ describe('liste ve izin okumaları', async () => {
       assert.deepEqual(await read(postgrestFake(missing).supabase), empty, name);
     }
   });
+
+  test('paketi bitmiş ofiste satış özetinin reddi hata ekranı açmaz; başka ret yine hatadır', async () => {
+    const refused = (message) => postgrestFake(() => ({ status: 400, body: { code: 'P0001', message } })).supabase;
+    assert.equal(await getPipelineSummary(ctxOf(refused('plan_feature_missing'))), null);
+    await assert.rejects(getPipelineSummary(ctxOf(refused('baska_ret'))), /yüklenemedi/);
+  });
 });
 
 test('ilanın ada ve parsel bilgisi okunamazsa düzenleme formu boş alanla açılmaz', async () => {

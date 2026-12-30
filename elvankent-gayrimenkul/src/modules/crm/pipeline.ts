@@ -179,7 +179,8 @@ export interface PipelineSummary {
 export async function getPipelineSummary(ctx: OrgContext, mine = false): Promise<PipelineSummary | null> {
   const { data, error } = await ctx.supabase.rpc('crm_pipeline_summary', { p_org: ctx.org.id, p_mine: mine });
   if (error) {
-    if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202') return null;
+    // Paketi bitmiş ofiste pano okunur ama özet verilmez: bu ret okuma hatası değildir, pano kartlarıyla açılır
+    if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202' || error.message === 'plan_feature_missing') return null;
     throw new Error(`Satış özeti yüklenemedi: ${error.message}`);
   }
   const d = (data ?? {}) as {
