@@ -1,9 +1,11 @@
 'use client';
 
 import Link from '@/components/common/intent-link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { toast } from '@/components/ui/toast';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, CloudOff, ExternalLink, Eye, Loader2, PencilLine, RefreshCw } from 'lucide-react';
+import { addPendingSave } from '@/components/common/dirty-guard';
 import { Breadcrumbs } from '@/components/panel/breadcrumbs';
 import { ListingStatusBadge } from '@/components/panel/ui';
 import { StickyActionBar } from '@/components/ui/form-section';
@@ -43,7 +45,42 @@ interface Props {
   siteBase: string | null;
 }
 
-export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHost, siteBase }: Props) {
+/** İlan başına: kapanan formun süren kaydı ve bu sekmede kaydedilen son sürüm (updated_at) */
+const closingSaves = new Map<string, Promise<boolean>>();
+const lastSaved = new Map<string, string>();
+
+/** Form, önceki kapanış kaydı bitmeden ya da eski veriyle kurulmaz: yoksa kendi kaydıyla çakışır ve az önce yazılanı göstermez */
+export function PropertyEditor(props: Props) {
+  const { id, updated_at } = props.data.property;
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [ready, setReady] = useState(() => !closingSaves.has(id) && (lastSaved.get(id) ?? '') <= updated_at);
+  useEffect(() => {
+    if (ready) return;
+    let open = true;
+    void (async () => {
+      await closingSaves.get(id);
+      if (!open) return;
+      startTransition(() => {
+        router.refresh();
+        setReady(true); // aynı geçişte: form ancak taze veri gelince kurulur
+      });
+    })();
+    return () => {
+      open = false;
+    };
+  }, [ready, id, router]);
+  if (!ready) {
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" aria-hidden /> Önceki değişiklik kaydediliyor…
+      </p>
+    );
+  }
+  return <EditorForm {...props} />;
+}
+
+function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBase }: Props) {
   const [values, setValues] = useState<EditorProperty>(data.property);
   const [location, setLocationState] = useState(data.location);
   const [featureIds, setFeatureIdsState] = useState<number[]>(data.featureIds);
@@ -70,6 +107,8 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   const flushRef = useRef<() => Promise<boolean>>(async () => true);
   // Süren otomatik kayıt isteği (durum değişikliği önce bunun bitmesini bekler)
   const savePromise = useRef<Promise<unknown> | null>(null);
+  // Süren durum değişikliği (kapanış kaydı önce bunun bitmesini bekler)
+  const statusPromise = useRef<Promise<unknown> | null>(null);
   const conflictRef = useRef(false);
 
   useEffect(() => {
@@ -77,6 +116,15 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     locationRef.current = location;
     featuresRef.current = featureIds;
   }, [values, location, featureIds]);
+
+  const isDirty = useCallback(() => dirty.current.size > 0 || locationDirty.current || featuresDirty.current, []);
+  const setVersion = useCallback(
+    (updatedAt: string) => {
+      updatedAtRef.current = updatedAt;
+      lastSaved.set(values.id, updatedAt);
+    },
+    [values.id],
+  );
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) {
@@ -131,7 +179,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
         return false;
       }
 
-      updatedAtRef.current = res.data.updatedAt;
+      setVersion(res.data.updatedAt);
       // Kayıt sırasında yeniden değişen alanlar kirli kalır
       for (const key of keys) if (Object.is(valuesRef.current[key], sent.values[key])) dirty.current.delete(key);
       if (res.warning) {
@@ -144,7 +192,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       if (sendFeatures && featuresRef.current === sent.features) featuresDirty.current = false;
       setValues((v) => ({ ...v, updated_at: res.data.updatedAt, slug: res.data.slug }));
 
-      const stillDirty = dirty.current.size > 0 || locationDirty.current || featuresDirty.current;
+      const stillDirty = isDirty();
       setSave(stillDirty ? { kind: 'dirty' } : { kind: 'saved', at: new Date() });
       if (stillDirty) timer.current = setTimeout(() => void flushRef.current(), AUTOSAVE_MS);
       return !stillDirty;
@@ -155,7 +203,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
     } finally {
       if (savePromise.current === run) savePromise.current = null;
     }
-  }, [values.id]);
+  }, [values.id, isDirty, setVersion]);
 
   useEffect(() => {
     flushRef.current = flush;
@@ -201,28 +249,40 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   // Kaydedilmemiş değişiklik varken sayfadan ayrılma uyarısı
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
-      if (dirty.current.size || locationDirty.current || featuresDirty.current || inFlight.current) e.preventDefault();
+      if (isDirty() || inFlight.current) e.preventDefault();
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, []);
+  }, [isDirty]);
 
   // Panel menüsüyle çıkışta tarayıcı uyarısı çalışmaz: otomatik kaydı bekleyen değişiklik kapanırken gönderilir.
   // Çakışmada gönderilmez (başkasının kaydını ezmemek için seçim kullanıcınındır).
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-    const pending = () => dirty.current.size > 0 || locationDirty.current || featuresDirty.current;
-    if (conflictRef.current || (!pending() && !inFlight.current)) return;
-    void (async () => {
-      try {
-        await savePromise.current; // süren kayıt bitsin; ondan sonra kalan değişiklik gönderilir
-        if (conflictRef.current || !pending() || (await flushRef.current())) return;
-      } catch {
-        // bağlantı hatası: aşağıdaki ileti
-      }
-      toast.error('İlandaki son değişiklik kaydedilemedi. İlanı açıp yeniden yazın.');
-    })();
-  }, []);
+  useEffect(() => {
+    /** Süren istekler bitince kalan değişikliği gönderir; kaydedilemeyen kalırsa false */
+    const settle = async () => {
+      await statusPromise.current?.catch(() => undefined);
+      await savePromise.current?.catch(() => undefined);
+      return !isDirty() || (!conflictRef.current && flushRef.current());
+    };
+    const drop = addPendingSave(settle);
+    return () => {
+      drop();
+      if (timer.current) clearTimeout(timer.current);
+      if (conflictRef.current || (!isDirty() && !savePromise.current && !statusPromise.current)) return;
+      const job = settle()
+        .catch(() => false)
+        .then((saved) => {
+          if (!saved) toast.error('İlandaki son değişiklik kaydedilemedi. İlanı açıp yeniden yazın.');
+          return saved;
+        });
+      closingSaves.set(data.property.id, job);
+      const dropJob = addPendingSave(() => job);
+      void job.then(() => {
+        dropJob();
+        closingSaves.delete(data.property.id);
+      });
+    };
+  }, [data.property.id, isDirty]);
 
   function goTo(next: EditorStepId) {
     setStep(next);
@@ -243,19 +303,34 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   }
 
   async function applyStatus(status: ListingStatus) {
+    const run = sendStatus(status);
+    statusPromise.current = run;
+    try {
+      await run;
+    } finally {
+      if (statusPromise.current === run) statusPromise.current = null;
+    }
+  }
+
+  async function sendStatus(status: ListingStatus) {
     // Yazdıktan hemen sonra basılırsa süren otomatik kaydın bitmesi beklenir; aksi halde
     // kayıt "kaydedilmemiş değişiklik" sayılıp işlem yapılmıyordu
     setStatusPending(status);
     for (let i = 0; i < 10 && savePromise.current; i++) await savePromise.current.catch(() => false);
     setStatusPending(null);
     const saved = await flush();
-    if (!saved && (dirty.current.size || locationDirty.current || featuresDirty.current)) {
+    if (!saved && isDirty()) {
       toast.error('Önce kaydedilmemiş değişiklikleri düzeltin.');
       return;
     }
     setStatusPending(status);
-    const res = await setPropertyStatus(values.id, status, updatedAtRef.current);
-    setStatusPending(null);
+    inFlight.current = true; // istek sürerken otomatik kayıt gitmez: eski sürümle gidip kendi değişikliğiyle çakışırdı
+    const res = await setPropertyStatus(values.id, status, updatedAtRef.current).finally(() => {
+      inFlight.current = false;
+      setStatusPending(null);
+      // İstek sürerken yazılan, yeni sürümle gönderilir
+      if (isDirty() && !timer.current) timer.current = setTimeout(() => !conflictRef.current && void flushRef.current(), AUTOSAVE_MS);
+    });
     if (!res.ok) {
       if (res.code === 'conflict') {
         conflictRef.current = true;
@@ -264,7 +339,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       toast.error(res.error);
       return;
     }
-    updatedAtRef.current = res.data.updatedAt;
+    setVersion(res.data.updatedAt);
     setValues((v) => ({
       ...v,
       status,
@@ -279,7 +354,7 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
   }
 
   function closedDateSaved(day: string, updatedAt: string) {
-    updatedAtRef.current = updatedAt;
+    setVersion(updatedAt);
     setValues((v) => ({ ...v, closed_on: day, updated_at: updatedAt }));
   }
 

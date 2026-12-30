@@ -6,6 +6,11 @@ import { createClient } from '@supabase/supabase-js';
  *   - LS-01 yazıp hemen çıkınca değer kaydedilir
  *   - LS-02 önceki kayıt sürerken yazılıp çıkılınca son değer kaydedilir
  *   - LS-03 kayıt gönderilemezse açık ileti çıkar; geçersiz değer sessizce kaybolmaz
+ *   - LS-04 çıkış kaydı bitmeden yeniden açılan form kayıtlı son değerle kurulur
+ *   - LS-05 / LS-06 özellik kutuları: önceki seçim ve başka oturumun seçimi silinmez
+ *   - LS-07 başka oturumun kaydı çıkışta ezilmez
+ *   - LS-08 durum değişikliği sürerken yazılan (çıkılsa da çıkılmasa da) kaydedilir
+ *   - LS-09 / LS-10 "Çıkış yap" önce bekleyen kaydı gönderir; gönderilemiyorsa sorar
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -16,7 +21,7 @@ test.skip(!url || !serviceKey || !email || !password, 'Supabase anahtarları ya 
 const db = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 let id = '';
 
-test.beforeAll(async () => {
+test.beforeEach(async ({ page }) => {
   const org = await db!.from('organizations').select('id').eq('is_default', true).single();
   const type = await db!.from('property_types').select('id').eq('category', 'konut').limit(1).single();
   const p = await db!
@@ -26,20 +31,6 @@ test.beforeAll(async () => {
     .single();
   expect(p.error).toBeNull();
   id = p.data!.id;
-});
-
-test.afterAll(async () => {
-  if (id) await db!.from('properties').delete().eq('id', id);
-});
-
-const savedTitle = async () => (await db!.from('properties').select('title').eq('id', id).single()).data?.title;
-const title = (page: Page) => page.getByLabel(/^İlan başlığı/);
-const leave = async (page: Page) => {
-  await page.locator('nav a[href="/admin/ilanlar"]:visible').first().click();
-  await expect(page).toHaveURL(/\/admin\/ilanlar$/);
-};
-
-test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin/giris');
   await page.getByLabel('E-posta').fill(email!);
@@ -49,43 +40,219 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`/admin/ilanlar/${id}`);
 });
 
-test('LS-01 yazıp hemen menüden çıkınca değer kaydedilir', async ({ page }) => {
-  await title(page).fill('Hemen çıkışta yazılan başlık');
-  await expect(page.getByText('Değişiklikler kaydedilecek')).toBeVisible();
-  await leave(page);
-  await expect.poll(savedTitle, { timeout: 15_000 }).toBe('Hemen çıkışta yazılan başlık');
-  await page.goto(`/admin/ilanlar/${id}`);
-  await expect(title(page)).toHaveValue('Hemen çıkışta yazılan başlık');
+test.afterEach(async () => {
+  if (id) await db!.from('properties').delete().eq('id', id);
 });
 
-test('LS-02 önceki kayıt sürerken yazılıp çıkılınca son değer kaydedilir', async ({ page }) => {
+const savedTitle = async () => (await db!.from('properties').select('title').eq('id', id).single()).data?.title;
+const savedFeatures = async () => ((await db!.from('property_features').select('feature_id').eq('property_id', id)).data ?? []).length;
+const title = (page: Page) => page.getByLabel(/^İlan başlığı/);
+const message = (page: Page) => page.getByText('İlandaki son değişiklik kaydedilemedi.', { exact: false });
+const conflict = (page: Page) => page.getByRole('dialog', { name: 'İlan başka bir oturumda değiştirildi' });
+const step = (page: Page, name: string) => page.getByRole('navigation', { name: 'İlan adımları' }).getByRole('button', { name }).click();
+const feature = (page: Page, i: number) => page.getByRole('group').getByRole('checkbox').nth(i);
+const leave = async (page: Page) => {
+  await page.locator('nav a[href="/admin/ilanlar"]:visible').first().click();
+  await expect(page).toHaveURL(/\/admin\/ilanlar$/);
+};
+const isAction = (r: { method: () => string; url: () => string }) => r.method() === 'POST' && r.url().includes('/admin/ilanlar');
+
+/** İlk sunucu eylemi `release` çağrılana dek bekletilir */
+async function holdFirstAction(page: Page) {
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
   let first = true;
-  await page.route(`**/admin/ilanlar/${id}*`, async (route) => {
+  await page.route(/\/admin\/ilanlar/, async (route) => {
     if (route.request().method() === 'POST' && first) {
       first = false;
       await held;
     }
     await route.continue();
   });
+  return release;
+}
+
+test('LS-01 yazıp hemen menüden çıkınca değer kaydedilir', async ({ page }) => {
+  await title(page).fill('Hemen çıkışta yazılan başlık');
+  await expect(page.getByText('Değişiklikler kaydedilecek')).toBeVisible();
+  const answer = page.waitForResponse((r) => isAction(r.request()));
+  await leave(page);
+  await (await answer).finished();
+  await expect.poll(savedTitle).toBe('Hemen çıkışta yazılan başlık');
+  await page.goBack();
+  await expect(title(page)).toHaveValue('Hemen çıkışta yazılan başlık');
+  await expect(message(page)).toHaveCount(0);
+});
+
+test('LS-02 önceki kayıt sürerken yazılıp çıkılınca son değer kaydedilir', async ({ page }) => {
+  const release = await holdFirstAction(page);
   await title(page).fill('Süren kaydın başlığı');
   await expect(page.getByText('Kaydediliyor…')).toBeVisible();
   await title(page).fill('Kayıt sürerken yazılan başlık');
   await leave(page);
   release();
   await expect.poll(savedTitle, { timeout: 15_000 }).toBe('Kayıt sürerken yazılan başlık');
+  await page.goBack();
+  await expect(title(page)).toHaveValue('Kayıt sürerken yazılan başlık');
+  await expect(message(page)).toHaveCount(0);
 });
 
 test('LS-03 çıkışta gönderilemeyen ya da geçersiz değer için açık ileti çıkar', async ({ page }) => {
-  const message = page.getByText('İlandaki son değişiklik kaydedilemedi.', { exact: false });
   await title(page).fill('');
   await leave(page);
-  await expect(message).toBeVisible();
+  await expect(message(page)).toBeVisible();
   await page.goto(`/admin/ilanlar/${id}`);
-  await page.route('**/admin/ilanlar*/**', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
-  await page.route('**/admin/ilanlar', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+  await page.route(/\/admin\/ilanlar/, (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
   await title(page).fill('Bağlantı yokken yazılan başlık');
   await leave(page);
-  await expect(message).toBeVisible();
+  await expect(message(page)).toBeVisible();
+});
+
+for (const [how, reopen] of [
+  ['geri tuşuyla', (page: Page) => page.goBack()],
+  ['listeden', (page: Page) => page.locator(`a[href="/admin/ilanlar/${id}"]:visible`).last().click()],
+] as const) {
+  test(`LS-04 çıkış kaydı bitmeden ${how} yeniden açılan form son değerle kurulur, çakışma çıkmaz`, async ({ page }) => {
+    const release = await holdFirstAction(page);
+    await title(page).fill('Çıkarken yazılan başlık');
+    await leave(page);
+    await reopen(page);
+    await expect(page).toHaveURL(new RegExp(`/admin/ilanlar/${id}$`));
+    await expect(page.getByText('Önceki değişiklik kaydediliyor…').or(title(page))).toBeVisible();
+    release();
+    await expect.poll(savedTitle).toBe('Çıkarken yazılan başlık');
+    await expect(title(page)).toHaveValue('Çıkarken yazılan başlık');
+    await title(page).fill('Yeniden açınca yazılan başlık');
+    await expect.poll(savedTitle).toBe('Yeniden açınca yazılan başlık');
+    await expect(page.getByText(/Kaydedildi ·/)).toBeVisible();
+    await expect(conflict(page)).toHaveCount(0);
+    await expect(message(page)).toHaveCount(0);
+  });
+}
+
+test('LS-04 yeniden açılan sayfa kayıttan önce okunup sonra gelirse form yine son değerle kurulur', async ({ page }) => {
+  const releaseSave = await holdFirstAction(page);
+  await title(page).fill('Çıkarken yazılan başlık');
+  await leave(page);
+  let releasePage = () => {};
+  const held = new Promise<void>((r) => (releasePage = r));
+  let markRead = () => {};
+  const read = new Promise<void>((r) => (markRead = r));
+  let stale = true;
+  await page.route(
+    (u) => u.pathname === `/admin/ilanlar/${id}`,
+    async (route) => {
+      if (route.request().method() !== 'GET' || !stale) return route.fallback();
+      const response = await route.fetch();
+      if (!route.request().headers()['next-router-prefetch']) markRead();
+      await held;
+      await route.fulfill({ response });
+    },
+  );
+  await page.locator(`a[href="/admin/ilanlar/${id}"]:visible`).last().click();
+  await read;
+  const saved = page.waitForResponse((r) => isAction(r.request()));
+  releaseSave();
+  await (await saved).finished();
+  stale = false;
+  releasePage();
+  await expect(title(page)).toHaveValue('Çıkarken yazılan başlık');
+  await title(page).fill('Yeniden açınca yazılan başlık');
+  await expect.poll(savedTitle).toBe('Yeniden açınca yazılan başlık');
+  await expect(conflict(page)).toHaveCount(0);
+});
+
+test('LS-05 özellik işaretle, çık, geri dön, bir tane daha işaretle: ikisi de kayıtlı', async ({ page }) => {
+  const release = await holdFirstAction(page);
+  await step(page, 'Özellikler');
+  await feature(page, 0).check();
+  await leave(page);
+  await page.goBack();
+  await expect(page.getByText('Önceki değişiklik kaydediliyor…').or(title(page))).toBeVisible();
+  release();
+  await expect.poll(savedFeatures).toBe(1);
+  await step(page, 'Özellikler');
+  await expect(feature(page, 0)).toBeChecked();
+  await feature(page, 1).check();
+  await expect(page.getByText(/Kaydedildi ·/)).toBeVisible();
+  expect(await savedFeatures()).toBe(2);
+  await expect(conflict(page)).toHaveCount(0);
+});
+
+test('LS-06 başka oturumda yalnız özellik değiştiyse çakışma çıkar, seçim silinmez', async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.setViewportSize({ width: 1440, height: 900 });
+  await other.goto(`/admin/ilanlar/${id}`);
+  await step(other, 'Özellikler');
+  await feature(other, 0).check();
+  await expect(other.getByText(/Kaydedildi ·/)).toBeVisible();
+  const kept = await db!.from('property_features').select('feature_id').eq('property_id', id);
+  await step(page, 'Özellikler');
+  await feature(page, 1).check();
+  await expect(conflict(page)).toBeVisible();
+  expect((await db!.from('property_features').select('feature_id').eq('property_id', id)).data).toEqual(kept.data);
+});
+
+test('LS-07 başka oturumun kaydı çıkışta ezilmez, açık ileti çıkar', async ({ page }) => {
+  await expect(title(page)).toHaveValue('Çıkışta kayıt sınaması');
+  await db!.from('properties').update({ title: 'Başka oturumun başlığı' }).eq('id', id);
+  await title(page).fill('Ezmemesi gereken başlık');
+  await leave(page);
+  await expect(message(page)).toBeVisible();
+  expect(await savedTitle()).toBe('Başka oturumun başlığı');
+});
+
+test('LS-08 durum değişikliği sürerken yazılıp çıkılınca ikisi de kaydedilir', async ({ page }) => {
+  const release = await holdFirstAction(page);
+  await step(page, 'Yayın');
+  await page.getByRole('button', { name: 'Arşivle' }).click();
+  await step(page, 'Temel bilgiler');
+  await title(page).fill('Durum sürerken yazılan başlık');
+  await leave(page);
+  release();
+  await expect.poll(savedTitle, { timeout: 15_000 }).toBe('Durum sürerken yazılan başlık');
+  expect((await db!.from('properties').select('status').eq('id', id).single()).data?.status).toBe('archived');
+  await expect(message(page)).toHaveCount(0);
+});
+
+test('LS-08 durum değişikliği sürerken yazılan, formdan çıkmadan da çakışmasız kaydedilir', async ({ page }) => {
+  await page.clock.install();
+  await page.goto(`/admin/ilanlar/${id}`);
+  const release = await holdFirstAction(page);
+  await step(page, 'Yayın');
+  await page.getByRole('button', { name: 'Arşivle' }).click();
+  await step(page, 'Temel bilgiler');
+  await title(page).fill('Durum sürerken yazılan başlık');
+  await page.clock.fastForward(2_000); // otomatik kayıt süresi dolar; durum isteği hâlâ bekliyor
+  release();
+  await expect.poll(savedTitle).toBe('Durum sürerken yazılan başlık');
+  await expect(conflict(page)).toHaveCount(0);
+});
+
+const signOut = async (page: Page) => {
+  await page.getByRole('button', { name: 'Hesap menüsü' }).click();
+  await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
+};
+
+test('LS-09 "Çıkış yap" önce bekleyen kaydı gönderir', async ({ page }) => {
+  await title(page).fill('Oturum kapanırken yazılan başlık');
+  await signOut(page);
+  await expect(page).toHaveURL(/\/admin\/giris/);
+  expect(await savedTitle()).toBe('Oturum kapanırken yazılan başlık');
+});
+
+test('LS-10 gönderilemeyen değer varken "Çıkış yap" sorar; vazgeçince form durur', async ({ page }) => {
+  const asked: string[] = [];
+  let accept = false;
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    void (accept ? d.accept() : d.dismiss());
+  });
+  await title(page).fill('');
+  await signOut(page);
+  await expect.poll(() => asked).toEqual(['Kaydedilemeyen değişiklikler var. Kaydetmeden çıkılsın mı?']);
+  await expect(title(page)).toHaveValue('');
+  accept = true;
+  await signOut(page);
+  await expect(page).toHaveURL(/\/admin\/giris/);
 });
