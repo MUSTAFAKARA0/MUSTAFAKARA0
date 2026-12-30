@@ -183,7 +183,7 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 | Ana Sayfa | Bölümleri gösterme, gizleme, sıralama |
 | Üst bölüm / Alt bölüm / Menü | Başlık, alt bilgi ve menü öğeleri |
 | Sayfalar | Sayfaların görünürlüğü ve başlıkları |
-| SEO / İletişim | Arama görünümü; telefon, e-posta, adres |
+| SEO görünürlüğü / İletişim | Sitenin arama motorlarına açık ya da kapalı olması, genel başlık; telefon, e-posta, adres |
 | Alan Adı | Kendi alan adınızı bağlama |
 | Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş |
 
@@ -196,11 +196,11 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 - **Yasal metinler taslaktır** ve hukuki tavsiye değildir. Metni okuyun, ofisinizin gerçekte yaptığına göre düzeltin, köşeli parantezli yerleri doldurun ve onay kutusunu işaretleyin; o zamana kadar sitede taslak uyarısı görünür. Boş yer kaldıkça onay verilemez; hangilerinin boş olduğu kutunun altında yazar. Metni değiştirirseniz onayı yeniden vermeniz gerekir. Onay ofisin kendi beyanıdır; KARAYS metni denetlemez.
 - **"Yalnız site ve ilan" kipinde** hazır yasal metinler form, talep kaydı ve görüntülenme sayacı anlatmaz. Kip açılmadan önce kaydettiğiniz metin kendiliğinden değişmez; sayfada uyarı ve **Hazır metne dön** düğmesi çıkar.
 
-### Bölgeler, Medya, SEO
+### Bölgeler, Medya, SEO ve yönlendirmeler
 
 - **Bölgeler:** il, ilçe ve mahalle rehber sayfaları. O bölgedeki ilanlar ve fiyat aralıkları kendiliğinden eklenir. Doğrulayamadığınız iddialar yazmayın.
 - **Medya:** bütün görseller ve depolama kullanımı. Görselleri buradan silebilirsiniz; silme kalıcıdır ve kullanımdaki görsel ilandan ya da yazıdan da kalkar.
-- **SEO:** ana sayfa başlığı ve açıklaması, Google Search Console kodu, paylaşım görseli. **Yönlendirmeler** kaydedildiği anda geçerli olur.
+- **SEO ve yönlendirmeler:** ana sayfa başlığı ve açıklaması, Google Search Console kodu, paylaşım görseli. **Yönlendirmeler** kaydedildiği anda geçerli olur.
 
 ## Yönetim
 

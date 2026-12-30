@@ -246,7 +246,7 @@ test('Talepler listesi ve yönetim sayfaları hatasız açılır', async ({ page
     ['/admin/medya', 'Medya kütüphanesi'],
     ['/admin/icerikler', 'Blog ve içerikler'],
     ['/admin/bolgeler', 'Bölge sayfaları'],
-    ['/admin/seo', 'SEO'],
+    ['/admin/seo', 'SEO ve yönlendirmeler'],
     ['/admin/ayarlar', 'Ayarlar'],
     ['/admin/sirket', 'Marka ve Görünüm'],
     ['/admin/kullanicilar', 'Kullanıcılar'],

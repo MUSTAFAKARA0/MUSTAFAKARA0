@@ -83,7 +83,7 @@ async function moveAddress(ctx: OrgContext, fromPath: string, toPath: string): P
   return moved;
 }
 
-const REDIRECT_MISSING = 'eski adresin yönlendirmesi oluşturulamadı; eski bağlantı çalışmayabilir. SEO sayfasındaki Yönlendirmeler bölümünden ekleyin.';
+const REDIRECT_MISSING = 'eski adresin yönlendirmesi oluşturulamadı; eski bağlantı çalışmayabilir. SEO ve yönlendirmeler sayfasındaki Yönlendirmeler bölümünden ekleyin.';
 
 // -----------------------------------------------------------------------------
 // Blog yazıları
