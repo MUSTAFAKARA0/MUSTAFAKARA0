@@ -1,8 +1,7 @@
-import { timingSafeEqual } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
 import { cacheTags } from '@/lib/cache-tags';
+import { hasCronSecret } from '@/lib/cron-auth';
 import { createServiceClient } from '@/lib/supabase/server';
-import { serverEnv } from '@/lib/server-env';
 import { isMissingRpc } from '@/modules/media/finalize';
 import { cleanupFailures } from '@/modules/media/cleanup-status';
 import { mediaFolderOf, pathsOwnedByOrg, queueItemIsSafe, removeMediaFiles, removeMediaFolder } from '@/modules/media/server';
@@ -12,16 +11,6 @@ import { reportError } from '@/modules/monitoring/report';
 import type { DB } from '@/lib/supabase/server';
 
 export const maxDuration = 60;
-
-function authorized(request: Request): boolean {
-  const secret = serverEnv.cronSecret;
-  if (!secret) return false;
-  const header = request.headers.get('authorization') ?? '';
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(header);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 const ALLOWED_BUCKETS = new Set<string>(Object.values(MEDIA_BUCKETS));
 const CLAIM_BATCH = 100;
@@ -138,7 +127,7 @@ async function reportFailures(failures: readonly string[]): Promise<void> {
  * 500 ve `failures` listesidir (S-14; değerlendirme: src/modules/media/cleanup-status.ts); izleme kanalına tek bildirim gider.
  */
 export async function GET(request: Request) {
-  if (!authorized(request)) return new Response('Unauthorized', { status: 401 });
+  if (!hasCronSecret(request)) return new Response('Unauthorized', { status: 401 });
   const service = createServiceClient();
   if (!service) {
     await reportFailures(['service_role_missing']);

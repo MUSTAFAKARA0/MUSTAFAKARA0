@@ -1261,6 +1261,12 @@
  "src/modules/monitoring/client.ts": [
   "reportClientError"
  ],
+ "src/modules/monitoring/health.ts": [
+  "CheckState",
+  "HEALTH_TIMEOUT_MS",
+  "runCheck",
+  "runChecks"
+ ],
  "src/modules/monitoring/report.ts": [
   "ErrorReport",
   "MonitoringTestResult",
