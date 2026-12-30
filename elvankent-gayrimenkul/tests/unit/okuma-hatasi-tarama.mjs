@@ -122,6 +122,9 @@ function consumer(node) {
     const outer = fn.parent;
     // fetchAll sayfaların hatasını kendi sonucunda döndürür
     if (ts.isCallExpression(outer) && /^(fetchAll|loadExportRows)\b/.test(outer.expression.getText())) return outer.expression.getText() === 'loadExportRows' ? 'ok' : consumer(outer);
+    // Sağlık denetimleri hatayı bölümün "error" durumuna çevirir
+    const check = ts.isPropertyAssignment(outer) ? outer.parent.parent : outer;
+    if (ts.isCallExpression(check) && /^runChecks?$/.test(check.expression.getText())) return 'ok';
     if (ts.isVariableDeclaration(outer) && ts.isIdentifier(outer.name)) return deferred(outer.name.text, outer, true);
     if (ts.isCallExpression(outer) && /\.map$/.test(outer.expression.getText())) return mentionsError(scopeOf(outer)) ? 'ok' : 'ignored';
     if (ts.isParenthesizedExpression(outer) && ts.isCallExpression(outer.parent)) return consumer(outer.parent);
