@@ -839,6 +839,8 @@
   "RADAR_OTHER_CURRENCIES_TEXT",
   "RADAR_RANGE_TEXT",
   "RADAR_SOURCE_LABELS",
+  "RADAR_SUPPRESSED_NOTE",
+  "RADAR_SUPPRESSED_SHORT",
   "RADAR_SUPPRESSED_TEXT",
   "RADAR_TREND_MIN_DAYS",
   "RadarBand",
@@ -1298,6 +1300,7 @@
   "DigestCounts",
   "buildMorningDigestEmail",
   "digestIsEmpty",
+  "morningDigestSending",
   "parseDigestCounts"
  ],
  "src/modules/onboarding/palette-options.ts": [
@@ -1535,6 +1538,11 @@
  "src/modules/properties/closed-read.ts": [
   "withClosedOn"
  ],
+ "src/modules/properties/compare.ts": [
+  "COMPARE_ROWS",
+  "CompareRow",
+  "bestIndex"
+ ],
  "src/modules/properties/constants.ts": [
   "CATEGORY_LABELS",
   "CATEGORY_SLUGS",
@@ -1668,6 +1676,10 @@
   "missingNeighborhoodSchema",
   "missingReportsAvailable",
   "saveMissingNeighborhood"
+ ],
+ "src/modules/properties/panel-search.ts": [
+  "PanelSearchRow",
+  "searchPanelListings"
  ],
  "src/modules/properties/parcel-rows.ts": [
   "Parcel",
