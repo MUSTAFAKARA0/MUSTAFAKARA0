@@ -255,6 +255,7 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   if (password !== confirm) return { error: 'Şifreler birbiriyle eşleşmiyor.' };
 
+  // Kişinin öteki oturumlarını Supabase Auth bu çağrıda kapatır, bu oturum açık kalır (tests/security/password-other-sessions.test.mjs)
   const { error } = await session.supabase.auth.updateUser({ password: parsed.data });
   if (error) {
     return { error: authPasswordErrorMessage(error.message) };
