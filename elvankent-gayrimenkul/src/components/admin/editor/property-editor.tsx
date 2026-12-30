@@ -134,6 +134,12 @@ export function PropertyEditor({ data, taxonomy, perms, map, initialStep, siteHo
       updatedAtRef.current = res.data.updatedAt;
       // Kayıt sırasında yeniden değişen alanlar kirli kalır
       for (const key of keys) if (Object.is(valuesRef.current[key], sent.values[key])) dirty.current.delete(key);
+      if (res.warning) {
+        // İlan yazıldı, konum ya da özellik yazılamadı: kirli kalır, "tekrar dene" yeniden gönderir
+        setValues((v) => ({ ...v, updated_at: res.data.updatedAt, slug: res.data.slug }));
+        setSave({ kind: 'error', message: res.warning });
+        return false;
+      }
       if (sendLocation && locationRef.current === sent.location) locationDirty.current = false;
       if (sendFeatures && featuresRef.current === sent.features) featuresDirty.current = false;
       setValues((v) => ({ ...v, updated_at: res.data.updatedAt, slug: res.data.slug }));
