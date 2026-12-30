@@ -75,7 +75,7 @@ export async function createOrganization(
 export async function reopenOrgSetupAction(orgId: string): Promise<ActionResult<{ state: string }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     const state = await reopenSetup(session.supabase, orgId);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return { state };
@@ -89,7 +89,7 @@ export async function reopenOrgSetupAction(orgId: string): Promise<ActionResult<
 export async function sendOwnerInvitationAction(orgId: string): Promise<ActionResult<{ email: string; expiresAt: string }>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     try {
       return await sendOwnerInvitation(session, orgId);
     } finally {
@@ -103,7 +103,7 @@ export async function sendOwnerInvitationAction(orgId: string): Promise<ActionRe
 export async function revokeOwnerInvitationAction(orgId: string): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     await revokeOwnerInvitation(session, orgId);
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return null;
@@ -113,13 +113,13 @@ export async function revokeOwnerInvitationAction(orgId: string): Promise<Action
 export async function setOrganizationStatus(orgId: string, status: 'active' | 'suspended' | 'cancelled'): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     const next = z.enum(['active', 'suspended', 'cancelled']).parse(status);
     const { error } = await session.supabase.rpc('platform_set_org_status', { p_org: orgId, p_status: next });
     assertNoDbError(error);
     refreshTenants(orgId);
     return null;
-  }, 'Organizasyon durumu güncellendi.');
+  }, 'Ofis durumu güncellendi.');
 }
 
 /**
@@ -129,7 +129,7 @@ export async function setOrganizationStatus(orgId: string, status: 'active' | 's
 export async function setOrganizationSiteOnly(orgId: string, enabled: boolean): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     const { error } = await session.supabase.rpc('platform_set_site_only', { p_org: orgId, p_enabled: z.boolean().parse(enabled) });
     if (error?.code === 'PGRST202') throw new ActionError('Bu kip henüz kullanılamıyor: veritabanı güncellemesi uygulanmamış. Hiçbir şey değişmedi.');
     if (error?.message === 'site_only_has_records') {
@@ -145,7 +145,7 @@ export async function setOrganizationSiteOnly(orgId: string, enabled: boolean): 
 /** Güncel abonelik (süper yönetici subscriptions tablosunu doğrudan okuyamaz) */
 async function currentSubscription(session: Awaited<ReturnType<typeof requireSuperAdmin>>, orgId: string) {
   const org = (await listPlatformOrgs(session)).find((o) => o.id === orgId);
-  if (!org) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
+  if (!org) throw new ActionError('Ofis bulunamadı.', 'not_found');
   return { planId: org.plan_id ?? null, status: org.subscription_status ?? null, trialEndsAt: org.trial_ends_at ?? null, renewalAt: org.renewal_at ?? null };
 }
 
@@ -183,7 +183,7 @@ export async function setOrganizationPlan(
 export async function setOrganizationTrialEnd(orgId: string, day: string, payment?: ExtensionPaymentInput | null): Promise<ActionResult<null>> {
   return runAction(async () => {
     const session = await requireSuperAdmin();
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     await setTrialEnd(session, { orgId, day, payment, readCurrent: () => currentSubscription(session, orgId) });
     refreshTenants(orgId);
     return null;
@@ -199,7 +199,7 @@ export async function setOrganizationTrialEnd(orgId: string, day: string, paymen
  */
 async function platformDomainActor(orgId: string) {
   const session = await requireSuperAdmin();
-  if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.');
+  if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
   return { userId: session.user.id, platform: true };
 }
 

@@ -86,7 +86,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/admin/gore
         description="Müşteri, talep ve ilanlarla ilişkili işler. Tamamlamak için yuvarlak işarete dokunun."
         actions={<NewTaskButton perms={perms} />}
       />
-      <form method="get" className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]" role="search" aria-label="Görev süzgeçleri">
+      <form method="get" className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]" role="search" aria-label="Görev filtreleri">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_auto]">
           <label className="block">
             <span className="mb-1 block text-[12.5px] font-medium text-muted-foreground">Ara</span>
@@ -157,7 +157,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/admin/gore
         </div>
       </form>
 
-      <Panel title={`${tasks.length}${truncated ? '+' : ''} görev`} description={truncated ? 'İlk 200 görev gösteriliyor; süzgeçle daraltın.' : undefined}>
+      <Panel title={`${tasks.length}${truncated ? '+' : ''} görev`} description={truncated ? 'İlk 200 görev gösteriliyor; filtreyle daraltın.' : undefined}>
         {!available ? (
           <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-[13.5px] text-danger">
             Görevler şu anda yüklenemedi. Sayfayı yenileyin.
@@ -165,12 +165,12 @@ export default async function TasksPage({ searchParams }: PageProps<'/admin/gore
         ) : tasks.length === 0 ? (
           <EmptyPanel
             icon={ListChecks}
-            title={single ? 'Görev bulunamadı' : filtered ? 'Bu süzgeçle görev bulunamadı' : 'Henüz görev yok'}
+            title={single ? 'Görev bulunamadı' : filtered ? 'Bu filtreyle görev bulunamadı' : 'Henüz görev yok'}
             description={
               single
                 ? 'Görev silinmiş ya da artık size görünür değil.'
                 : filtered
-                  ? 'Süzgeçleri değiştirin ya da temizleyin.'
+                  ? 'Filtreleri değiştirin ya da temizleyin.'
                   : 'Müşteri aramaları, tapu randevusu, belge takibi gibi işleri görev olarak ekleyin.'
             }
             action={

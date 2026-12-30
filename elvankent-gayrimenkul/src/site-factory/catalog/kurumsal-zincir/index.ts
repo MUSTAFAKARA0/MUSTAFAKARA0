@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'kurumsal-zincir',
   name: 'Kurumsal Zincir',
   description:
-    'Kurumsal ağ görünümü: bölünmüş hero, telefon ve çalışma saatli üst şerit, düz kartlar ve marka çağrı bantlı dört sütunlu footer.',
+    'Kurumsal ağ görünümü: bölünmüş karşılama alanı, telefon ve çalışma saatli üst şerit, düz kartlar ve marka çağrı bantlı dört sütunlu alt bölüm.',
   audience: 'Kurumsal ve düzenli bir marka görünümü isteyen ofisler',
   theme: 'atlas',
   palette: 'franchise-crimson',

@@ -38,7 +38,7 @@ export const PATTERN_REGISTRY: readonly PatternMeta[] = [
   ...legacy('listing', ['standard'], 'components/property/property-grid.tsx'),
   ...legacy('map', ['standard'], 'components/common/maps/lazy-map.tsx'),
   // D7: etkileşim adaları (istemci tarafı tembel yükleme)
-  pattern('interaction', 'scroll-header', 'Kaydırınca belirginleşen header', { interactive: true }),
+  pattern('interaction', 'scroll-header', 'Kaydırınca belirginleşen üst bölüm', { interactive: true }),
   pattern('interaction', 'image-reveal', 'Görsel yüklenince yumuşak beliriş', { interactive: true }),
   // D7.2: galeri varyantları (istemci tarafı tembel yükleme: patterns/gallery/islands.tsx)
   pattern('gallery', 'grid', 'Eşit karolu, numaralı galeri ızgarası', { interactive: true }),
@@ -51,7 +51,7 @@ export const PATTERN_REGISTRY: readonly PatternMeta[] = [
   pattern('hero', 'mosaic', 'Gerçek ilan kapaklarından üçlü fotoğraf mozaiği'),
   pattern('hero', 'poster', 'Afiş düzeni: iri başlık, tek çağrı, gerçek envanter sayaçları'),
   pattern('search', 'map-first', 'Yapışkan filtre çubuğu + ilçe kısayolları'),
-  pattern('listing', 'gallery-wide', 'İki sütunlu geniş görselli seçki'),
+  pattern('listing', 'gallery-wide', 'İki sütunlu geniş görselli liste'),
   pattern('listing', 'ruled-index', 'Çizgili, numaralı mimari dizin'),
   pattern('listing', 'feature-first', 'İlk ilan büyük (2×2), diğerleri standart ızgarada'),
   pattern('listing', 'map-results', 'Liste ↔ harita (masaüstü yan yana, mobilde geçiş)', { interactive: true, needs: ['map-points'] }),
@@ -61,14 +61,14 @@ export const PATTERN_REGISTRY: readonly PatternMeta[] = [
   pattern('gallery', 'fullscreen', 'Kenardan kenara sinematik galeri', { interactive: true }),
   pattern('map', 'map-first', 'Geniş harita + bölge bağlantıları'),
   // D7.4: header ve footer desenleri (sunucu bileşeni; istemci parçaları mevcut header-client)
-  pattern('header', 'transparent', 'Hero üzerinde saydam, ortalı logo, düşük yoğunluk'),
+  pattern('header', 'transparent', 'Karşılama alanı üzerinde saydam, ortalı logo, düşük yoğunluk'),
   pattern('header', 'structured', 'Çizgili ızgara hücreleri, üstte iletişim şeridi'),
-  pattern('header', 'search-bar', 'Header içinde ilan araması ve hızlı keşif bağlantıları'),
+  pattern('header', 'search-bar', 'Üst bölüm içinde ilan araması ve hızlı keşif bağlantıları'),
   pattern('header', 'utility', 'Üstte telefon, WhatsApp ve çalışma saati şeridi + ana satır'),
   pattern('footer', 'editorial', 'Büyük marka cümlesi, tek çağrı, sade bağlantı satırı'),
   pattern('footer', 'structured', 'Numaralı, çizgili sütunlar ve künye tipi iletişim'),
   pattern('footer', 'discovery', 'Bölge ve ilan türü kısayollarıyla kompakt keşif'),
-  pattern('footer', 'band', 'Tam genişlik marka çağrı bandı + dört sütunlu footer'),
+  pattern('footer', 'band', 'Tam genişlik marka çağrı bandı + dört sütunlu alt bölüm'),
 ];
 
 /** Manifest kapalı listeleri (desen türü → izin verilen kimlikler) */

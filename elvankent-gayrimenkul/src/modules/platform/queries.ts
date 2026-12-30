@@ -25,7 +25,7 @@ export async function listPlatformOrgs(session: SessionUser): Promise<PlatformOr
   const { data, error } = await fetchAll((from, to) =>
     session.supabase.rpc('platform_organizations').order('is_default', { ascending: false }).order('created_at').order('id').range(from, to),
   );
-  if (error) throw new Error(`Organizasyonlar yüklenemedi: ${error.message}`);
+  if (error) throw new Error(`Ofisler yüklenemedi: ${error.message}`);
   return data;
 }
 

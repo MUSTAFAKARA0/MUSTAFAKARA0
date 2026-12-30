@@ -171,7 +171,7 @@ async function skipSetup(orgId: string) {
 test('LC-1: KARAY yöneticisi yeni müşteri açar ve sahip davetini gönderir', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(NAME);
+  await page.getByLabel('Ofis adı').fill(NAME);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(SLUG);
   await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'Y'));
   await page.getByLabel('Sahip adı soyadı').fill('Yayin Sahibi');
@@ -179,8 +179,8 @@ test('LC-1: KARAY yöneticisi yeni müşteri açar ve sahip davetini gönderir',
   await page.locator('#co-plan').selectOption('kurumsal');
   // PILOT: sahip daveti açılışla birlikte kendiliğinden gönderilir (elle "Davet gönder" yok)
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 30_000 });
   const { data: org } = await service!.from('organizations').select('id, status').eq('slug', SLUG).single();
   S.orgId = org!.id;
   expect(org!.status).toBe('active');
@@ -447,7 +447,7 @@ test('LC-8: askıya alınan ofis (KARAY konsolundan) — site 404, panel kapalı
   await page.goto(`/platform/organizasyonlar/${S.orgId}`);
   await page.getByLabel('Durum').filter({ has: page.locator('option[value="suspended"]') }).selectOption('suspended');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Askıya al' }).click();
-  await expect(page.getByText('Organizasyon durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Ofis durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   // Önbellek etiketi yenilendiği için beklemeden kapanır
   expect((await rawGet(DOMAIN, '/')).status).toBe(404);
 
@@ -466,6 +466,6 @@ test('LC-8: askıya alınan ofis (KARAY konsolundan) — site 404, panel kapalı
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByLabel('Durum').filter({ has: page.locator('option[value="suspended"]') }).selectOption('active');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yeniden aç' }).click();
-  await expect(page.getByText('Organizasyon durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Ofis durumu güncellendi.', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await rawGet(DOMAIN, '/')).status, { timeout: 20_000 }).toBe(200);
 });

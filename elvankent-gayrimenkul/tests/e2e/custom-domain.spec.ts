@@ -143,6 +143,10 @@ async function txtValue(page: Page, host: string): Promise<string> {
   await r.getByRole('button', { name: 'Göster' }).click();
   const value = (await r.getByTestId('dns-value').innerText()).trim();
   expect(value).toMatch(/^karay-site-verification=[A-Za-z0-9_-]{43}$/);
+  // Pano izni reddedilince sessiz kalınmaz
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new DOMException('izin yok', 'NotAllowedError')) } }));
+  await r.getByRole('button', { name: 'Kopyala' }).first().click();
+  await expect(page.getByText('Kopyalanamadı; değeri elle seçin.').first()).toBeVisible();
   return value;
 }
 

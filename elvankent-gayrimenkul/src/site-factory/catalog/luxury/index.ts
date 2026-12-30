@@ -6,7 +6,7 @@ export default defineFamily({
   id: 'luxury',
   name: 'Luxury',
   description:
-    'Premium portföy: kenardan kenara görselle açılan sayfa, az ama etkili arayüz, iki sütunlu geniş görselli seçki, tam genişlik galeri ve editoryal tek sütun ilan detayı.',
+    'Premium portföy: kenardan kenara görselle açılan sayfa, az ama etkili arayüz, iki sütunlu geniş görselli liste, tam genişlik galeri ve editoryal tek sütun ilan detayı.',
   audience: 'Yüksek segment konut, villa ve proje portföyü sunan ofisler',
   theme: 'prestij',
   palette: 'premium-gold',

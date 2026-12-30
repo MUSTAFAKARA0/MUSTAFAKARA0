@@ -43,7 +43,7 @@ export function AuditList({ rows, orgNames, linkTargets = true }: { rows: AuditE
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
                 <time dateTime={row.created_at}>{formatDateTime(row.created_at)}</time>
                 {category && <Badge variant="outline">{AUDIT_CATEGORIES[category].label}</Badge>}
-                {orgNames && <span>{row.organization_id ? (orgNames.get(row.organization_id) ?? 'Organizasyon') : 'Platform'}</span>}
+                {orgNames && <span>{row.organization_id ? (orgNames.get(row.organization_id) ?? 'Ofis') : 'Platform'}</span>}
               </p>
             </div>
           </li>

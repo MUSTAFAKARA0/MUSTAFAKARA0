@@ -129,7 +129,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
         </nav>
       </div>
 
-      <form method="get" role="search" aria-label="Takvim süzgeçleri" className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]">
+      <form method="get" role="search" aria-label="Takvim filtreleri" className="mb-5 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-1)]">
         <input type="hidden" name="gorunum" value={p.view} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
           <label className="block">
@@ -182,7 +182,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/admin/t
           işaretli).
         </p>
       )}
-      {data.truncated && <p className="mb-4 text-[13px] text-muted-foreground">Bu aralıkta çok kayıt var; ilk 500 kayıt gösteriliyor. Süzgeçle daraltın.</p>}
+      {data.truncated && <p className="mb-4 text-[13px] text-muted-foreground">Bu aralıkta çok kayıt var; ilk 500 kayıt gösteriliyor. Filtreyle daraltın.</p>}
 
       <Legend tasks={data.tasksAvailable} />
 
@@ -308,7 +308,7 @@ function AgendaView({ days, today, byDay, perms, single = false, hideEmpty = fal
   if (shown.length === 0 || shown.every((d) => (byDay.get(d) ?? []).length === 0)) {
     return (
       <Panel>
-        <EmptyPanel icon={CalendarDays} title="Bu aralıkta kayıt yok" description="Başka bir tarihe geçin ya da süzgeçleri değiştirin." />
+        <EmptyPanel icon={CalendarDays} title="Bu aralıkta kayıt yok" description="Başka bir tarihe geçin ya da filtreleri değiştirin." />
       </Panel>
     );
   }

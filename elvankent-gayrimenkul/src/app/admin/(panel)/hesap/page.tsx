@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { removeMyMfa } from '@/app/actions/mfa';
 import { PERMISSION_LABELS, roleDescription, ROLE_LABELS } from '@/platform/auth/permissions';
+import { morningDigestSending } from '@/modules/notifications/morning-digest';
 import { requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Hesabım' };
@@ -71,7 +72,7 @@ export default async function AccountPage() {
           {digestAvailable && (
             <Panel id="bildirim" title="Bildirimler" description={`${ctx.org.name} için e-posta tercihleri. Panel içi bildirimler her zaman açıktır.`}>
               <div className="max-w-xl">
-                <MorningDigestToggle initial={digestOn} canEnable={ctx.canUseFeature('notify.morning_digest')} />
+                <MorningDigestToggle initial={digestOn} canEnable={ctx.canUseFeature('notify.morning_digest')} sending={morningDigestSending()} />
               </div>
             </Panel>
           )}

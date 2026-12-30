@@ -51,7 +51,7 @@ with checks(sira, dosya, kosul) as (
   (30, '20261011000001_customer_operations.sql',       to_regclass('public.platform_org_notes') is not null),
   (31, '20261018000001_karays_brand.sql',              exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings'
                                                                   and column_name = 'company_name' and column_default = '''KARAYS''::text')),
-  -- Bekleyen (supabase/pending): canlıda OLMAMASI beklenir
+  -- Ek paketler (supabase/pending): VAR = uygulanmış, YOK = henüz uygulanmamış; ikisi de hata değildir
   (32, 'pending/20261025000001_quota_lock.sql',        exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'quota_lock')),
   (33, 'pending/20261025000002_ops02_subscription_limits.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'enforce_subscription_limits')),
   (34, 'pending/20261026000001_media_quota_lock.sql',  exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'media_quota_check')),
@@ -141,7 +141,7 @@ summary as (
     (select count(*) from mig where kosul and sira > coalesce((select s from first_missing), 999)) as eksikten_sonra_var
 )
 select sira, dosya, case when kosul then 'VAR' else 'YOK' end as durum,
-       case when sira > 31 then 'bekleyen (canlıda olmaması beklenir)'
+       case when sira > 31 then 'ek paket (YOK ise henüz uygulanmamış)'
             when sira = 2 then 'nesneleri 20260926000007 ile tamamen değiştirildi; o dosyaya göre değerlendirilir'
             else '' end as not_
   from checks

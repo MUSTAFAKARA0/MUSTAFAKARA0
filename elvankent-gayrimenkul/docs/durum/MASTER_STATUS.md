@@ -1,6 +1,7 @@
 # KARAYS · MASTER STATUS
 
-> Tek merkezi durum belgesi. Son güncelleme: **23.12.2026**, ana dal `45f53ec` (PR #119 sonrası).
+> Tek güncel durum belgesi. Son güncelleme: **30.12.2026**, ana dal `fd961ac` (PR #186 sonrası). Aynı klasördeki `OPEN_ISSUES.md` ve
+> `NEW_CHAT_CONTEXT.md` 23.12.2026'nın **tarihî kaydıdır**; sayı ve durum için bu sayfa geçerlidir.
 > Etiketler: **DOĞRULANDI** (belirtilen gün komut, API ya da CI ile görüldü) · **SÜRÜYOR** · **AÇIK** · **BİLİNMİYOR**.
 > Bu depo herkese açıktır. Buraya sır, kişisel veri, canlı kayıt sayısı, açık güvenlik ayrıntısı, canlı veritabanının hangi geçişte
 > olduğu, hak sahipliği ya da hukuki değerlendirme **yazılmaz**; bunlar sahibin depo dışındaki kayıtlarındadır.
@@ -17,8 +18,8 @@
 | Madde | Durum |
 |---|---|
 | Next.js 16.5.3 (App Router), React 19.2.8, TypeScript, Supabase / PostgreSQL 17 (RLS, roller, iki adımlı doğrulama), Vercel, GitHub Actions, Playwright 1.63 | DOĞRULANDI 30.12 (`package.json`) |
-| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 54 dosya | DOĞRULANDI 24.12 |
-| Bekleyen dosya canlıya **kendiliğinden uygulanmaz**. Her biri `supabase/ops/<modül>/01–05` runbook'uyla, yedek ve sahibin ayrı onayıyla elle uygulanır. PR birleştirmek veritabanını değiştirmez | DOĞRULANDI 22.12 (iş akışları ve derleme günlüğü incelendi) |
+| Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 63 dosya; hepsi kuruluyken 91 tablo, 335 işlev ([bugünkü şema](../../supabase/schema/bugunku_sema.sql)) | DOĞRULANDI 30.12 (yerel, taze kurulum) |
+| `supabase/pending` dosyası kurulu bir veritabanına **kendiliğinden uygulanmaz**; klasörde durması uygulanmadığı anlamına da gelmez. Her biri `supabase/ops/<modül>/01–05` runbook'uyla, yedek ve sahibin ayrı onayıyla elle uygulanır. PR birleştirmek veritabanını değiştirmez | DOĞRULANDI 22.12 (iş akışları ve derleme günlüğü incelendi) |
 | Bağımlılık denetimi: üretimde 0, bütün zincirde 0 bilinen açık | DOĞRULANDI 30.12 (`npm audit`) |
 
 ## 3. Tamamlanan aşamalar
@@ -38,25 +39,26 @@
 | Grup 4: küçük arayüz hataları (veritabanı değişikliği yok) | #144 → `f184104` |
 | Grup 5: sunumdan gelen randevu isteğinin ataması (bir bekleyen dosya), konsolda örnek ofis etiketi | #145 → `f617229` |
 | Kişisel veri dosyasında eksik alanlar | #119 → `45f53ec` |
+| 24–29.12: konum gizliliği, form ve kayıt güvenliği, Excel aktarma, "yalnız site ve ilan" kipi, ilan ek alanları, iade kaydı, mahalle verisi, gerçek harita, test ve iş akışı düzenlemeleri | #154–#186 |
 
 Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 
 ## 4. Test ve yayın
 | Madde | Durum |
 |---|---|
-| CI #775 (#119 dalı, `45f53ec` ile aynı içerik): 6/6. Birim 2674, güvenlik 714, tarayıcı 334 + 121 + 32; başarısız 0, atlanan 5 | DOĞRULANDI 23.12 |
-| Atlanan 5 tarayıcı testi bilinçli koşullara bağlıdır (ölçüm testi yalnız istenince, biri yalnız eski şemada, üçü yalnız masaüstünde) | DOĞRULANDI 22.12 (kod) |
+| Son okunan tam ana dal koşusu CI #931: 6/6. Birim 3197, güvenlik 862, tarayıcı 625; başarısız 0, atlanan 7 | DOĞRULANDI 29.12 |
+| 23.12'de atlanan 5 tarayıcı testi bilinçli koşullara bağlıdır (ölçüm testi yalnız istenince, biri yalnız eski şemada, üçü yalnız masaüstünde) | DOĞRULANDI 22.12 (kod) |
 | Yayın sonrası 30. ve 60. dakika kontrolleri: sağlık, sayfalar, arama, ilan, hata kayıtları temiz | DOĞRULANDI 23.12 |
-| Temiz klonda yalnız belgeler izlenerek kurulum, yerel veritabanı, testler ve derleme (#139) | DOĞRULANDI 23.12 (yerel); yeni barındırılan hesaplarla uçtan uca kurulum denenmedi |
+| Temiz klonda yalnız belgeler izlenerek kurulum, yerel veritabanı, testler ve derleme (#139); 30.12'den beri tek komut: `npm run yerel:kur` | DOĞRULANDI 30.12 (yerel); yeni barındırılan hesaplarla uçtan uca kurulum denenmedi |
 | CI'da birim ve güvenlik testleri sessizce atlanamaz (#96) | DOĞRULANDI |
 | Canlıda uygulanmış geçişlerin birebir bileşimi CI'da sınanmaz: CI "hepsi" ve "hiçbiri" uçlarını sınar | Bilinen sınır |
 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | AÇIK |
+| Eski güvenlik kayıtları (GV-1) tek tek kodla eşleştirildi; sonuç depo dışındadır | 30.12 |
 
 ## 5. Süren işler
 | İş | PR |
 |---|---|
-| Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir bekleyen dosya gerektirir, uygulama durumu depo dışında izlenir | — |
-| Tanıtım videosunun yeni sürümü (taslak; yeni ses dosyası bekleniyor) | #146 |
+| Denemedeki ofiste paket değişikliği: kod birleşti (#133); bir ek veritabanı paketi gerektirir, uygulama durumu depo dışında izlenir | — |
 | Platform konsolu görünümü (saklanıyor; karar bekliyor) | #78 |
 
 Kural: sahip iş bitti diyene kadar **denemedeki ofisin paketi değiştirilmez**. Veritabanı işlevi yoksa konsol, denemede kalan ofiste paket değişikliğini kapalı gösterir; ofisi "Aktif" ya da "Ödeme gecikmiş" yapan atama bu kapsamda değildir.

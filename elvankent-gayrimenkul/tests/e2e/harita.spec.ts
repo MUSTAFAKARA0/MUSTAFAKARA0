@@ -257,6 +257,13 @@ test('HR-05 sonuç haritası: aynı noktadaki üç ilan tek kümede', async ({ p
   const map = page.getByRole('application', { name: 'İlanların haritası' });
   const cluster = map.getByRole('button', { name: "3 ilan · 4,2 M ₺'den" });
   await expect(cluster).toBeVisible();
+  // Toplu etiket noktanın üstünde boşluk bırakır: haritanın kendi yer adı altından okunur; tek ilanın etiketi noktasındadır
+  const gap = (name: RegExp | string) => map.getByRole('button', { name }).evaluate((e: HTMLElement) => {
+    const point = new DOMMatrix(getComputedStyle(e).transform).f + e.offsetParent!.getBoundingClientRect().top;
+    return Math.round(point - e.getBoundingClientRect().bottom);
+  });
+  expect(await gap("3 ilan · 4,2 M ₺'den")).toBe(8);
+  expect(await gap(/^Harita ilanı uzak/)).toBe(0);
   // Nokta girilmemiş ya da gizli ilan da haritadadır; "haritada yok" yazmaz
   await expect(page.getByText('· haritada yok')).toHaveCount(0);
   const list = page.getByRole('list', { name: 'Sonuçlar' });
@@ -416,6 +423,14 @@ test('HR-12 etikete yer yoksa ilan basılabilir noktaya döner, kaybolmaz', asyn
     await expect(dot).toHaveAttribute('aria-label', /ilan/);
     const size = (await dot.boundingBox())!;
     expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(24);
+    // Yaklaşık konum noktada da kesikli çizgiyle ayrılır
+    const ring = (approximate: boolean) => dot.locator('.km-near').evaluate((e, on) => {
+      const had = e.classList.toggle('km-near-approx', on);
+      const style = getComputedStyle(e, '::after').borderTopStyle;
+      if (had) e.classList.remove('km-near-approx');
+      return style;
+    }, approximate);
+    expect([await ring(false), await ring(true)]).toEqual(['solid', 'dashed']);
     await dot.click();
     await expect(page.locator('[data-map-peek]')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -462,6 +477,11 @@ for (const part of ['harita bileşeni', 'Leaflet'] as const) {
       await expect(note).toHaveCount(0);
       // Odak sayfa başına düşmez, haritaya geçer
       await expect(map).toBeFocused();
+      // Odak gelir gelmez ok tuşu haritayı kaydırır
+      const pane = () => map.locator('.leaflet-map-pane').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).e);
+      const before = await pane();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(pane).toBeLessThan(before - 40);
       if (!results) continue;
 
       // Liste → Harita ile toparlanınca uyarı kalmaz
