@@ -61,16 +61,21 @@ export function confirmLeave(href?: string): boolean {
   return window.confirm('Bu sekmede kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?');
 }
 
-/** Otomatik kaydeden ekranların bekleyen kaydı; gönderici, her şey kaydedildiyse true döner */
-const pendingSaves = new Set<() => Promise<boolean>>();
-export function addPendingSave(send: () => Promise<boolean>): () => void {
-  pendingSaves.add(send);
+/**
+ * Otomatik kaydeden ekranların bekleyen kaydı. `send`: her şey kaydedildiyse true döner.
+ * `discard`: kullanıcı kaydetmeden çıkmayı onayladı; ekran kapanırken yeniden göndermez, hata iletisi göstermez.
+ */
+const pendingSaves = new Map<() => Promise<boolean>, (() => void) | undefined>();
+export function addPendingSave(send: () => Promise<boolean>, discard?: () => void): () => void {
+  pendingSaves.set(send, discard);
   return () => void pendingSaves.delete(send);
 }
 
 /** Oturum kapanmadan ya da ofis değişmeden önce: bekleyen kayıtlar gönderilir; kaydedilemeyen kalırsa onay istenir */
 export async function confirmSessionLeave(): Promise<boolean> {
-  const saved = await Promise.all([...pendingSaves].map((send) => send().catch(() => false)));
+  const saved = await Promise.all([...pendingSaves.keys()].map((send) => send().catch(() => false)));
   if (saved.every(Boolean)) return confirmLeave();
-  return window.confirm('Kaydedilemeyen değişiklikler var. Kaydetmeden çıkılsın mı?');
+  if (!window.confirm('Kaydedilemeyen değişiklikler var. Kaydetmeden çıkılsın mı?')) return false;
+  pendingSaves.forEach((discard) => discard?.());
+  return true;
 }

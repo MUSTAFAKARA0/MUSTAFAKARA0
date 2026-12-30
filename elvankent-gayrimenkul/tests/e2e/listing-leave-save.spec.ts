@@ -263,6 +263,9 @@ test('LS-10 gönderilemeyen değer varken "Çıkış yap" sorar; vazgeçince for
   accept = true;
   await signOut(page);
   await expect(page).toHaveURL(/\/admin\/giris/);
+  // Vazgeçildiği onaylandı: ayrıca "kaydedilemedi" denmez (hata iletisi 8 sn kalır; yeniden girince de görünürdü)
+  await signIn(page);
+  await noError(page);
 });
 
 const photo = () => sharp({ create: { width: 900, height: 600, channels: 3, background: '#2f7c6e' } }).jpeg().toBuffer();

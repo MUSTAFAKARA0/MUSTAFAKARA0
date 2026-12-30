@@ -112,6 +112,8 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
   // Süren durum değişikliği (kapanış kaydı önce bunun bitmesini bekler)
   const statusPromise = useRef<Promise<unknown> | null>(null);
   const conflictRef = useRef(false);
+  // Kullanıcı kaydetmeden çıkmayı onayladı (yeniden yazarsa geçersiz olur)
+  const discarded = useRef(false);
 
   useEffect(() => {
     valuesRef.current = values;
@@ -212,6 +214,7 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
   }, [flush]);
 
   const schedule = useCallback(() => {
+    discarded.current = false;
     setSave({ kind: 'dirty' });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
@@ -266,11 +269,13 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
       await savePromise.current?.catch(() => undefined);
       return !isDirty() || (!conflictRef.current && flushRef.current());
     };
-    const drop = addPendingSave(settle);
+    const drop = addPendingSave(settle, () => {
+      discarded.current = true;
+    });
     return () => {
       drop();
       if (timer.current) clearTimeout(timer.current);
-      if (conflictRef.current || (!isDirty() && !savePromise.current && !statusPromise.current)) return;
+      if (discarded.current || conflictRef.current || (!isDirty() && !savePromise.current && !statusPromise.current)) return;
       const job = settle()
         .catch(() => false)
         .then((saved) => {
