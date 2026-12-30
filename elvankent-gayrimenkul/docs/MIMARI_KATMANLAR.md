@@ -366,6 +366,7 @@ KARAY → Yeni organizasyon / Yeni site → organizasyon + sahip üyeliği + BEK
 
 Özel alan adında `/platform`, `/api/platform`, `/karay`, `/site-onizleme` 404; `/admin` ofis paneli
 (oturum + üyelik sunucuda). `x-tenant-key` her istekte sunucuda yeniden yazılır; `/t/*` doğrudan 404.
+Yeniden yazılmayan rotalar (panel, `/api`, form işlemleri) anahtarı proxy ile aynı hesapla `Host` başlığından üretir (`getTenantKeyFromRequest`).
 
 **Yaşam döngüsü** (`organization_domains` genişletildi; `20261009000001_custom_domains.sql`):
 `pending` (TXT kodu bekleniyor, 7 gün) → `verified` (sahiplik) → `active` (DNS KARAY'a yönleniyor).
