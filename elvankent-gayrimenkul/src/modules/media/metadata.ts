@@ -61,6 +61,7 @@ function cleanJpeg(b: Uint8Array): Uint8Array | null {
   let orientation = 1;
   let at = 2;
   let sawScan = false;
+  let sawEnd = false;
   while (at < b.length) {
     // İşaret 0xFF ile başlar; aradaki dolgu ve artık baytlar çözücüde olduğu gibi atlanır
     at = b.indexOf(0xff, at);
@@ -72,7 +73,10 @@ function cleanJpeg(b: Uint8Array): Uint8Array | null {
       at += 2;
       continue;
     }
-    if (marker === 0xd9) break;
+    if (marker === 0xd9) {
+      sawEnd = true;
+      break;
+    }
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
       at += 2;
       continue;
@@ -99,7 +103,8 @@ function cleanJpeg(b: Uint8Array): Uint8Array | null {
     if (at < 0 || b[at + 1] === undefined) at = b.length;
     out.push(b.subarray(scan, at));
   }
-  if (!sawScan) return null;
+  // Bitiş işareti yoksa dosya yarımdır; tamamlanmış gibi gösterilmez, sunucu bozuk diye reddeder
+  if (!sawScan || !sawEnd) return null;
   out.push(Uint8Array.from([0xff, 0xd9]));
   if (orientation !== 1) {
     const tiff = orientationTiff(orientation);

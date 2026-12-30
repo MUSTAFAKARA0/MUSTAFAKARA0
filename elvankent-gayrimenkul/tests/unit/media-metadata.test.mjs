@@ -5,6 +5,7 @@
  *  KB-02  Dosya büyümez, ikinci temizlik dosyayı değiştirmez, temiz dosya aynen döner
  *  KB-03  JPEG: dosya sonuna eklenmiş veri ve IPTC / yorum / XMP bölümleri gider; aşamalı JPEG bozulmaz
  *  KB-04  PNG metin bölümleri gider; bozuk dosyada null döner
+ *  KB-06  Sonu kesik JPEG tamamlanmış gibi gösterilmez: temizlik null döner, görsel denetimi dosyayı reddeder
  *  KB-05  Depodaki dosya: temizse dokunulmaz; değilse silinip temiz kopya yazılır; hata yolları
  */
 import { describe, test } from 'node:test';
@@ -99,6 +100,20 @@ describe('Özgün fotoğraf: konum ve kişisel üst veri silinir', () => {
     assert.equal(stripPrivateMetadata(Buffer.from('metin')), null);
     assert.equal(stripPrivateMetadata(Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff])), null);
     assert.equal(stripPrivateMetadata((await photo('avif')).subarray(0, 100)), null);
+  });
+
+  test('KB-06 sonu kesik JPEG temizlikten sonra da reddedilir', async () => {
+    for (const progressive of [false, true]) {
+      const input = await photo('jpeg', { options: { progressive } });
+      for (const length of [Math.floor(input.length * 0.6), Math.floor(input.length * 0.9), input.length - 2, input.length - 1]) {
+        const cut = input.subarray(0, length);
+        await assert.rejects(processImage(cut), 'ham dosya');
+        const clean = stripPrivateMetadata(cut);
+        // Tarayıcı, temizlenemeyen dosyayı olduğu gibi gönderir
+        await assert.rejects(processImage(Buffer.from(clean ?? cut)), `${progressive ? 'aşamalı' : 'düz'}, ${length} bayt`);
+        assert.equal(clean, null);
+      }
+    }
   });
 });
 
