@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Kaydedilmemiş form değişikliği koruması (ofis paneli ve KARAYS konsolu ortak).
@@ -27,6 +27,15 @@ export function useDirtyGuard(dirty: boolean) {
 
 export function hasUnsavedChanges(): boolean {
   return dirtyForms > 0;
+}
+
+/**
+ * Formun başlangıç değeri: kaydedilen değer, sayfa tazelenmesini beklemeden başlangıç sayılır; kayıttan sonra yazılan yine kirlidir.
+ * Tazeleme bitip sunucudan yeni değer (yeni nesne) gelince o geçerli olur.
+ */
+export function useSavedValue<T extends object | null>(server: T): [T, (saved: T) => void] {
+  const [own, setOwn] = useState<{ server: T; saved: T } | null>(null);
+  return [own && own.server === server ? own.saved : server, (saved) => setOwn({ server, saved })];
 }
 
 /**

@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
  *   - PL-02 temiz formda onay çıkmaz
  *   - PL-03 / PL-04 yeni sekme, sayfa içi çapa ve bulunulan sayfa sorulmaz
  *   - PL-05 telefonda menüden çıkışta da sorulur
+ *   - PL-06 site formunda kayıttan sonra sayfa tazelenirken sorulmaz; o sırada yeni yazılan için sorulur
  *   - PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -118,6 +119,48 @@ test('PL-05 telefonda menüden çıkışta da sorulur', async ({ page }) => {
   await item.click();
   await expect(page).toHaveURL(/\/admin\/medya$/);
   expect(dialogs.count).toBe(2);
+});
+
+test('PL-06 kayıttan sonra sayfa tazelenirken sorulmaz, yeni yazılan için sorulur', async ({ page }) => {
+  await page.goto('/admin/site/iletisim');
+  const dialogs = answers(page);
+  const address = field(page, /^Adres/);
+  const save = page.getByRole('button', { name: 'Taslağa kaydet' });
+  const before = await address.inputValue();
+  // Kayıttan sonraki tazeleme bekletilir
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let holding = true;
+  await page.route(
+    (u) => u.pathname === '/admin/site/iletisim',
+    async (route) => {
+      if (holding && route.request().method() === 'GET') await held;
+      await route.continue().catch(() => undefined); // sayfadan çıkılmış olabilir
+    },
+  );
+  try {
+    await address.fill('Tazelenirken denenen adres');
+    const refresh = page.waitForRequest((r) => r.method() === 'GET' && new URL(r.url()).pathname === '/admin/site/iletisim');
+    await save.click();
+    await refresh;
+    await address.fill('Tazelenirken yazılan yeni adres');
+    await menu(page).click();
+    await expect.poll(() => dialogs.count).toBe(1);
+    await expect(address).toHaveValue('Tazelenirken yazılan yeni adres');
+    await address.fill('Tazelenirken denenen adres');
+    await menu(page).click();
+    expect(dialogs.count).toBe(1); // onay tıklamayla aynı anda çıkardı
+    release();
+    await expect(page).toHaveURL(/\/admin\/medya$/);
+  } finally {
+    holding = false;
+    release();
+    dialogs.accept = true;
+    await page.goto('/admin/site/iletisim');
+    await address.fill(before);
+    await save.click();
+    await expect(page.getByText('Kaydedilmemiş değişiklikler var', { exact: false })).toHaveCount(0);
+  }
 });
 
 test('PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar', async ({ page }) => {
