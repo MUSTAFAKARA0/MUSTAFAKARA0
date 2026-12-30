@@ -7,11 +7,17 @@
 
 > **"pending" adı tarihseldir.** Klasörde temel şemadan sonraki bütün ek paketler durur; bir dosyanın orada olması canlıya alınmadığı anlamına gelmez. Klasör adı ve dosya adları değiştirilmez: uygulanmış geçişlerin kaydı bu adlarla tutulur.
 
+> **Yeni tablo açan dosya yetkisini kendi yazar.** Supabase 30.10.2026'dan beri kurulu projelerde de yeni tabloya API yetkisini kendiliğinden vermiyor. Dosya, gereken her rol için (`service_role` dahil) açık `grant` satırı taşır. Eski dosyaların çoğu varsayılan yetkiye dayanır: böyle bir paketi kurulu bir veritabanına almadan önce varsayılan yetkinin açık olduğuna bakın:
+> ```sql
+> select defaclobjtype as tur, defaclacl from pg_default_acl where defaclnamespace = 'public'::regnamespace and defaclrole = 'postgres'::regrole;
+> ```
+> `r` (tablo) satırında `service_role=` yoksa yetki kapalıdır: paketi uygulamayın, eksik `grant` satırları ayrı bir dosyayla ve onayla eklenir.
+
 ## Dört yer, dört anlam
 
 | Yer | Ne içerir | Nasıl uygulanır |
 | --- | --- | --- |
-| `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
+| `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda `scripts/bos-kurulum.sh`; elle uygulanacaksa önce [SETUP.md](../SETUP.md) B.2'deki tablo erişimi adımı. Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
 | `supabase/pending/` | Temel şemadan sonraki ek paketler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
 | `supabase/ops/<modül>/` | Her pending dosyasının runbook'u | Sırayla `01` → `05` (aşağıda). Her klasörde bir `README.md` |
 | `supabase/schema/bugunku_sema.sql` | Bütün dosyalar uygulandıktan sonraki tam şema, tek parça. Bir işlevin geçerli tanımı burada aranır | **Uygulanmaz ve elle değiştirilmez.** `migrations` ya da `pending` değişince yeniden üretilir (aşağıda) |

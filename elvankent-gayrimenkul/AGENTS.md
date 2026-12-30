@@ -11,4 +11,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # Bu depo
 
 - Başlangıç: [docs/YENI_YAZILIMCI.md](./docs/YENI_YAZILIMCI.md).
-- Yeni veritabanı dosyası `supabase/pending/` altına, oradaki son dosyadan **büyük** numarayla yazılır (bugünün tarihi değil); ardından `npm run db:sema`.
+- Yeni veritabanı dosyası `supabase/pending/` altına, oradaki son dosyadan **büyük** numarayla yazılır (bugünün tarihi değil); ardından `npm run db:sema`. Yeni tablo, gereken rollerin yetkisini (`service_role` dahil) açık `grant` ile alır; varsayılan yetkiye güvenilmez.

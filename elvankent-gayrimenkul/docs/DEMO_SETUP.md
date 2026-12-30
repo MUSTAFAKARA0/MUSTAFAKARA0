@@ -56,7 +56,7 @@ Demo için **o projeyi kullanmayın**. Aşağıda yeni bir proje açılıyor.
 | Database password | **Generate a password** → parola yöneticinize kaydedin (demo kurulumunda tekrar gerekmez) |
 | Region | **Central EU (Frankfurt)** |
 | Plan | Free |
-| Security / Data API seçenekleri (görünürse) | varsayılanları değiştirmeyin (Data API **açık** kalmalı) |
+| Security / Data API seçenekleri (görünürse) | Data API **açık** kalmalı; **Automatically expose new tables** görünüyorsa işaretleyin |
 
 **Create new project** → proje hazır olana kadar 1–2 dakika bekleyin.
 
@@ -64,7 +64,15 @@ Demo için **o projeyi kullanmayın**. Aşağıda yeni bir proje açılıyor.
 
 ### 1.2 Veritabanını kurma: SQL dosyalarını sırayla çalıştırma
 
-Dosyaları sırayla açın. Her biri için:
+Önce tablo erişimini açın (Supabase bunu yeni projelerde kendiliğinden vermiyor; atlanırsa kurulum hatasız biter ama site verileri okuyamaz). **SQL Editor** › **+ New query** › yapıştırın › **Run**:
+
+```sql
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+```
+
+Sonra dosyaları sırayla açın. Her biri için:
 
 1. Linki açın, sayfanın tamamını seçip kopyalayın (Ctrl+A, Ctrl+C).
 2. Supabase › **SQL Editor** › **+ New query** › yapıştırın › **Run**.

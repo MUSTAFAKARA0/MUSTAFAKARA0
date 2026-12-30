@@ -52,7 +52,7 @@ npm ci                            # kilit dosyasındaki sürümleri kurar (npm i
 npm run dev                       # http://localhost:3000
 ```
 
-Veritabanı: `supabase/migrations/*.sql` dosyaları sırayla uygulanır (ayrıntılar ve V1'den yükseltme için **SETUP.md**). İsteğe bağlı olarak `supabase/seed.sql` DEMO olarak işaretli örnek ilanları ekler. `supabase/pending/` altındaki dosyalar canlıya kendiliğinden uygulanmaz; bkz. aşağıdaki **Veritabanı değişiklikleri** bölümü.
+Veritabanı: boş projede tek komut, `scripts/bos-kurulum.sh` (ayrıntılar, elle kurulum ve V1'den yükseltme için **SETUP.md**). İsteğe bağlı olarak `supabase/seed.sql` DEMO olarak işaretli örnek ilanları ekler. `supabase/pending/` altındaki dosyalar canlıya kendiliğinden uygulanmaz; bkz. aşağıdaki **Veritabanı değişiklikleri** bölümü.
 
 ## Modüller (özet)
 
