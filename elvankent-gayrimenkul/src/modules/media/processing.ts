@@ -8,7 +8,7 @@ import { MEDIA_LIMITS, planVariantWidths } from '@/modules/media/variants';
  * - Dosya türü uzantıya veya tarayıcının bildirdiği MIME'a göre DEĞİL, dosyanın
  *   gerçek içeriğine (sihirli baytlar) göre belirlenir.
  * - EXIF yönü uygulanır, ardından tüm meta veriler (EXIF/GPS/kamera bilgisi)
- *   varyantlardan silinir; renkler sRGB'ye dönüştürülür.
+ *   varyantlardan silinir; renkler sRGB'ye dönüştürülür. Özgün dosyanın temizliği: metadata.ts.
  * - Orijinalden büyük varyant üretilmez (büyütme yok). Ana galeri boyutlarında
  *   kalite yüksek tutulur.
  */
@@ -31,6 +31,7 @@ export interface InspectedImage {
 }
 
 export interface ProcessedImage {
+  mime: InspectedImage['mime'];
   width: number;
   height: number;
   variants: { width: number; buffer: Buffer }[];
@@ -188,5 +189,5 @@ export async function processImage(input: Buffer, rotate: 0 | 90 | 180 | 270 = 0
     blurDataUrl = null;
   }
 
-  return { width, height, variants, blurDataUrl, variantsBytes };
+  return { mime: inspected.mime, width, height, variants, blurDataUrl, variantsBytes };
 }

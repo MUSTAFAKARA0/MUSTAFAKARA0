@@ -2,6 +2,7 @@
 
 import * as tus from 'tus-js-client';
 import { publicEnv } from '@/lib/env';
+import { stripPrivateMetadata } from '@/modules/media/metadata';
 import { MEDIA_LIMITS } from '@/modules/media/variants';
 import type { UploadTicket } from '@/app/actions/media';
 
@@ -171,6 +172,10 @@ export async function prepareFile(file: File): Promise<{ file: File; width: numb
   if (prepared.size > MEDIA_LIMITS.maxOriginalBytes) throw new UploadError('Bu görselin boyutu çok yüksek (en fazla 50 MB).', false);
   if (prepared.size === 0) throw new UploadError('Dosya boş görünüyor.', false);
   if (prepared.type !== mime) prepared = new File([prepared], prepared.name, { type: mime });
+  // Konum ve kişisel üst veri dosya tarayıcıdan çıkmadan silinir; okunamayan yapıya sunucu karar verir
+  const bytes = new Uint8Array(await prepared.arrayBuffer());
+  const clean = stripPrivateMetadata(bytes);
+  if (clean && clean !== bytes) prepared = new File([clean as Uint8Array<ArrayBuffer>], prepared.name, { type: mime });
   const dims = await readDimensions(prepared);
   if (dims) {
     if (dims.width * dims.height > MEDIA_LIMITS.maxPixels) throw new UploadError('Bu görselin çözünürlüğü çok yüksek (en fazla 100 megapiksel).', false);
