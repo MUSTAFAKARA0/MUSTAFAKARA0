@@ -46,13 +46,15 @@ export const getContentPage = cache(async (tenant: Tenant, key: PageKey): Promis
     legal_reviewed: boolean;
   } | null = null;
   if (isSupabaseConfigured()) {
-    const { data } = await (await client(tenant.id))
+    const { data, error } = await (await client(tenant.id))
       .from('pages')
       .select('title, body, seo_title, seo_description, updated_at, legal_reviewed')
       .eq('organization_id', tenant.id)
       .eq('key', key)
       .maybeSingle();
     row = data;
+    // Okunamayan sayfanın yerine şablon gösterilmez: ofisin yayımladığı metin değişmiş sanılırdı
+    if (error) throw new Error(`Sayfa metni yüklenemedi: ${error.message}`);
   }
   const values = placeholderValues(tenant);
   // Kip yalnız kesin okunduysa: okuma hatasında eksik değil, geniş metin gösterilir
