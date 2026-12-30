@@ -19,7 +19,7 @@
 | Next.js 16.5.3 (App Router), React 19.2.8, TypeScript, Supabase / PostgreSQL 17 (RLS, roller, iki adımlı doğrulama), Vercel, GitHub Actions, Playwright 1.63 | DOĞRULANDI 30.12 (`package.json`) |
 | Veritabanı: `supabase/migrations` 31 dosya, `supabase/pending` 54 dosya | DOĞRULANDI 24.12 |
 | Bekleyen dosya canlıya **kendiliğinden uygulanmaz**. Her biri `supabase/ops/<modül>/01–05` runbook'uyla, yedek ve sahibin ayrı onayıyla elle uygulanır. PR birleştirmek veritabanını değiştirmez | DOĞRULANDI 22.12 (iş akışları ve derleme günlüğü incelendi) |
-| Bağımlılık denetimi: üretimde 0, bütün zincirde 0 bilinen açık | DOĞRULANDI 22.12 (`npm audit`) |
+| Bağımlılık denetimi: üretimde 0, bütün zincirde 0 bilinen açık | DOĞRULANDI 30.12 (`npm audit`) |
 
 ## 3. Tamamlanan aşamalar
 | Aşama | PR |
