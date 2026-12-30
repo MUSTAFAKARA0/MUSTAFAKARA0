@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const service = createServiceClient();
   const { ok, checks } = await runChecks({
     db: async () => (isSupabaseConfigured() ? createAnonClient().from('organizations').select('id', { head: true, count: 'exact' }).limit(1) : NOT_CONFIGURED),
-    serverKey: async () => (service ? service.from('platform_settings').select('id').limit(1) : NOT_CONFIGURED),
+    serverKey: async () => (service ? service.from('audit_logs').select('id').limit(1) : NOT_CONFIGURED),
     storage: async () => {
       if (!service) return NOT_CONFIGURED;
       const buckets = await Promise.all([MEDIA_BUCKETS.originals, MEDIA_BUCKETS.public, MEDIA_BUCKETS.branding].map((name) => service.storage.getBucket(name)));
