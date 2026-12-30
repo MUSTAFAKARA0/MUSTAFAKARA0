@@ -1264,6 +1264,7 @@
  "src/modules/monitoring/health.ts": [
   "CheckState",
   "HEALTH_TIMEOUT_MS",
+  "cachedFor",
   "runCheck",
   "runChecks"
  ],

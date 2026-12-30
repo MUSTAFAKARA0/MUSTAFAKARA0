@@ -3,7 +3,7 @@
 import { beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
-import { runCheck } from '../../src/modules/monitoring/health.ts';
+import { cachedFor, runCheck } from '../../src/modules/monitoring/health.ts';
 
 const STUBS = {
   '@/lib/supabase/server': 'export const createAnonClient = () => globalThis.__saglik.anon(), createServiceClient = () => globalThis.__saglik.service();',
@@ -21,6 +21,7 @@ export async function resolve(s, c, n) {
 process.env.CRON_SECRET = 'birim-test-sirri';
 process.env.EMAIL_PROVIDER = 'resend';
 const { GET } = await import('@/app/api/health/ayrinti/route');
+const { GET: health } = await import('@/app/api/health/route');
 
 const LEAK = { message: 'gizli-iç-ileti', code: 'XX000' };
 const query = (error) => {
@@ -81,5 +82,29 @@ describe('ayrıntılı sağlık', () => {
   test('yanıt vermeyen ya da fırlatan bölüm "error" olur, beklemez', async () => {
     assert.equal(await runCheck(() => new Promise(() => {}), 20), 'error');
     assert.equal(await runCheck(() => { throw new Error('x'); }), 'error');
+  });
+});
+
+describe('açık sağlık adresi', () => {
+  test('kısa aralıkla ve aynı anda gelen istekler tek veritabanı okuması yapar; yanıt biçimi aynı', async () => {
+    const [a, b] = await Promise.all([health(), health()]);
+    const c = await health();
+    assert.equal(reads, 1);
+    const bodies = await Promise.all([a, b, c].map((r) => r.json()));
+    assert.deepEqual(Object.keys(bodies[0]), ['status', 'db', 'latencyMs', 'time']);
+    assert.deepEqual([a.status, bodies[0].status, bodies[0].db], [200, 'ok', 'ok']);
+    assert.deepEqual(bodies[2], bodies[0]);
+    assert.equal(a.headers.get('cache-control'), 'no-store');
+  });
+
+  test('süre dolunca yeniden okunur; bozuk sonuç da yalnız o süre saklanır', async () => {
+    let now = 0;
+    let runs = 0;
+    const read = cachedFor(10_000, async () => ++runs, () => now);
+    assert.deepEqual([await read(), await read()], [1, 1]);
+    now = 9_999;
+    assert.equal(await read(), 1);
+    now = 10_000;
+    assert.equal(await read(), 2);
   });
 });

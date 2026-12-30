@@ -29,3 +29,12 @@ export async function runChecks<K extends string>(checks: Record<K, Check>, ms?:
   const states = await Promise.all(names.map((name) => runCheck(checks[name], ms)));
   return { ok: states.every((s) => s === 'ok'), checks: Object.fromEntries(names.map((name, i) => [name, states[i]])) as Record<K, CheckState> };
 }
+
+/** `load` sonucunu `ms` boyunca saklar (sunucu örneği başına); aynı anda gelen istekler tek çalışmayı bekler */
+export function cachedFor<T>(ms: number, load: () => Promise<T>, now: () => number = Date.now): () => Promise<T> {
+  let entry: { at: number; value: Promise<T> } | null = null;
+  return () => {
+    if (!entry || now() - entry.at >= ms) entry = { at: now(), value: load() };
+    return entry.value;
+  };
+}

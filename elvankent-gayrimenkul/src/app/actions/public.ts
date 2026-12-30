@@ -9,6 +9,7 @@ import { getTenantFromRequest } from '@/platform/tenant/tenant';
 import { acceptsVisitorWrites, isSiteOpen } from '@/site-config/load';
 import { appointmentTimestamp, emailField, phoneField, publicLeadSchema } from '@/modules/crm/validation';
 import { criteriaSchema } from '@/modules/crm/criteria-schema';
+import { createFixedWindowLimiter } from '@/modules/monitoring/client-error-guard';
 import type { PlaceRow } from '@/modules/properties/location-search';
 import { getTaxonomy, neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { z } from 'zod';
@@ -293,10 +294,23 @@ export async function getPublicDistricts(cityId: unknown): Promise<{ id: number;
   }
 }
 
+/**
+ * Favori ve karşılaştırma okumalarının istemci özeti başına dakikalık sınırı (sunucu örneği başına, veritabanına yazmaz).
+ * Sayfa açılışında bir kez okunur; aynı bağlantıyı paylaşan ofis ve mobil ziyaretçiler için geniştir.
+ */
+const cardReads = createFixedWindowLimiter({ max: 240, windowMs: 60_000, maxKeys: 5000 });
+
+async function readsLimited(): Promise<boolean> {
+  const { ipHash } = await getRequestFingerprint();
+  // Tablo doluyken gelen yeni ziyaretçi engellenmez
+  return cardReads(ipHash) && cardReads.has(ipHash);
+}
+
 /** Tarayıcıda tutulan favori / karşılaştırma kimlikleri için ilan kartları */
 export async function getPublicCards(ids: unknown): Promise<{ ok: true; items: PropertyCard[] } | { ok: false }> {
   if (!Array.isArray(ids)) return { ok: true, items: [] };
   try {
+    if (await readsLimited()) return { ok: false };
     const tenant = await getTenantFromRequest();
     // Yayında olmayan sitenin ilanları kimliği bilinse de gönderilmez (imzalı önizleme hariç)
     if (!tenant || !(await isSiteOpen(tenant))) return { ok: false };
@@ -311,6 +325,7 @@ export async function getPublicCards(ids: unknown): Promise<{ ok: true; items: P
 export async function getCompareDetails(ids: unknown): Promise<{ ok: true; items: PropertyDetail[] } | { ok: false }> {
   if (!Array.isArray(ids)) return { ok: true, items: [] };
   try {
+    if (await readsLimited()) return { ok: false };
     const tenant = await getTenantFromRequest();
     // Yayında olmayan sitenin ilanları kimliği bilinse de gönderilmez (imzalı önizleme hariç)
     if (!tenant || !(await isSiteOpen(tenant))) return { ok: false };
