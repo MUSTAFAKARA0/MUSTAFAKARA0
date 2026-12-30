@@ -28,6 +28,7 @@
 | Log | her hata tek satır JSON (`"level":"error"`) → Vercel › Logs (veya Log Drains) |
 | İletim (isteğe bağlı) | `SENTRY_DSN` (Sentry, SDK'sız HTTP) ve/veya `ERROR_WEBHOOK_URL` (Slack/Discord) |
 | Uptime | `GET /api/health` → 200 `{"status":"ok","db":"ok"}`, veritabanı yoksa 503 |
+| Ayrıntılı sağlık | `GET /api/health/ayrinti`, `Authorization: Bearer CRON_SECRET` ile: `db`, `serverKey`, `storage`, `email` ayrı ayrı `ok` / `error`; biri bozuksa 503. Anahtarsız istek 401 |
 | Performans | Vercel Speed Insights (LCP/INP/CLS gerçek kullanıcı) + Web Analytics (yalnızca analitik çerez onayıyla) |
 
 Kurulum: Vercel › Project › Analytics ve Speed Insights'ı etkinleştirin; UptimeRobot/Better Stack'e `https://ALANADI/api/health` (5 dk) ekleyin; isteğe bağlı Sentry'de proje açıp DSN'i girin. Kişisel veri gönderilmez: sorgu parametreleri atılır, e-posta/telefon/anahtar benzeri değerler maskelenir, istek başlıkları ve çerezler hiç gönderilmez. Aynı hata 60 sn içinde tekrarlanırsa dışarı yalnızca bir kez iletilir.

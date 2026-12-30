@@ -190,7 +190,7 @@ export async function getTodayData(ctx: OrgContext): Promise<TodayData> {
     access,
     seesAll: mode.seesAll,
     tasks: {
-      ok: Boolean(mine?.available) || !access.read,
+      ok: (Boolean(mine?.available) && doneToday !== null) || !access.read,
       overdue,
       today: dueToday,
       priority,

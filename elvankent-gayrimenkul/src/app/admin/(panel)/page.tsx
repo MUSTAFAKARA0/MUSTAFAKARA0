@@ -13,6 +13,7 @@ import { MediaImage } from '@/components/common/media-image';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatListingPrice, formatNumber, formatRelativeDate } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, LEAD_STATUS_TONES } from '@/modules/crm/constants';
 import type { MediaSource } from '@/modules/media/variants';
 import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
@@ -74,41 +75,50 @@ export default async function DashboardPage({ searchParams }: PageProps<'/admin'
   const canSetup = ctx.can('settings.manage');
   const [dashboardRes, recentRes, leadsRes, appointmentsRes, onboardingRes] = await Promise.all([
     ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days }),
-    ctx.supabase
-      .from('properties')
-      .select(
-        'id, reference_no, title, status, price, currency, listing_type, created_at, is_demo, cover:media_assets!media_assets_property_id_fkey(public_base, legacy_path, variant_widths, width, height)',
-      )
-      .eq('organization_id', ctx.org.id)
-      .is('deleted_at', null)
-      .eq('cover.is_cover', true)
-      .order('created_at', { ascending: false })
-      .limit(5),
+    readOrThrow(
+      'İlanlar',
+      ctx.supabase
+        .from('properties')
+        .select(
+          'id, reference_no, title, status, price, currency, listing_type, created_at, is_demo, cover:media_assets!media_assets_property_id_fkey(public_base, legacy_path, variant_widths, width, height)',
+        )
+        .eq('organization_id', ctx.org.id)
+        .is('deleted_at', null)
+        .eq('cover.is_cover', true)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ),
     canLeads
-      ? ctx.supabase
-          .from('leads')
-          .select('id, status, source, created_at, customer:customers(full_name), property:properties(title, reference_no)')
-          .eq('organization_id', ctx.org.id)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .limit(6)
+      ? readOrThrow(
+        'Talepler',
+        ctx.supabase
+            .from('leads')
+            .select('id, status, source, created_at, customer:customers(full_name), property:properties(title, reference_no)')
+            .eq('organization_id', ctx.org.id)
+            .is('deleted_at', null)
+            .order('created_at', { ascending: false })
+            .limit(6),
+      )
       : Promise.resolve({ data: [] }),
     canAppointments
-      ? ctx.supabase
-          .from('appointments')
-          .select('id, scheduled_at, status, customer:customers(full_name), property:properties(title, reference_no)')
-          .eq('organization_id', ctx.org.id)
-          .in('status', ['requested', 'confirmed'])
-          .gte('scheduled_at', new Date().toISOString())
-          .order('scheduled_at')
-          .limit(5)
+      ? readOrThrow(
+        'Randevular',
+        ctx.supabase
+            .from('appointments')
+            .select('id, scheduled_at, status, customer:customers(full_name), property:properties(title, reference_no)')
+            .eq('organization_id', ctx.org.id)
+            .in('status', ['requested', 'confirmed'])
+            .gte('scheduled_at', new Date().toISOString())
+            .order('scheduled_at')
+            .limit(5),
+      )
       : Promise.resolve({ data: [] }),
     canSetup ? ctx.supabase.rpc('org_onboarding', { p_org: ctx.org.id }) : Promise.resolve({ data: null, error: null }),
   ]);
   // Hata (ör. migration uygulanmamış) → liste gösterilmez; panel çalışmaya devam eder
   const checklist = canSetup && !onboardingRes.error && onboardingRes.data ? <OnboardingChecklist flags={parseOnboardingFlags(onboardingRes.data)} /> : null;
 
-  const d = dashboardRes.data as unknown as DashboardData | null;
+  const d = dashboardRes.error ? null : (dashboardRes.data as unknown as DashboardData | null);
   const firstName = (ctx.profile.fullName ?? '').split(' ')[0];
   const p = d?.properties;
 

@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { publicEnv } from '@/lib/env';
 import { SESSION_COOKIE_OPTIONS, sessionCookieWrite } from '@/lib/supabase/cookie-options';
+import { withReadDeadline } from '@/lib/supabase/read-deadline';
 import { serverEnv } from '@/lib/server-env';
 import type { Database } from '@/types/supabase';
 
@@ -17,6 +18,7 @@ export async function createSessionClient(): Promise<DB> {
   const cookieStore = await cookies();
   return createServerClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
     cookieOptions: SESSION_COOKIE_OPTIONS,
+    global: { fetch: withReadDeadline() },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -42,7 +44,9 @@ export function createServiceClient(cache?: { tags: string[]; revalidateSeconds:
   return createClient<Database>(publicEnv.supabaseUrl, serverEnv.supabaseServiceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     // İsteğe bağlı önbellek: yalnızca herkese açık, kullanıcıya özel olmayan sonuçlar için
-    ...(cache ? { global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: cache.revalidateSeconds, tags: cache.tags } }) } } : {}),
+    global: {
+      fetch: withReadDeadline(cache ? (input, init) => fetch(input, { ...init, next: { revalidate: cache.revalidateSeconds, tags: cache.tags } }) : undefined),
+    },
   });
 }
 
@@ -55,7 +59,7 @@ export function createPublicClient(tags: string[], revalidateSeconds = 300): DB 
   return createClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
-      fetch: (input, init) => fetch(input, { ...init, next: { revalidate: revalidateSeconds, tags } }),
+      fetch: withReadDeadline((input, init) => fetch(input, { ...init, next: { revalidate: revalidateSeconds, tags } })),
     },
   });
 }
@@ -68,6 +72,6 @@ export function createPublicClient(tags: string[], revalidateSeconds = 300): DB 
 export function createAnonClient(): DB {
   return createClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+    global: { fetch: withReadDeadline((input, init) => fetch(input, { ...init, cache: 'no-store' })) },
   });
 }

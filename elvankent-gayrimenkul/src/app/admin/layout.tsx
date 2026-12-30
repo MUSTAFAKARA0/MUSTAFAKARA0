@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = rootViewport('#f5f4f1');
 
 /**
- * Ofis (emlakçı) paneli kökü: yalnızca panel yazı tipleri (Plus Jakarta Sans, DM Sans, Geist Mono) ve ortak
+ * Ofis (emlakçı) paneli kökü: yalnızca panel yazı tipleri (Manrope, Inter, Geist Mono) ve ortak
  * stiller yüklenir (panel CSS'i html[data-surface='panel'] kapsamındadır); kiracı sitesi tema CSS'i ve KARAY yazı tipi yüklenmez. Bulunulan alan
  * adındaki ofisin marka renkleri uygulanır.
  */

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import { logSecurityEvent } from '@/platform/audit';
 import type { SessionUser } from '@/platform/auth/session';
@@ -30,7 +31,7 @@ export async function provisionOrganization(session: SessionUser, raw: CreateOrg
   const service = createServiceClient();
   if (!service) throw new ActionError('Sunucu yapılandırması eksik: SUPABASE_SERVICE_ROLE_KEY tanımlı değil.', 'config');
 
-  const { data: found } = await session.supabase.rpc('platform_users', { p_search: input.owner_email, p_limit: 20 });
+  const { data: found } = await readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_search: input.owner_email, p_limit: 20 }));
   let ownerId = (found ?? []).find((u) => u.email?.toLowerCase() === input.owner_email)?.user_id ?? null;
   let createdUser = false;
   if (!ownerId) {

@@ -45,7 +45,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<'/t
     );
   }
 
-  const [posts, regions] = await Promise.all([getPublishedPosts(tenant.id, 1), getRegionPages(tenant.id)]);
+  // Yalnız menü bağlantıları: okunamazsa bağlantı çıkmaz, sayfanın kendisi açılır
+  const [posts, regions] = await Promise.all([getPublishedPosts(tenant.id, 1).catch(() => []), getRegionPages(tenant.id).catch(() => [])]);
   const hasBlog = posts.length > 0 && view.features.blog;
   return (
     <>

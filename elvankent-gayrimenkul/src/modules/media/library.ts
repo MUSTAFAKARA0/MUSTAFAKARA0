@@ -1,5 +1,6 @@
 import 'server-only';
 import { isUuid, one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { MediaSource } from '@/modules/media/variants';
 import type { OrgContext } from '@/platform/auth/session';
 
@@ -97,11 +98,14 @@ export async function listLibrary(ctx: OrgContext, f: LibraryFilters) {
   const contentIds = rows.filter((r) => r.kind !== 'property_photo').map((r) => r.id);
   const usage = new Map<string, { id: string; title: string }[]>();
   if (contentIds.length) {
-    const { data: posts } = await ctx.supabase
-      .from('posts')
-      .select('id, title, cover_media_id')
-      .eq('organization_id', ctx.org.id)
-      .in('cover_media_id', contentIds);
+    const { data: posts } = await readOrThrow(
+      'Yazılar',
+      ctx.supabase
+        .from('posts')
+        .select('id, title, cover_media_id')
+        .eq('organization_id', ctx.org.id)
+        .in('cover_media_id', contentIds),
+    );
     for (const p of posts ?? []) {
       if (!p.cover_media_id) continue;
       usage.set(p.cover_media_id, [...(usage.get(p.cover_media_id) ?? []), { id: p.id, title: p.title }]);
@@ -142,12 +146,15 @@ export async function listLibrary(ctx: OrgContext, f: LibraryFilters) {
 
 /** "İlan" filtresi için seçenekler (son güncellenen önce) */
 export async function libraryPropertyOptions(ctx: OrgContext): Promise<{ id: string; label: string }[]> {
-  const { data } = await ctx.supabase
-    .from('properties')
-    .select('id, title, reference_no')
-    .eq('organization_id', ctx.org.id)
-    .order('updated_at', { ascending: false })
-    .limit(500);
+  const { data } = await readOrThrow(
+    'İlanlar',
+    ctx.supabase
+      .from('properties')
+      .select('id, title, reference_no')
+      .eq('organization_id', ctx.org.id)
+      .order('updated_at', { ascending: false })
+      .limit(500),
+  );
   return (data ?? []).map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}` }));
 }
 
@@ -160,9 +167,9 @@ export interface StorageUsage {
 
 export async function libraryUsage(ctx: OrgContext): Promise<StorageUsage> {
   const [{ data: usage }, failed, pending] = await Promise.all([
-    ctx.supabase.rpc('org_usage', { p_org: ctx.org.id }),
-    ctx.supabase.from('media_assets').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('status', 'failed'),
-    ctx.supabase.from('media_assets').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('status', 'pending'),
+    readOrThrow('Kullanım bilgisi', ctx.supabase.rpc('org_usage', { p_org: ctx.org.id })),
+    readOrThrow('Görseller', ctx.supabase.from('media_assets').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('status', 'failed')),
+    readOrThrow('Görseller', ctx.supabase.from('media_assets').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('status', 'pending')),
   ]);
   const u = (usage ?? {}) as { usage?: { storage_bytes?: number }; limits?: { storage_mb?: number | null } };
   return {

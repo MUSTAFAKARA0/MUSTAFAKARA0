@@ -1,6 +1,7 @@
 import 'server-only';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import { isUuid, one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { modeMismatch, openBlanks, placeholderValues } from '@/modules/content/blanks';
 import { PAGE_DEFINITIONS, pageTemplate, type PageKey } from '@/modules/content/default-pages';
 import type { MediaSource } from '@/modules/media/variants';
@@ -72,11 +73,13 @@ export async function listAdminPosts(ctx: OrgContext, filter: PostFilter, q: str
 }
 
 export async function postCounts(ctx: OrgContext): Promise<Record<PostFilter, number>> {
-  const { data, error } = await fetchAll((from, to) => ctx.supabase.from('posts').select('status, published_at, deleted_at').eq('organization_id', ctx.org.id).order('id').range(from, to));
-  if (error) console.error('yazı sayıları okunamadı', { code: error.code ?? 'yok' });
+  const { data } = await readOrThrow(
+    'Yazılar',
+    fetchAll((from, to) => ctx.supabase.from('posts').select('status, published_at, deleted_at').eq('organization_id', ctx.org.id).order('id').range(from, to)),
+  );
   const now = Date.now();
   const counts: Record<PostFilter, number> = { all: 0, draft: 0, published: 0, scheduled: 0, cop: 0 };
-  for (const p of error ? [] : data) {
+  for (const p of data) {
     if (p.deleted_at) {
       counts.cop++;
       continue;
@@ -106,11 +109,14 @@ export interface AdminPost {
 
 export async function getAdminPost(ctx: OrgContext, id: string): Promise<AdminPost | null> {
   if (!isUuid(id)) return null;
-  const { data } = await ctx.supabase
-    .from('posts')
-    .select(`id, organization_id, slug, title, excerpt, body, status, published_at, updated_at, deleted_at, seo_title, seo_description, ${COVER}`)
-    .eq('id', id)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Yazılar',
+    ctx.supabase
+      .from('posts')
+      .select(`id, organization_id, slug, title, excerpt, body, status, published_at, updated_at, deleted_at, seo_title, seo_description, ${COVER}`)
+      .eq('id', id)
+      .maybeSingle(),
+  );
   if (!data || data.organization_id !== ctx.org.id) return null;
   return {
     id: data.id,
@@ -147,7 +153,7 @@ export interface AdminPageRow {
 
 export async function listAdminPages(ctx: OrgContext): Promise<AdminPageRow[]> {
   const [{ data }, { data: settings, error: settingsError }] = await Promise.all([
-    ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id),
+    readOrThrow('Sayfalar', ctx.supabase.from('pages').select('key, title, body, legal_reviewed, updated_at').eq('organization_id', ctx.org.id)),
     ctx.supabase.from('organization_settings').select('*').eq('organization_id', ctx.org.id).maybeSingle(),
   ]);
   const byKey = new Map((data ?? []).map((r) => [r.key, r]));
@@ -182,12 +188,15 @@ export interface AdminPage {
 /** Kayıt yoksa şablon (yer tutucular {{...}} olarak kalır; sitede şirket bilgileriyle doldurulur) */
 export async function getAdminPage(ctx: OrgContext, key: PageKey): Promise<AdminPage> {
   const def = PAGE_DEFINITIONS[key];
-  const { data } = await ctx.supabase
-    .from('pages')
-    .select('title, body, seo_title, seo_description, legal_reviewed, updated_at')
-    .eq('organization_id', ctx.org.id)
-    .eq('key', key)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Sayfalar',
+    ctx.supabase
+      .from('pages')
+      .select('title, body, seo_title, seo_description, legal_reviewed, updated_at')
+      .eq('organization_id', ctx.org.id)
+      .eq('key', key)
+      .maybeSingle(),
+  );
   return {
     key,
     title: data?.title ?? def.title,
@@ -258,11 +267,14 @@ export interface AdminRegion {
 
 export async function getAdminRegion(ctx: OrgContext, id: string): Promise<AdminRegion | null> {
   if (!isUuid(id)) return null;
-  const { data } = await ctx.supabase
-    .from('region_pages')
-    .select('id, organization_id, slug, name, city_id, district_id, neighborhood_id, intro, body, faqs, seo_title, seo_description, status, sort_order, updated_at')
-    .eq('id', id)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Bölge sayfaları',
+    ctx.supabase
+      .from('region_pages')
+      .select('id, organization_id, slug, name, city_id, district_id, neighborhood_id, intro, body, faqs, seo_title, seo_description, status, sort_order, updated_at')
+      .eq('id', id)
+      .maybeSingle(),
+  );
   if (!data || data.organization_id !== ctx.org.id) return null;
   const faqs = Array.isArray(data.faqs)
     ? (data.faqs as unknown[]).filter((f): f is { q: string; a: string } => Boolean(f) && typeof (f as { q?: unknown }).q === 'string' && typeof (f as { a?: unknown }).a === 'string')

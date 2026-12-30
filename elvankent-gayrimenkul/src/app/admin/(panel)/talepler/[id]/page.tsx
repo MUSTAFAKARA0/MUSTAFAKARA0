@@ -13,6 +13,7 @@ import { telHref, whatsappHref } from '@/lib/contact-links';
 import { formatDate, formatDateTime, formatListingPrice, formatNumber, formatPhoneDisplay, formatRelativeDate } from '@/lib/format';
 import { leadDetailRows } from '@/lib/lead-details';
 import { one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { getLeadDetail, getMembers, getPickerOptions } from '@/modules/crm/admin-queries';
 import { getCrmMode } from '@/modules/crm/customers';
 import { canMoveStages, getLeadStageHistory, getStages } from '@/modules/crm/pipeline';
@@ -50,7 +51,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
   const pipeline = await getStages(ctx);
   const [dealRes, history] = pipeline.available
     ? await Promise.all([
-        ctx.supabase.from('leads').select('stage_id, version, outcome, lost_reason, lost_note, expected_value, priority').eq('id', lead.id).maybeSingle(),
+        readOrThrow('Talepler', ctx.supabase.from('leads').select('stage_id, version, outcome, lost_reason, lost_note, expected_value, priority').eq('id', lead.id).maybeSingle()),
         getLeadStageHistory(ctx, lead.id),
       ])
     : [{ data: null }, []];

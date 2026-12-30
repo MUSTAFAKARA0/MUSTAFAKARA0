@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { LOST_REASONS, PRIORITIES } from '@/modules/crm/constants';
 import { canMoveStages } from '@/modules/crm/pipeline';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
@@ -89,14 +90,17 @@ export async function createStage(name: string): Promise<ActionResult<{ id: stri
     requireFeatureKey(ctx, 'crm.stages_custom');
     const label = stageName.parse(name);
     // Yeni aşama "Kazanıldı"dan önce, son açık aşamanın arkasına
-    const { data: last } = await ctx.supabase
-      .from('pipeline_stages')
-      .select('sort_order')
-      .eq('organization_id', ctx.org.id)
-      .eq('kind', 'open')
-      .order('sort_order', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data: last } = await readOrThrow(
+      'Satış aşamaları',
+      ctx.supabase
+        .from('pipeline_stages')
+        .select('sort_order')
+        .eq('organization_id', ctx.org.id)
+        .eq('kind', 'open')
+        .order('sort_order', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
     const { data, error } = await ctx.supabase
       .from('pipeline_stages')
       .insert({

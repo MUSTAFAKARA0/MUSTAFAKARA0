@@ -99,7 +99,7 @@ export function CompareToggle({ propertyId, variant = 'ghost', className }: { pr
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={active ? 'Karşılaştırmadan çıkar' : 'Karşılaştırmaya ekle'}
+      aria-label={variant === 'outline' ? undefined : active ? 'Karşılaştırmadan çıkar' : 'Karşılaştırmaya ekle'}
       className={cn(
         'relative z-10 inline-flex items-center justify-center gap-2 transition active:scale-95',
         variantClass[variant],
@@ -155,7 +155,7 @@ export function ShareButton({
   return (
     <button
       type="button"
-      aria-label="İlan bağlantısını kopyala"
+      aria-label={variant === 'outline' ? undefined : 'İlan bağlantısını kopyala'}
       className={cn('relative z-10 inline-flex items-center justify-center gap-2 transition active:scale-95', variantClass[variant], className)}
       onClick={(e) => {
         e.preventDefault();

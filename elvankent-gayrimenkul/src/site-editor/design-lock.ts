@@ -1,5 +1,6 @@
 import 'server-only';
 import { ActionError } from '@/platform/actions';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { OrgContext } from '@/platform/auth/session';
 import { designLocked, isLockedBrandColorChange } from '@/modules/onboarding/setup-state';
 import { getOrgSetup } from '@/site-editor/setup';
@@ -16,8 +17,8 @@ export async function assertBrandColorsUnlocked(ctx: OrgContext, input: { primar
   const { setup } = await getOrgSetup(ctx.supabase, ctx.org.id);
   if (!designLocked(setup)) return;
   const [settings, site] = await Promise.all([
-    ctx.supabase.from('organization_settings').select('primary_color, accent_color').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase.from('site_configs').select('draft').eq('organization_id', ctx.org.id).maybeSingle(),
+    readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('primary_color, accent_color').eq('organization_id', ctx.org.id).maybeSingle()),
+    readOrThrow('Site ayarları', ctx.supabase.from('site_configs').select('draft').eq('organization_id', ctx.org.id).maybeSingle()),
   ]);
   const brand = ((site.data?.draft ?? null) as { brand?: { primary_color?: string | null; accent_color?: string | null } } | null)?.brand;
   const changed = isLockedBrandColorChange(input, {

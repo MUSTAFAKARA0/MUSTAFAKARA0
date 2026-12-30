@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { readOrThrow } from '@/lib/supabase/read';
 import { AdminPageHeader, Panel } from '@/components/panel/ui';
 import { PaymentEventsTable, PaymentModeCard, UnmatchedEventsTable, type PaymentEventRow, type UnmatchedRow } from '@/components/platform/payment-panels';
 import { Button } from '@/components/ui/button';
@@ -54,22 +55,30 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
   };
 
   const [eventsRes, transfersRes, unmatchedRes, flagRes, lastRes, selection] = await Promise.all([
-    readEvents(),
+    readOrThrow('Ödeme olayları', readEvents(), { pendingSchema: true }),
     readTransfers(),
-    session.supabase
-      .from('payment_unmatched_events')
-      .select('id, provider, kind, occurred_at, subscription_ref_sha256, attempts, first_seen_at, last_seen_at, resolved_at')
-      .order('last_seen_at', { ascending: false })
-      .limit(100),
+    readOrThrow(
+      'Eşleşmeyen olaylar',
+      session.supabase
+        .from('payment_unmatched_events')
+        .select('id, provider, kind, occurred_at, subscription_ref_sha256, attempts, first_seen_at, last_seen_at, resolved_at')
+        .order('last_seen_at', { ascending: false })
+        .limit(100),
+      { pendingSchema: true },
+    ),
     session.supabase.from('platform_settings').select('accept_online_payments').eq('id', true).maybeSingle(),
-    session.supabase.from('subscription_payment_events').select('created_at').neq('provider', 'manual').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    readOrThrow(
+      'Ödeme olayları',
+      session.supabase.from('subscription_payment_events').select('created_at').neq('provider', 'manual').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      { pendingSchema: true },
+    ),
     selectPaymentProvider(process.env),
   ]);
 
-  const listed = [...(eventsRes.error ? [] : (eventsRes.data ?? [])), ...transfersRes.data].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, LIMIT);
+  const listed = [...(eventsRes.data ?? []), ...transfersRes.data].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, LIMIT);
   const { rows, failed } = await withExtensionPayments(session.supabase, listed as PaymentEventRow[], null);
   const orgIds = [...new Set(rows.map((r) => r.organization_id))];
-  const orgsRes = orgIds.length ? await session.supabase.from('organizations').select('id, name').in('id', orgIds) : { data: [] as { id: string; name: string }[] };
+  const orgsRes = orgIds.length ? await readOrThrow('Ofis bilgisi', session.supabase.from('organizations').select('id, name').in('id', orgIds)) : { data: [] as { id: string; name: string }[] };
   const orgNames = new Map((orgsRes.data ?? []).map((o) => [o.id, o.name]));
   const mode = paymentModeSummary(selection, flagRes.error ? null : (flagRes.data?.accept_online_payments ?? null), process.env.PAYMENT_ENV);
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
@@ -138,7 +147,7 @@ export default async function PlatformPaymentsPage({ searchParams }: PageProps<'
         </div>
         <aside className="space-y-6">
           <Panel title="Ödeme modu">
-            <PaymentModeCard mode={mode} lastProviderEventAt={lastRes.error ? null : (lastRes.data?.created_at ?? null)} />
+            <PaymentModeCard mode={mode} lastProviderEventAt={lastRes.data?.created_at ?? null} />
           </Panel>
         </aside>
       </div>

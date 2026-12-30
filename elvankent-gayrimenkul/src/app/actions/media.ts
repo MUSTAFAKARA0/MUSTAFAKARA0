@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
 import { createServiceClient } from '@/lib/supabase/server';
 import { cleanStoredOriginal } from '@/modules/media/metadata';
+import { readOrThrow } from '@/lib/supabase/read';
 import { classifyFinalizeError, decideAfterFinalizeError, finalizeMedia, isMissingRpc, markMediaFailed } from '@/modules/media/finalize';
 import { countOtherReadyPhotos, isValidReplaceTarget, photoLimitReached } from '@/modules/media/photo-limit';
 import { MediaValidationError, processImage, type ProcessedImage } from '@/modules/media/processing';
@@ -123,13 +124,16 @@ export async function createMediaUpload(raw: z.input<typeof createSchema>): Prom
       throw new ActionError('Depolama alanı kotanız doldu. Kullanılmayan fotoğrafları silin veya planınızı yükseltin.', 'quota');
     }
 
-    const { data: last } = await ctx.supabase
-      .from('media_assets')
-      .select('sort_order')
-      .eq('property_id', property.id)
-      .order('sort_order', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data: last } = await readOrThrow(
+      'Görseller',
+      ctx.supabase
+        .from('media_assets')
+        .select('sort_order')
+        .eq('property_id', property.id)
+        .order('sort_order', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
 
     const mediaId = randomUUID();
     const path = originalPath(ctx.org.id, property.id, mediaId);
@@ -294,7 +298,9 @@ async function removePreviousVariants(ctx: OrgContext, previous: string | null, 
 }
 
 async function readRow(ctx: OrgContext, id: string) {
-  const { data } = await ctx.supabase.from('media_assets').select(ADMIN_MEDIA_FIELDS).eq('id', id).maybeSingle();
+  // Çağıranlar null sonucunu "bilinmiyor" sayar; işlenmiş fotoğraf okuma hatası yüzünden başarısız gösterilmez
+  const { data, error } = await ctx.supabase.from('media_assets').select(ADMIN_MEDIA_FIELDS).eq('id', id).maybeSingle();
+  if (error) console.error('[media] satır okunamadı', { code: error.code });
   return data as unknown as AdminMedia | null;
 }
 

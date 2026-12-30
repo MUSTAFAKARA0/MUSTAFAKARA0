@@ -1,6 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { serverEnv } from '@/lib/server-env';
+import { hasCronSecret } from '@/lib/cron-auth';
 import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/modules/notifications/email';
 import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
@@ -25,14 +24,6 @@ export const maxDuration = 60;
  *   digest_finish → sent / failed (en çok 3 deneme; sonraki çalıştırma ya da aynı çalıştırmanın ikinci turu) / skipped
  * Günlükte e-posta adresi, ad ya da sayı YAZILMAZ; yanıt yalnız toplamlar.
  */
-function authorized(request: Request): boolean {
-  const secret = serverEnv.cronSecret;
-  if (!secret) return false;
-  const a = Buffer.from(request.headers.get('authorization') ?? '');
-  const b = Buffer.from(`Bearer ${secret}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 const BATCH = 25;
 const BUDGET_MS = 45_000;
 const PASSES = 2; // aynı çalıştırmada başarısızlar için ikinci tur (en az 20 sn ara; en çok 3 deneme veritabanında)
@@ -46,7 +37,7 @@ const errorCode = (e: string | undefined) =>
     .slice(0, 40);
 
 export async function GET(request: Request) {
-  if (!authorized(request)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  if (!hasCronSecret(request)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (process.env.MORNING_DIGEST_ENABLED !== '1') return NextResponse.json({ ok: true, disabled: true });
   const service = createServiceClient();
   if (!service) return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 503 });
@@ -60,7 +51,8 @@ export async function GET(request: Request) {
   const panelRootFor = async (orgId: string): Promise<string | null> => {
     const known = panelRoots.get(orgId);
     if (known) return known;
-    const { data: org } = await service.from('organizations').select('slug').eq('id', orgId).maybeSingle();
+    const { data: org, error } = await service.from('organizations').select('slug').eq('id', orgId).maybeSingle();
+    if (error) console.error('[morning-digest] ofis okunamadı', { code: error.code });
     const tenant = org ? await getTenant(org.slug).catch(() => null) : null;
     if (tenant) panelRoots.set(orgId, tenant.panelBaseUrl);
     return tenant?.panelBaseUrl ?? null;
