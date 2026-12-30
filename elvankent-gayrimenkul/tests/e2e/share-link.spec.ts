@@ -58,7 +58,7 @@ test.afterAll(async () => {
 test('SHR-01 adresli ofis: kopyalanan bağlantı ve WhatsApp href yalnız o ofisin alan adını taşır', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
   await page.goto(`${SITE}/ilan/${S.slug}`);
-  await page.getByRole('button', { name: 'İlan bağlantısını kopyala' }).first().click();
+  await page.getByRole('button', { name: 'Bağlantıyı kopyala' }).first().click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`https://${HOST}/ilan/${S.slug}`);
 
   const wa = page.locator('a[href^="https://wa.me/"]').first();
@@ -116,7 +116,7 @@ test.describe('SHR-02 adressiz ofis', () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByText(`Adressiz ilan ${RUN}`).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'İlan bağlantısını kopyala' }).first().click();
+    await page.getByRole('button', { name: 'Bağlantıyı kopyala' }).first().click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${SITE_NP}/ilan/${N.slug}`);
     const copied = await page.evaluate(() => navigator.clipboard.readText());
 
