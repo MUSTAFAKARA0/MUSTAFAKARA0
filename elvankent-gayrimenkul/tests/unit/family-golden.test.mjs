@@ -17,6 +17,8 @@
  * Aynı kapsamda ikinci değişiklik: brand alt bilgide harf kutusunun (.ftr-monogram) dolgusu saydam; yine yalnız bu iki aile.
  * 29.12.2026 harita: sonuç haritasının işaret biçimleri harita koduyla inen common/maps/map.css'e taşındı, kullanılmayan kural kaldırıldı;
  * yalnız map-first ailesinin ve listing/map-results ile property-detail/map-first desenlerinin CSS kayıtları değişti.
+ * 30.12.2026 eski Safari: bulanık zemin kullanan üç desene -webkit- ön ekli satır eklendi (header/transparent, gallery/fullscreen,
+ * hero/mosaic); yalnız luxury ailesinin ve bu desenlerin CSS kayıtları değişti.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
