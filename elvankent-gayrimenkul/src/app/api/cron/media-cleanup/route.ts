@@ -116,8 +116,16 @@ function strayDeps(service: DB): StraySweepDeps {
     remove: (bucket, paths) => service.storage.from(bucket).remove(paths),
     cursor: () => service.from('media_stray_cursor').select('bucket, passes, pass_started_at'),
     isSafe: (item) => queueItemIsSafe(item),
-    report: ({ name, message }) => reportError({ kind: 'server', name, message, path: '/api/cron/media-cleanup', method: 'GET', routePath: '/api/cron/media-cleanup', routeType: 'route', source: 'cron' }),
+    report: ({ name, message }) => reportError({ ...REPORT_CONTEXT, name, message }),
   };
+}
+
+const REPORT_CONTEXT = { kind: 'server', path: '/api/cron/media-cleanup', method: 'GET', routePath: '/api/cron/media-cleanup', routeType: 'route', source: 'cron' } as const;
+
+/** Çalışma başına tek bildirim. Süpürmenin liste hatasını sweepStray kendisi bildirir; burada yinelenmez */
+async function reportFailures(failures: readonly string[]): Promise<void> {
+  const own = failures.filter((f) => !f.startsWith('stray_list_'));
+  if (own.length) await reportError({ ...REPORT_CONTEXT, name: 'MediaCleanupFailed', message: `Gece temizliği hatayla bitti: ${own.join(', ')}` });
 }
 
 /**
@@ -127,16 +135,22 @@ function strayDeps(service: DB): StraySweepDeps {
  *  2. Silme kuyruğu boşaltılır; başıboş dosyalar (KI-38) silinir.
  *  3. 2 yıldan eski denetim kayıtları temizlenir.
  * Yalnızca `Authorization: Bearer CRON_SECRET` başlığıyla çalışır. Bir adım hata verirse diğerleri yine çalışır, yanıt
- * 500 ve `failures` listesidir (S-14; değerlendirme: src/modules/media/cleanup-status.ts).
+ * 500 ve `failures` listesidir (S-14; değerlendirme: src/modules/media/cleanup-status.ts); izleme kanalına tek bildirim gider.
  */
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response('Unauthorized', { status: 401 });
   const service = createServiceClient();
-  if (!service) return Response.json({ ok: false, error: 'service_role_missing' }, { status: 500 });
+  if (!service) {
+    await reportFailures(['service_role_missing']);
+    return Response.json({ ok: false, error: 'service_role_missing' }, { status: 500 });
+  }
   const startedAt = Date.now();
 
   const { data: stale, error } = await service.rpc('stale_media', { p_older_than: '24 hours' });
-  if (error) return Response.json({ ok: false, error: 'stale_media_failed' }, { status: 500 });
+  if (error) {
+    await reportFailures(['stale_media_failed']);
+    return Response.json({ ok: false, error: 'stale_media_failed' }, { status: 500 });
+  }
 
   let removed = 0;
   let deferred = 0;
@@ -189,6 +203,7 @@ export async function GET(request: Request) {
   // S-14: herhangi bir adım hata verdiyse çalışma başarısızdır (500) — cron izleme ekranında görünür; ayrıntı gövdede
   const failures = cleanupFailures({ staleFailed, queue, auditPurgeError: Boolean(purged.error), presentationsPurgeError, stray });
   if (failures.length) console.error('[media-cleanup] run finished with errors', { failures });
+  await reportFailures(failures);
   return Response.json(
     {
       ok: failures.length === 0,

@@ -1,0 +1,58 @@
+// Gece temizliği: bir adım hata verince izleme kanalına tek bildirim gider; temiz çalışmada gitmez.
+// Gerçek GET işleyicisi çağrılır; yalnız Supabase istemcisi, dosya deposu ve bildirim sahtedir.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+const STUBS = {
+  '@/lib/supabase/server': 'export const createServiceClient = () => globalThis.__temizlik.service;',
+  '@/modules/monitoring/report': 'export const reportError = async (r) => { globalThis.__temizlik.reports.push(r); };',
+  '@/modules/media/server': 'export const mediaFolderOf = () => null, pathsOwnedByOrg = () => true, queueItemIsSafe = () => true, removeMediaFiles = async () => ({ ok: true }), removeMediaFolder = async () => ({ ok: true });',
+};
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`const S = ${JSON.stringify(STUBS)};
+export async function resolve(s, c, n) {
+  if (S[s]) return { url: 'data:text/javascript,' + encodeURIComponent(S[s]), shortCircuit: true };
+  return n(/^next\\/[a-z]+$/.test(s) ? s + '.js' : s, c);
+}`),
+);
+process.env.CRON_SECRET = 'birim-test-sirri';
+const { GET } = await import('@/app/api/cron/media-cleanup/route');
+
+/** failing: hata verecek veritabanı işlevleri */
+async function run(failing = [], { service = true } = {}) {
+  const rpc = async (fn) => (failing.includes(fn) ? { data: null, error: { code: 'XX000', message: 'gizli@example.test' } } : { data: fn === 'purge_old_audit_logs' ? 0 : [], error: null });
+  globalThis.__temizlik = { reports: [], service: service ? { rpc, from: () => ({ select: async () => ({ data: [], error: null }) }), storage: { from: () => ({ remove: async () => ({ error: null }) }) } } : null };
+  const error = console.error;
+  console.error = () => {};
+  try {
+    const res = await GET(new Request('http://localhost/api/cron/media-cleanup', { headers: { authorization: 'Bearer birim-test-sirri' } }));
+    return { status: res.status, reports: globalThis.__temizlik.reports };
+  } finally {
+    console.error = error;
+  }
+}
+
+test('hangi adım hata verirse versin tek bildirim gider; hangi adım olduğu yazılır, veritabanı iletisi yazılmaz', async () => {
+  for (const [failing, code] of [
+    [['stale_media'], /stale_media_failed/],
+    [['media_queue_claim'], /queue_claim_failed/],
+    [['purge_old_audit_logs'], /audit_purge_failed/],
+    [['present_purge'], /presentations_purge_failed/],
+    [['media_stray_objects'], /media_stray_objects/],
+    [['purge_old_audit_logs', 'present_purge'], /audit_purge_failed, presentations_purge_failed/],
+  ]) {
+    const { status, reports } = await run(failing);
+    assert.equal(status, 500, failing.join());
+    assert.equal(reports.length, 1, `${failing}: tek bildirim`);
+    assert.match(reports[0].message, code);
+    assert.equal(reports[0].source, 'cron');
+    assert.ok(!JSON.stringify(reports).includes('gizli@example.test'));
+  }
+});
+
+test('sunucu anahtarı yoksa bildirilir; temiz çalışmada bildirim gitmez', async () => {
+  assert.match((await run([], { service: false })).reports[0].message, /service_role_missing/);
+  assert.deepEqual(await run(), { status: 200, reports: [] });
+});
