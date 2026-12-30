@@ -33,8 +33,7 @@ export interface OwnerInvitation {
 }
 
 export async function getOwnerInvitation(session: SessionUser, orgId: string): Promise<OwnerInvitation | null> {
-  const { data, error } = await session.supabase.rpc('platform_owner_invitation', { p_org: orgId });
-  if (error) return null;
+  const { data } = await readOrThrow('Sahip daveti', session.supabase.rpc('platform_owner_invitation', { p_org: orgId }), { pendingSchema: true });
   const row = data?.[0];
   if (!row) return null;
   return {

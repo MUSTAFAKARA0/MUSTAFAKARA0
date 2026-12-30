@@ -60,7 +60,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     readOrThrow('Ofis notları', session.supabase.from('platform_org_notes').select('id, body, created_at, author_id').eq('organization_id', id).order('created_at', { ascending: false }).limit(30)),
     getOrgSetup(session.supabase, id),
     readOrThrow('Site ayarları', session.supabase.from('site_configs').select('published').eq('organization_id', id).maybeSingle()),
-    session.supabase.rpc('org_entitlement', { p_org: id }),
+    readOrThrow('Abonelik durumu', session.supabase.rpc('org_entitlement', { p_org: id }), { pendingSchema: true }),
     // PX · fonksiyon yoksa uzatma formu kapalı gösterilir ve uyarı çalışan yola yönlendirir
     extensionAvailable(session.supabase),
     // TP · yalnız denemedeki ofiste sorulur; fonksiyon yoksa paket değişikliği kapalı gösterilir
@@ -72,7 +72,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     // IK · yoksa dönemi ileri alan plan / deneme işlemi ve iade kapalı gösterilir
     periodPathsAvailable(session.supabase),
   ]);
-  const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
+  const policy = termPolicy(entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
   const publishedFamily = ((siteRes.data?.published ?? null) as { style?: { origin?: { family?: string } } } | null)?.style?.origin?.family ?? null;
   const notes = notesRes.data ?? [];

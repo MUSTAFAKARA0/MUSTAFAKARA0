@@ -64,7 +64,7 @@ export default async function KarayLeadsPage({ searchParams }: PageProps<'/platf
         ))}
       </nav>
       {error && <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">Talepler yüklenemedi. Platform migration&apos;ı (20261002000001) uygulanmış mı?</p>}
-      {rows.length === 0 ? (
+      {error ? null : rows.length === 0 ? (
         <EmptyPanel illustration={<HelperMascot width={96} className="h-auto w-24" />} title="Bu filtrede talep yok" description="KARAYS sayfasından gelen talepler burada listelenir." />
       ) : (
         <ul className="space-y-3">

@@ -567,14 +567,17 @@ export interface ListingMapPoint {
 export async function getMapPoints(orgId: string, ids: string[]): Promise<ListingMapPoint[]> {
   const valid = ids.filter(isUuid).slice(0, 60);
   if (!valid.length || !isSupabaseConfigured()) return [];
-  const { data, error } = await (await client(orgId))
-    .from('properties')
-    .select('id, public_latitude, public_longitude, location_precision, city:cities(latitude, longitude), district:districts(latitude, longitude), neighborhood:neighborhoods(latitude, longitude)')
-    .eq('organization_id', orgId)
-    .in('id', valid)
-    .eq('status', 'published')
-    .is('deleted_at', null);
-  if (error) return [];
+  const db = await client(orgId);
+  const { data } = await readOrThrow(
+    'Harita konumları',
+    db
+      .from('properties')
+      .select('id, public_latitude, public_longitude, location_precision, city:cities(latitude, longitude), district:districts(latitude, longitude), neighborhood:neighborhoods(latitude, longitude)')
+      .eq('organization_id', orgId)
+      .in('id', valid)
+      .eq('status', 'published')
+      .is('deleted_at', null),
+  );
   return (data ?? []).flatMap((r) => {
     const place = listingPlace({ latitude: r.public_latitude, longitude: r.public_longitude, precision: r.location_precision, neighborhood: one(r.neighborhood), district: one(r.district), city: one(r.city) });
     if (!place) return [];
@@ -592,6 +595,8 @@ export async function getSimilarProperties(orgId: string, propertyId: string, li
     { p_property_id: propertyId, p_limit: limit },
     { get: true },
   );
+  // Yardımcı bölüm: okunamazsa ilan sayfası bölümsüz açılır, "benzer ilan yok" yazmaz
+  if (error) console.error('[ilan] benzer ilanlar okunamadı', error.code);
   if (error || !data?.length) return [];
   return getPropertiesByIds(
     orgId,
@@ -688,13 +693,13 @@ export async function getRegionPriceStats(
   neighborhoodId?: number | null,
 ): Promise<RegionPriceStat[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await (await client(orgId)).rpc(
-    'region_price_stats',
-    { p_org: orgId, p_city: cityId, p_district: districtId ?? undefined, p_neighborhood: neighborhoodId ?? undefined },
-    { get: true },
+  const db = await client(orgId);
+  const { data } = await readOrThrow(
+    'Bölge fiyatları',
+    db.rpc('region_price_stats', { p_org: orgId, p_city: cityId, p_district: districtId ?? undefined, p_neighborhood: neighborhoodId ?? undefined }, { get: true }),
+    { pendingSchema: true },
   );
-  if (error || !data) return [];
-  return data.map((r) => ({
+  return (data ?? []).map((r) => ({
     listingType: r.listing_type,
     currency: r.currency,
     count: Number(r.listing_count),

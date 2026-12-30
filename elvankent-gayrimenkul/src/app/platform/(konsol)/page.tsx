@@ -48,7 +48,7 @@ async function OverviewBody() {
     listPlans(session),
     readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_limit: 500 })),
     listPlatformSites(session),
-    session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    readOrThrow('KARAYS talepleri', session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'), { pendingSchema: true }),
     listAuditLogs(session.supabase, { viewer: 'platform', page: 1 }),
   ]);
   const liveSites = sites.filter((x) => x.org_status === 'active' && x.site_status === 'active').length;

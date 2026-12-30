@@ -179,8 +179,8 @@ export interface PipelineSummary {
 export async function getPipelineSummary(ctx: OrgContext, mine = false): Promise<PipelineSummary | null> {
   const { data, error } = await ctx.supabase.rpc('crm_pipeline_summary', { p_org: ctx.org.id, p_mine: mine });
   if (error) {
-    if (!LEGACY.has(error.code ?? '') && error.code !== 'PGRST202') console.error('crm_pipeline_summary başarısız', { code: error.code ?? 'yok' });
-    return null;
+    if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202') return null;
+    throw new Error(`Satış özeti yüklenemedi: ${error.message}`);
   }
   const d = (data ?? {}) as {
     stages?: { stage: string; count: number; value: number }[];

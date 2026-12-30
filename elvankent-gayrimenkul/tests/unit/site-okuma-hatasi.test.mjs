@@ -5,11 +5,8 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register } from 'node:module';
 import { postgrestFake, uuid } from '../support/postgrest-fake.mjs';
 
-// next/navigation tarayıcı React'ini ister; burada yalnız notFound adı gerekir
-register('data:text/javascript,' + encodeURIComponent("export const resolve = (s, c, n) => (s === 'next/navigation' ? { url: 'data:text/javascript,export const notFound = () => { throw new Error()}', shortCircuit: true } : n(s, c));"));
 const { getTenant } = await import('@/platform/tenant/tenant');
 
 const ORG = { id: uuid(1), slug: 'ofis', name: 'Örnek Ofis', is_default: false, reference_prefix: 'OF', status: 'active' };

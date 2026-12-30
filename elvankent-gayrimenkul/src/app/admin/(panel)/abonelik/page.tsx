@@ -43,23 +43,31 @@ export default async function SubscriptionPage() {
         .order('started_at', { ascending: false })
         .limit(5),
     ),
-    ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id }),
+    readOrThrow('Abonelik durumu', ctx.supabase.rpc('org_entitlement', { p_org: ctx.org.id }), { pendingSchema: true }),
     readOrThrow('Paketler', ctx.supabase.from('plans').select('id, name, price_monthly, currency, max_users, max_properties, max_storage_mb, sort_order').eq('is_public', true)),
-    ctx.supabase.from('plan_features').select('plan_id, feature_key'),
-    ctx.supabase.from('org_billing_profiles').select('legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email, updated_at').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase
-      .from('subscription_payment_events')
-      .select('*') // provider, provider_event_id ve bekleyen geçişle gelen extension_type etikete girer; adıyla istenirse sütun yokken sorgu düşer
-      .eq('organization_id', ctx.org.id)
-      .order('created_at', { ascending: false })
-      .limit(HISTORY_LIMIT),
+    readOrThrow('Paket özellikleri', ctx.supabase.from('plan_features').select('plan_id, feature_key'), { pendingSchema: true }),
+    readOrThrow(
+      'Fatura bilgisi',
+      ctx.supabase.from('org_billing_profiles').select('legal_name, tax_kind, tax_number, tax_office, city, district, address_line, billing_email, updated_at').eq('organization_id', ctx.org.id).maybeSingle(),
+      { pendingSchema: true },
+    ),
+    readOrThrow(
+      'Ödeme geçmişi',
+      ctx.supabase
+        .from('subscription_payment_events')
+        .select('*') // provider, provider_event_id ve bekleyen geçişle gelen extension_type etikete girer; adıyla istenirse sütun yokken sorgu düşer
+        .eq('organization_id', ctx.org.id)
+        .order('created_at', { ascending: false })
+        .limit(HISTORY_LIMIT),
+      { pendingSchema: true },
+    ),
     onlinePaymentStatus(),
     getPlatformContact(),
   ]);
 
   const subs = subRes.data ?? [];
   const sub = subs.find((s) => ['trialing', 'active', 'past_due'].includes(s.status)) ?? subs[0] ?? null;
-  const ent = entRes.error ? null : ((entRes.data as { phase: string; enforced: boolean }[] | null)?.[0] ?? null);
+  const ent = (entRes.data as { phase: string; enforced: boolean }[] | null)?.[0] ?? null;
   const phase = ent ? ENTITLEMENT_PHASE_LABELS[ent.phase] : null;
   const subLabel = sub ? SUBSCRIPTION_LABELS[sub.status] : null;
   const cancellation = sub ? cancellationText(sub) : null;
@@ -69,7 +77,7 @@ export default async function SubscriptionPage() {
   const billingReady = !(profileRes.error && MISSING.includes(profileRes.error.code ?? ''));
   const profile = profileRes.data;
   // Ofis uzatmanın yalnız geçerli türünü, tutarını ve ödeme gününü görür; düzeltildiğini, eski değeri ve yazanı veritabanı vermez
-  const { rows: events, failed: extensionsFailed } = await officePayments(ctx.supabase, eventsRes.error ? [] : (eventsRes.data ?? []), ctx.org.id, HISTORY_LIMIT);
+  const { rows: events, failed: extensionsFailed } = await officePayments(ctx.supabase, eventsRes.data ?? [], ctx.org.id, HISTORY_LIMIT);
   const eventsReady = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
 
   return (
