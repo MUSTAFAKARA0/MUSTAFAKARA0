@@ -175,7 +175,7 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
             required
             max={period.to}
             defaultValue={period.from}
-            className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground"
+            className="mt-1 block h-9 rounded-lg border border-field bg-surface px-2 text-[13px] text-foreground"
           />
         </label>
         <label className="text-[12px] font-semibold text-muted-foreground">
@@ -186,7 +186,7 @@ export function PeriodPicker({ period, base, keep }: { period: Period; base: str
             required
             max={todayMax()}
             defaultValue={period.to}
-            className="mt-1 block h-9 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground"
+            className="mt-1 block h-9 rounded-lg border border-field bg-surface px-2 text-[13px] text-foreground"
           />
         </label>
         <button type="submit" className="h-9 rounded-lg border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-muted">
