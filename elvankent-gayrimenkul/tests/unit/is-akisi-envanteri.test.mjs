@@ -1,7 +1,7 @@
 /**
  * IA-xx · İş akışı envanteri (.github/workflows): bütün dosyalar taranır, adı ne olursa olsun.
  *
- *   IA-01  Klasörde yalnız sürekli kullanılan sekiz iş akışı vardır; istek dosyaları da yalnız bilinenlerdir.
+ *   IA-01  Klasörde yalnız sürekli kullanılan yedi iş akışı vardır; istek dosyaları da yalnız bilinenlerdir.
  *   IA-02  Canlı veritabanına yazan iş akışı yok: adres yalnız yedek ve salt okunur denetim işlerinde, yalnız bilinen betiklerle;
  *          onay ortamları, sır yazımı ve komutlar sınırlı. Tarayıcı, eski biçimler geri gelirse düşer (örneklerle sınanır).
  *   IA-03  Ana denetim (elvankent-ci.yml) tip, lint, birim, derleme, npm audit ve güvenlik testlerini bastırmadan koşar.
@@ -20,7 +20,7 @@ const wfs = Object.fromEntries(readdirSync(dir).sort().map((f) => [f, readFileSy
 
 const KALAN = [
   'elvankent-backup.yml', 'elvankent-ci.yml', 'elvankent-kesinti-izleme.yml', 'elvankent-ki23-canli-denetim.yml',
-  'elvankent-r2-diagnose.yml', 'elvankent-restore-drill.yml', 'elvankent-uretim-saglik.yml', 'elvankent-yedek-izleme.yml',
+  'elvankent-r2-diagnose.yml', 'elvankent-restore-drill.yml', 'elvankent-yedek-izleme.yml',
 ];
 /** Canlı veritabanı adresini alan işler → çalıştırabildikleri betikler (ikisi de yalnız okur) */
 const DB_ISLERI = {
@@ -76,7 +76,7 @@ function ihlaller(akislar) {
 }
 
 describe('IA-01 klasörde yalnız sürekli kullanılan iş akışları', () => {
-  test('dosya listesi tam olarak bu sekiz dosya', () => {
+  test('dosya listesi tam olarak bu yedi dosya', () => {
     assert.deepEqual(Object.keys(wfs), KALAN);
   });
   test('istek dosyaları: yalnız bilinenler; iş akışlarının izlediği her istek dosyası var', () => {
