@@ -2,7 +2,7 @@ import 'server-only';
 import { formatDateTime } from '@/lib/format';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
-import { readOrThrow } from '@/lib/supabase/read';
+import { ReadError, readOrThrow } from '@/lib/supabase/read';
 import { LEAD_INTENT_LABELS, LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import { sendEmail, type EmailMessage } from '@/modules/notifications/email';
 import { filterDemoRecipients } from '@/modules/notifications/demo-guard';
@@ -42,14 +42,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function leadNotificationRecipients(orgId: string): Promise<{ enabled: boolean; emails: string[] }> {
   const db = createServiceClient();
   if (!db) return { enabled: false, emails: [] };
-  const [{ data: prefs }, { data: settings }, demo] = await Promise.all([
+  const [{ data: prefs }, demo] = await Promise.all([
     readOrThrow('Bildirim ayarları', db.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', orgId).maybeSingle()),
-    readOrThrow('Ofis ayarları', db.from('organization_settings').select('email').eq('organization_id', orgId).maybeSingle()),
     isDemoOrg(orgId),
   ]);
   const enabled = prefs?.notify_new_lead ?? true;
   const configured = (prefs?.emails ?? []).filter((e) => EMAIL_RE.test(e));
-  const emails = configured.length > 0 ? configured : settings?.email && EMAIL_RE.test(settings.email) ? [settings.email] : [];
+  let emails = configured;
+  if (emails.length === 0) {
+    const { data: settings } = await readOrThrow('Ofis ayarları', db.from('organization_settings').select('email').eq('organization_id', orgId).maybeSingle());
+    if (settings?.email && EMAIL_RE.test(settings.email)) emails = [settings.email];
+  }
   // Demo ofis (org.demo) gerçek kişilere e-posta göndermez: yalnız ayrılmış test alan adları kalır
   return { enabled, emails: filterDemoRecipients(demo, [...new Set(emails.map((e) => e.toLowerCase()))]).slice(0, 5) };
 }
@@ -98,20 +101,22 @@ ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5d6763;whit
 export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelBaseUrl'>, leadId: string): Promise<void> {
   const db = createServiceClient();
   if (!db) return;
+  let recipients: string[] = [];
+  const record = (status: 'sent' | 'failed' | 'skipped', provider: string, extra: { id?: string | null; error?: string } = {}) =>
+    db.from('notification_deliveries').insert({
+      organization_id: tenant.id,
+      channel: 'email',
+      event: 'lead.created',
+      lead_id: leadId,
+      recipients,
+      status,
+      provider,
+      provider_message_id: extra.id ?? null,
+      error: extra.error ? extra.error.slice(0, 300) : null,
+    });
   try {
     const { enabled, emails } = await leadNotificationRecipients(tenant.id);
-    const record = (status: 'sent' | 'failed' | 'skipped', provider: string, extra: { id?: string | null; error?: string } = {}) =>
-      db.from('notification_deliveries').insert({
-        organization_id: tenant.id,
-        channel: 'email',
-        event: 'lead.created',
-        lead_id: leadId,
-        recipients: emails,
-        status,
-        provider,
-        provider_message_id: extra.id ?? null,
-        error: extra.error ? extra.error.slice(0, 300) : null,
-      });
+    recipients = emails;
 
     if (!enabled) {
       await record('skipped', serverEnv.email.provider, { error: 'disabled' });
@@ -137,5 +142,7 @@ export async function notifyNewLead(tenant: Pick<Tenant, 'id' | 'name' | 'panelB
     if (!result.ok && !result.skipped) console.error('[notify] lead email failed', result.provider, result.error);
   } catch (error) {
     console.error('[notify] lead notification error', error instanceof Error ? error.name : 'unknown');
+    // Alıcı ya da talep okunamadı: e-posta gitmedi, ofis bunu bildirim listesinde görür
+    if (error instanceof ReadError) await record('failed', serverEnv.email.provider, { error: 'read_failed' });
   }
 }
