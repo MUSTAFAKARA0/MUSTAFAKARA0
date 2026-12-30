@@ -65,7 +65,7 @@ export async function deleteBillingProfile(): Promise<ActionResult<null>> {
 
 const EXTEND_ERRORS: Record<string, string> = {
   forbidden: 'Dönem uzatma yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.',
-  not_found: 'Organizasyon bulunamadı.',
+  not_found: 'Ofis bulunamadı.',
   org_not_active: 'Askıdaki ofisin aboneliği uzatılamaz; önce ofisi etkinleştirin.',
   invalid_period_end: 'Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.',
   not_forward: 'Yeni dönem sonu mevcut dönem sonundan sonra olmalıdır.',
@@ -98,7 +98,7 @@ export async function extendSubscription(
   const res = await runAction(async () => {
     const session = await requireSuperAdmin();
     if (session.mfa.aal !== 'aal2') throw new ForbiddenError(EXTEND_ERRORS.forbidden);
-    if (!isUuid(orgId)) throw new ActionError('Organizasyon bulunamadı.', 'not_found');
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.', 'not_found');
     const p = parseExtensionPayment(payment);
     if (!p.ok) throw paymentError(p.code, p.error);
     const end = extensionEndFromDay(day);

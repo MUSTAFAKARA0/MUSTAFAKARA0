@@ -84,3 +84,6 @@ export function buildMorningDigestEmail(c: DigestCounts, input: { siteUrl: strin
 </td></tr></table></body></html>`;
   return { subject, text, html };
 }
+
+/** Gönderim yalnız MORNING_DIGEST_ENABLED=1 iken açıktır; zamanlanmış görev ve Hesabım ekranı aynı kurala bakar */
+export const morningDigestSending = (): boolean => process.env.MORNING_DIGEST_ENABLED === '1';

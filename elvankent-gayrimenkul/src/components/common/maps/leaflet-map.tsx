@@ -55,6 +55,8 @@ const NEAR_HEIGHT = 32;
 const MAX_SHIFT = 110;
 /** Yazısız noktanın basılabilir kutusu */
 const DOT = 24;
+/** Toplu etiketin noktasından yüksekliği (map.css, .km-lift) */
+const LIFT = 8;
 /** İlçe ve il merkezi dairesi bu yarıçaptan başlar */
 const WIDE_RADIUS = 3500;
 const METERS_PER_DEGREE = 111_320;
@@ -225,7 +227,7 @@ export default function LeafletMapView(props: LeafletMapProps) {
         el.style.setProperty('--km-dy', `${dy}px`);
         const lead = el.querySelector<HTMLElement>('.km-lead');
         if (!lead) continue;
-        const [x, y] = [-dx, (label ? el.offsetHeight / 2 : 0) - dy];
+        const [x, y] = [-dx, (label ? el.offsetHeight / 2 + (el.classList.contains('km-lift') ? LIFT : 0) : 0) - dy];
         lead.hidden = !dx && !dy;
         lead.style.width = `${Math.hypot(x, y)}px`;
         lead.style.rotate = `${Math.atan2(y, x)}rad`;
@@ -238,14 +240,14 @@ export default function LeafletMapView(props: LeafletMapProps) {
       for (const c of clusterPixels(pixels, (ids) => ({ width: measure(textOf(ids)) + NEAR_EXTRA, height: NEAR_HEIGHT }))) {
         const items = c.ids.map((id) => byId.get(id) as MapListing);
         const text = textOf(c.ids);
-        const icon = L.divIcon({ className: 'km-near-icon', html: `<i class="km-lead${items.length === 1 && !items[0].approximate ? ' km-lead-exact' : ''}" hidden></i><span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
+        const icon = L.divIcon({ className: `km-near-icon${items.length > 1 ? ' km-lift' : ''}`, html: `<i class="km-lead${items.length === 1 && !items[0].approximate ? ' km-lead-exact' : ''}" hidden></i><span class="km-near${items.every((i) => i.approximate) ? ' km-near-approx' : ''}">${esc(text)}</span>` });
         const marker = L.marker(map.unproject([c.x, c.y], map.getZoom()), { icon, keyboard: true, riseOnHover: true, autoPanOnFocus: false }).addTo(layer);
         const el = marker.getElement();
         // Leaflet odaklanan işareti tam kenara getirir (düğmelerin altına); görünüm dışındaki ortalanır
         el?.addEventListener('focus', () => {
           if (el.classList.contains('km-near-off')) map.panTo(marker.getLatLng(), { animate: !prefersReducedMotion() });
         });
-        el?.setAttribute('aria-label', items.length === 1 ? `${items[0].title}, ${items[0].priceLabel}` : `Öteki ${items.length} ilan`);
+        el?.setAttribute('aria-label', items.length === 1 ? `${items[0].title}, ${items[0].priceLabel}${items[0].note ? `, ${items[0].note}` : ''}` : `Öteki ${items.length} ilan`);
         onPress(marker, () => openPeek(items, el ?? null));
         if (el) drawn.push({ marker, el });
       }

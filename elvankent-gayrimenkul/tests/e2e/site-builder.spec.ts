@@ -122,7 +122,7 @@ test('TEST-SITE-01: süper admin Web Siteleri listesini ve Site Kontrol Merkezi 
   await expect(page.getByRole('link', { name: S.name }).first()).toBeVisible();
   await page.goto(tab());
   await expect(page.getByRole('heading', { level: 1, name: S.name })).toBeVisible();
-  for (const name of ['Genel', 'Marka', 'Tema', 'Renkler', 'Tipografi', 'Header', 'Ana Sayfa', 'Sayfalar', 'Menü', 'Footer', 'SEO', 'Domain', 'Özellikler', 'Geçmiş']) {
+  for (const name of ['Genel', 'Marka', 'Tema', 'Renkler', 'Tipografi', 'Üst bölüm', 'Ana Sayfa', 'Sayfalar', 'Menü', 'Alt bölüm', 'SEO', 'Domain', 'Özellikler', 'Geçmiş']) {
     await expect(page.getByRole('link', { name, exact: true }).first(), name).toBeVisible();
   }
   for (const name of ['Siteyi gör', 'Önizle', 'Değişiklikleri yayınla']) await expect(page.getByRole(name === 'Siteyi gör' ? 'link' : 'button', { name }).first()).toBeVisible();

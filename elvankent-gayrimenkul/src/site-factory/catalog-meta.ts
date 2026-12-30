@@ -38,7 +38,7 @@ export const FAMILY_META: Record<string, FamilyMeta> = {
   },
   'kurumsal-portfoy': {
     segments: ['kurumsal', 'ticari'],
-    tags: ['kurumsal', 'yüzen header', 'rakamlar', 'yatay kart'],
+    tags: ['kurumsal', 'yüzen üst bölüm', 'rakamlar', 'yatay kart'],
     bestFor: ['İlan sayısı fazla, ilan öncelikli ofisler', 'Rakamlarla güven vermek isteyen markalar'],
     mood: ['Modern', 'Net'],
     density: 'balanced',
@@ -62,7 +62,7 @@ export const FAMILY_META: Record<string, FamilyMeta> = {
   },
   luxury: {
     segments: ['villa-luks', 'butik'],
-    tags: ['kenardan kenara', 'altın çerçeve', 'geniş görselli seçki', 'tam genişlik galeri'],
+    tags: ['kenardan kenara', 'altın çerçeve', 'geniş görselli liste', 'tam genişlik galeri'],
     bestFor: ['Az ama seçkin portföy', 'Yüksek segment villa ve proje'],
     notFor: 'Çok sayıda ilanı hızlı taratmak isteyen ofisler',
     mood: ['Prestijli', 'Sakin'],
@@ -121,7 +121,7 @@ export const FAMILY_META: Record<string, FamilyMeta> = {
   },
   'kurumsal-zincir': {
     segments: ['kurumsal'],
-    tags: ['kurumsal', 'üst şerit', 'çağrı bandı', 'dört sütunlu footer'],
+    tags: ['kurumsal', 'üst şerit', 'çağrı bandı', 'dört sütunlu alt bölüm'],
     bestFor: ['Kurumsal ve düzenli marka görünümü isteyen ofisler', 'Telefon ve çalışma saatini üstte göstermek isteyenler'],
     mood: ['Güçlü', 'Kurumsal'],
     density: 'balanced',

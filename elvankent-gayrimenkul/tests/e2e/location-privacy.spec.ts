@@ -92,12 +92,10 @@ test('Ada / parsel yalnız panelden: yaz, yenile, sil, kopyala', async ({ page }
   const editor = (x: string) => page.goto(`/admin/ilanlar/${x}?adim=ozellikler`);
   const fill = async (label: string, value: string) => {
     await page.getByLabel(label).fill(value);
-    // Kayıt gecikmeli: kaydedilen değer sayfa yenilenince de görünene kadar beklenir
-    await expect(async () => {
-      await page.waitForTimeout(1500);
-      await page.reload();
-      await expect(page.getByLabel(label)).toHaveValue(value, { timeout: 2000 });
-    }).toPass({ timeout: 30_000 });
+    // Kayıt yazmadan 1,5 sn sonra başlar: ekran "Kaydedildi" demeden yenilenirse değer kesilir. Yenilenen sayfa kaydı ayrıca kanıtlar
+    await expect(page.getByRole('status').filter({ hasText: 'Kaydedildi' })).toBeVisible({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByLabel(label)).toHaveValue(value);
   };
   await editor(id);
   await fill('Ada no', '908');

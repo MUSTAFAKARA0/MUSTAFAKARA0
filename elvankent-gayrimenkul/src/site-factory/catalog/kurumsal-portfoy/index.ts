@@ -4,7 +4,7 @@ import { defineFamily } from '@/site-factory/types';
 export default defineFamily({
   id: 'kurumsal-portfoy',
   name: 'Kurumsal Portföy',
-  description: 'İlan öncelikli vitrin hero, yüzen header, yatay ilan kartları ve rakam şeridi. Yoğun portföy için düzenli bir yapı.',
+  description: 'İlan öncelikli vitrin karşılama alanı, yüzen üst bölüm, yatay ilan kartları ve rakam şeridi. Yoğun portföy için düzenli bir yapı.',
   audience: 'Çok şubeli, kurumsal ofisler',
   theme: 'grafit',
   palette: 'graphite-teal',

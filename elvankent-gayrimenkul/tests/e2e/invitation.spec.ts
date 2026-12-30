@@ -135,15 +135,15 @@ async function orgWithKnownToken(label: string): Promise<{ orgId: string; token:
 test('INV-1: yeni müşteri — davet bekliyor, geçici şifre gösterilmez', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/platform/organizasyonlar/yeni');
-  await page.getByLabel('Organizasyon adı').fill(ORG.name);
+  await page.getByLabel('Ofis adı').fill(ORG.name);
   await page.getByLabel('Kısa ad (alt alan adı)').fill(ORG.slug);
   await page.getByLabel('İlan no öneki').fill(await freePrefix(service!, 'V'));
   await page.getByLabel('Sahip adı soyadı').fill('Davet Sahibi');
   await page.getByLabel('Sahip e-postası').fill(ORG.owner);
   // PILOT: davet açılışla birlikte kendiliğinden gönderilir; ekran "e-posta sağlayıcısı tarafından kabul edildi" der
   const before = mails.length;
-  await page.getByRole('button', { name: 'Organizasyonu oluştur' }).click();
-  await expect(page.getByText('Organizasyon oluşturuldu.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Ofisi oluştur' }).click();
+  await expect(page.getByText('Ofis oluşturuldu.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('initial-invitation')).toHaveAttribute('data-status', 'sent');
   await expect(page.getByTestId('initial-invitation')).toContainText('e-posta sağlayıcısı tarafından kabul edildi');
 

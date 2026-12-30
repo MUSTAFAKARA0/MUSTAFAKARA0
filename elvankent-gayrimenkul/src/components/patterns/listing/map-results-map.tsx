@@ -159,7 +159,7 @@ export default function ResultsMap({
           const approximate = list.every((x) => x.listing.approximate);
           const label = labelOf(group.ids);
           const icon = L.divIcon({
-            className: 'km-price-icon',
+            className: `km-price-icon${list.length > 1 ? ' km-lift' : ''}`,
             html: list.length > 1 ? `<span class="km-price km-cluster">${esc(label)}</span>` : `<span class="km-price kp-pin${approximate ? ' kp-pin-approx' : ''}">${esc(label)}</span>`,
           });
           const marker = L.marker(map.unproject([group.x, group.y], zoom), { icon, keyboard: true, riseOnHover: true }).addTo(pins);

@@ -99,6 +99,7 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
     ? applyFilters(ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id) as unknown as typeof listed).neq('currency', 'TRY').not('price', 'is', null)
     : null;
 
+  // Kur çevrilmez: iki yönde de önce ₺, sonra $ ve € (veritabanındaki tür sırası); her grup kendi içinde fiyat sırasında
   switch (f.sort) {
     case 'yeni':
       query = query.order('created_at', { ascending: false });
@@ -107,10 +108,10 @@ export async function listAdminProperties(ctx: OrgContext, f: AdminListFilters) 
       query = query.order('created_at', { ascending: true });
       break;
     case 'fiyat-artan':
-      query = query.order('price', { ascending: true, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: true, nullsFirst: false });
       break;
     case 'fiyat-azalan':
-      query = query.order('price', { ascending: false, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: false, nullsFirst: false });
       break;
     case 'baslik':
       query = query.order('title', { ascending: true });

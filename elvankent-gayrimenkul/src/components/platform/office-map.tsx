@@ -100,7 +100,7 @@ export function OfficeMap({ orgs, plans }: { orgs: CustomerRow[]; plans: Map<str
         {orgs.length > shown.length && (
           <p className="k-cad__more">
             <Link href="/platform/organizasyonlar" className="k-lnk">
-              Tüm organizasyonlar ({formatNumber(orgs.length)}) →
+              Tüm ofisler ({formatNumber(orgs.length)}) →
             </Link>
           </p>
         )}

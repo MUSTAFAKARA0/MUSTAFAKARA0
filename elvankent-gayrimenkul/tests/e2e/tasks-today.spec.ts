@@ -146,6 +146,15 @@ async function shot(page: Page, name: string) {
 }
 
 const dialog = (page: Page) => page.getByRole('dialog');
+/** Düğme çubuğu pencerenin dibinde mi (kesirli piksel dışında): altında boşluk kalırsa kaydırılan yazı oradan görünür */
+const underBar = (page: Page) => dialog(page).evaluate((d) => {
+  const bar = d.querySelector('button[type="submit"]')!.parentElement!;
+  const flush = () => Math.abs(d.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) <= 1;
+  d.scrollTop = 0;
+  const top = flush();
+  d.scrollTop = d.scrollHeight;
+  return { scrolls: d.scrollHeight > d.clientHeight, top, end: flush() };
+});
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /**
@@ -299,6 +308,12 @@ test('TT-02 Görevler: yeni görev, süzgeç ve işlem geçmişi', async ({ page
   await d.getByRole('button', { name: 'Deneme Selin Alıcı' }).click();
   await expect(d.getByText('Deneme Selin Alıcı')).toBeVisible();
   await shot(page, 'tt-duzenleyici');
+  const wide = page.viewportSize()!;
+  for (const size of [{ width: 1280, height: 600 }, { width: 390, height: 640 }]) {
+    await page.setViewportSize(size);
+    expect(await underBar(page), `${size.width} px`).toEqual({ scrolls: true, top: true, end: true });
+  }
+  await page.setViewportSize(wide);
   await d.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByText('Görev eklendi.')).toBeVisible();
   const row = await service!.from('tasks').select('id, priority, customer_id, remind_at, due_at, all_day').eq('title', 'Deneme tapu randevusu teyidi').single();

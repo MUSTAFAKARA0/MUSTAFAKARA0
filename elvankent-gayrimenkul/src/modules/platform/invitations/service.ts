@@ -73,7 +73,7 @@ export async function sendOwnerInvitation(session: SessionUser, orgId: string): 
   }
   const { data: org } = await readOrThrow('Ofis bilgisi', session.supabase.from('organizations').select('slug, name').eq('id', orgId).maybeSingle());
   const tenant = org ? await getTenant(org.slug) : null;
-  if (!org || !tenant) throw new ActionError('Organizasyon bulunamadı veya aktif değil.', 'not_found');
+  if (!org || !tenant) throw new ActionError('Ofis bulunamadı veya aktif değil.', 'not_found');
 
   const { token, hash } = createInvitationToken();
   const { data, error } = await session.supabase.rpc('platform_send_owner_invitation', { p_org: orgId, p_token_hash: hash });

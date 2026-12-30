@@ -5,10 +5,10 @@ durum bundan sonra **Yayında** olur.
 
 ## Ne zaman
 
-KARAY konsolu › Organizasyonlar › filtre **Yayına hazır**: sahip hesabı etkin, zorunlu kurulum
+KARAY konsolu › Ofisler › filtre **Yayına hazır**: sahip hesabı etkin, zorunlu kurulum
 adımları tamam, site ziyaretçiye kapalı. (Genel bakış sayfasındaki "Yayına hazır" kutusu aynı listeyi açar.)
 
-## Kontrol listesi (organizasyon sayfası › Müşteri durumu)
+## Kontrol listesi (ofis sayfası › Müşteri durumu)
 
 1. Dikkat satırı yok (davet, abonelik, alan adı sorunları çözülmüş).
 2. **Önizle** ile site gezildi: firma adı, logo, telefon, WhatsApp, adres doğru; en az bir gerçek ilan
@@ -24,7 +24,7 @@ KARAY konsolu › Web Siteleri › site › **Site durumu: Yayında** › *Durum
 
 ## Teslim sonrası
 
-- Organizasyon sayfası › **KARAY notları**: teslim tarihi, müşteriye verilen bilgiler, açık konular.
+- Ofis sayfası › **KARAY notları**: teslim tarihi, müşteriye verilen bilgiler, açık konular.
 - Müşteriye iletilecekler: site adresi, panel adresi (`/admin`), "Şifremi unuttum" akışı, ekip
   kullanıcılarını kendisinin davet edebileceği, destek iletişimi.
 - Arama motoru: Search Console'a site haritası (`/sitemap.xml`) — müşterinin alan adı için müşterinin

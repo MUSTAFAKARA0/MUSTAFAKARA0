@@ -6,7 +6,7 @@ import { formatListingPrice, formatPhoneDisplay } from '@/lib/format';
 import { firstParam } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
 import { readOrThrow } from '@/lib/supabase/read';
-import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
+import { searchPanelListings } from '@/modules/properties/panel-search';
 import { requirePageContext } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Arama' };
@@ -20,24 +20,11 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
   const ctx = await requirePageContext('/admin/ara');
   const raw = firstParam((await searchParams).q) ?? '';
   const q = clean(raw);
-  const upper = q.toLocaleUpperCase('tr-TR');
-  const isReference = /^[A-Z]{2,5}-\d{4}-\d{2,}$/.test(upper);
   const digits = q.replace(/\D/g, '');
 
-  const [propertiesRes, customersRes] = q.length >= 2
+  const [properties, customersRes] = q.length >= 2
     ? await Promise.all([
-        ctx.can('properties.read')
-          ? readOrThrow(
-            'İlanlar',
-            ctx.supabase
-                .from('properties')
-                .select('id, reference_no, title, status, price, currency, listing_type, deleted_at')
-                .eq('organization_id', ctx.org.id)
-                .or(isReference ? `reference_no.eq.${upper}` : `${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`)
-                .order('updated_at', { ascending: false })
-                .limit(20),
-          )
-          : Promise.resolve({ data: [] }),
+        ctx.can('properties.read') ? searchPanelListings(ctx.supabase, ctx.org.id, q) : [],
         ctx.can('leads.read')
           ? readOrThrow(
             'Müşteriler',
@@ -56,24 +43,14 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
           )
           : Promise.resolve({ data: [] }),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [[], { data: [] }];
 
-  const properties = (propertiesRes.data ?? []) as {
-    id: string;
-    reference_no: string;
-    title: string;
-    status: ListingStatus;
-    price: number | null;
-    currency: CurrencyCode;
-    listing_type: ListingType;
-    deleted_at: string | null;
-  }[];
   const customers = (customersRes.data ?? []) as { id: string; full_name: string; phone: string | null; email: string | null }[];
   const nothing = q.length >= 2 && properties.length === 0 && customers.length === 0;
 
   return (
     <>
-      <AdminPageHeader title="Arama" description={q ? `“${q}” için sonuçlar` : ctx.siteOnly ? 'İlan numarası veya başlık ile arayın.' : 'İlan numarası, başlık, müşteri adı, telefon veya e-posta ile arayın.'} />
+      <AdminPageHeader title="Arama" description={q ? `“${q}” için sonuçlar` : ctx.siteOnly ? 'İlan numarası, başlık, ilçe veya mahalle ile arayın.' : 'İlan numarası, başlık, ilçe, mahalle, müşteri adı, telefon veya e-posta ile arayın.'} />
       {q.length < 2 ? (
         <Panel>
           <EmptyPanel icon={SearchX} title="Aramak için en az 2 karakter yazın" />
@@ -95,8 +72,8 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
                       <Link href={`/admin/ilanlar/${p.id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted/60 sm:px-6">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-semibold">{p.title}</span>
-                          <span className="numeric mt-0.5 block text-[12.5px] text-muted-foreground">
-                            {p.reference_no} · {formatListingPrice(p.price, p.currency, p.listing_type)}
+                          <span className="numeric mt-0.5 block truncate text-[12.5px] text-muted-foreground">
+                            {[p.reference_no, formatListingPrice(p.price, p.currency, p.listing_type), [p.neighborhood?.name, p.district?.name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
                           </span>
                         </span>
                         <ListingStatusBadge status={p.status} deleted={Boolean(p.deleted_at)} />
