@@ -150,7 +150,7 @@ npm run yerel:durdur    # sunucuları ve bu yerel veritabanını (verisiyle) kal
 
 - `.env.local` yoksa yerel değerlerle yazılır; varsa ve başka bir projeyi gösteriyorsa betik durur. Dolu bir yerel veritabanında da durur.
 - Yalnız veritabanı: `npm run yerel:kur -- --yalniz-veritabani`.
-- Başka bir Supabase yığını 543xx portlarını kullanıyorsa `YEREL_PORT_ON=563 npm run yerel:kur` (kapatırken de aynı değer).
+- Başka bir Supabase yığını 543xx portlarını kullanıyorsa `YEREL_PORT_ON=553 npm run yerel:kur` (kapatırken de aynı değer). Excel, teslim ve silme betikleri yalnız 54322 ve 55322 kapılarını tanır.
 - Güvenlik testlerinden (`npm run test:rls`) önce platform MFA bayrağını açın; aşağıda "Uçtan uca test hazırlığı" 4. adım.
 
 Aşağıdaki iki bölüm aynı işi elle, adım adım anlatır.
