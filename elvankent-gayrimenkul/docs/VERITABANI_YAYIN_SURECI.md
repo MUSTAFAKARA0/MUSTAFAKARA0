@@ -3,6 +3,10 @@
 **Son güncelleme:** 30.12.2026
 **Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops`, `scripts/rehearse-runbooks.sh` ve kurulum betiklerinin bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
 
+> **Dosya numarası kuralı:** yeni dosyanın numarası `supabase/pending/` klasöründeki **son dosyadan büyük** olur; bugünün tarihi yazılmaz. Dosyalar ad sırasıyla uygulanır ve var olan numaralar ileri tarihlidir: bugünün tarihiyle yazılan dosya sıranın ortasına düşer. Son numara: `ls supabase/pending | tail -1`. İki dalda aynı anda dosya yazıldıysa ikinci birleşen numarasını yeniler.
+
+> **"pending" adı tarihseldir.** Klasörde temel şemadan sonraki bütün ek paketler durur; bir dosyanın orada olması canlıya alınmadığı anlamına gelmez. Klasör adı ve dosya adları değiştirilmez: uygulanmış geçişlerin kaydı bu adlarla tutulur.
+
 ## Dört yer, dört anlam
 
 | Yer | Ne içerir | Nasıl uygulanır |

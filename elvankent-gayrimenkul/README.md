@@ -10,6 +10,7 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 
 | Belge | İçerik |
 | --- | --- |
+| [docs/YENI_YAZILIMCI.md](./docs/YENI_YAZILIMCI.md) | **İlk gün buradan başlayın:** okuma sırası, beş tuzak, ilk örnek iş |
 | [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
 | [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
 | [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
@@ -55,7 +56,7 @@ Veritabanı: `supabase/migrations/*.sql` dosyaları sırayla uygulanır (ayrınt
 
 ## Modüller (özet)
 
-Ayrıntı ve dosya listesi: [docs/MODULLER.md](./docs/MODULLER.md). Aşağıdaki modüllerin SQL'i şu an `supabase/pending/` altındadır; canlıdaki durumları bu README'de doğrulanmadı.
+Ayrıntı ve dosya listesi: [docs/MODULLER.md](./docs/MODULLER.md). Aşağıdaki modüllerin SQL'i `supabase/pending/` altındadır; bir veritabanında kurulu olup olmadıkları `supabase/ops/canli_sema_tespiti.sql` ile görülür.
 
 | Modül | Ne yapar | Paket kapısı |
 | --- | --- | --- |
@@ -69,7 +70,8 @@ Paket özelliği, abonelik durumu, rol ve kota ayrı kavramlardır. Kapıların 
 ## Veritabanı değişiklikleri
 
 - `supabase/migrations/` → temel şema; yeni kurulumda ve yükseltmede sırayla uygulanır.
-- `supabase/pending/` → canlıya alınmamış değişiklikler. Canlıya yalnızca `supabase/ops/<modül>/` runbook'uyla, **sahibin yazılı onayından sonra** alınır: `01_preflight` → `02_save_state` → `03_apply` → `04_postflight`; geri alma `05_rollback`.
+- `supabase/pending/` → temel şemadan sonraki ek paketler. Kurulu bir veritabanına yalnızca `supabase/ops/<modül>/` runbook'uyla, **sahibin yazılı onayından sonra** alınır: `01_preflight` → `02_save_state` → `03_apply` → `04_postflight`; geri alma `05_rollback`.
+- `supabase/schema/bugunku_sema.sql` → bütün dosyalar uygulandıktan sonraki tam şema (yalnız okunur). Boş veritabanına ilk kurulum: `scripts/bos-kurulum.sh`.
 - Canlıdaki durumu görmek için `supabase/ops/canli_sema_tespiti.sql` (yalnız okur).
 - Runbook provası: `DB_URL=… bash scripts/rehearse-runbooks.sh` (yalnız yerel veritabanı).
 
@@ -108,6 +110,8 @@ npm run create-admin -- eposta@ornek.com '<yerel-test-parolasi>' --super-admin  
 | `npm run test:e2e` | Playwright uçtan uca testler (ziyaretçi, yönetici, responsive) |
 | `npm run create-admin -- e-posta şifre [--org=] [--role=] [--super-admin]` | Hesap oluşturur, ofise üye yapar |
 | `npm run db:types` | Veritabanından TypeScript tipleri üretir (`DATABASE_URL`) |
+| `npm run yerel:kur` / `npm run yerel:durdur` | Yerel veritabanı, demo verisi ve iki sunucu; tek komut (bkz. SETUP.md › D) |
+| `npm run db:sema` | Tek parça şema dökümünü ve kurulum son kontrol listesini yeniden üretir |
 | `npm run assets` | Favicon, varsayılan OG görseli ve DEMO görselleri yeniden üretir |
 
 ## Teknoloji
