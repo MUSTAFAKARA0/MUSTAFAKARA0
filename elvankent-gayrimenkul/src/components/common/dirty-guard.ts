@@ -3,8 +3,8 @@
 import { useEffect } from 'react';
 
 /**
- * Kaydedilmemiş form değişikliği koruması (Site Kontrol Merkezi).
- * Kirli form sayısı modül düzeyinde tutulur: sekme bağlantıları ve yayın düğmesi
+ * Kaydedilmemiş form değişikliği koruması (ofis paneli ve KARAYS konsolu ortak).
+ * Kirli form sayısı modül düzeyinde tutulur: panel bağlantıları (intent-link.tsx) ve yayın düğmesi
  * bu sayıya bakarak kullanıcıyı uyarır; sayfa kapatılırken tarayıcı uyarısı çıkar.
  */
 let dirtyForms = 0;
@@ -51,7 +51,26 @@ export async function waitForSaveRefresh(timeoutMs = 5000): Promise<void> {
   await new Promise((r) => requestAnimationFrame(() => r(null)));
 }
 
-/** Bağlantı tıklamasında: kaydedilmemiş değişiklik varsa onay ister */
-export function confirmLeave(e: { preventDefault: () => void }) {
-  if (hasUnsavedChanges() && !window.confirm('Bu sekmede kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?')) e.preventDefault();
+/** Panel içi geçişten önce: kaydedilmemiş değişiklik varsa onay ister. Aynı sayfanın bağlantısı (çapa) formu kapatmaz, sorulmaz */
+export function confirmLeave(href?: string): boolean {
+  if (!hasUnsavedChanges()) return true;
+  if (href) {
+    const to = new URL(href, window.location.href);
+    if (to.pathname === window.location.pathname && to.search === window.location.search) return true;
+  }
+  return window.confirm('Bu sekmede kaydedilmemiş değişiklikler var. Kaydetmeden çıkılsın mı?');
+}
+
+/** Otomatik kaydeden ekranların bekleyen kaydı; gönderici, her şey kaydedildiyse true döner */
+const pendingSaves = new Set<() => Promise<boolean>>();
+export function addPendingSave(send: () => Promise<boolean>): () => void {
+  pendingSaves.add(send);
+  return () => void pendingSaves.delete(send);
+}
+
+/** Oturum kapanmadan ya da ofis değişmeden önce: bekleyen kayıtlar gönderilir; kaydedilemeyen kalırsa onay istenir */
+export async function confirmSessionLeave(): Promise<boolean> {
+  const saved = await Promise.all([...pendingSaves].map((send) => send().catch(() => false)));
+  if (saved.every(Boolean)) return confirmLeave();
+  return window.confirm('Kaydedilemeyen değişiklikler var. Kaydetmeden çıkılsın mı?');
 }

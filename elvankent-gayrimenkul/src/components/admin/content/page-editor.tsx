@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { RotateCcw, Save, Scale } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
@@ -50,12 +51,7 @@ export function PageEditor({
 
   const dirty = useMemo(() => JSON.stringify([title, body, seoTitle, seoDescription, reviewed]) !== snapshot, [title, body, seoTitle, seoDescription, reviewed, snapshot]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  useDirtyGuard(dirty);
 
   // Yasal metin değiştiğinde önceki onay geçerliliğini yitirir
   function changeBody(value: string) {
