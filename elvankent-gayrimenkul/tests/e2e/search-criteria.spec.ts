@@ -121,6 +121,15 @@ async function shot(page: Page, name: string) {
 }
 
 const dialog = (page: Page) => page.getByRole('dialog');
+/** Düğme çubuğu pencerenin dibinde mi (kesirli piksel dışında): altında boşluk kalırsa kaydırılan yazı oradan görünür */
+const underBar = (page: Page) => dialog(page).evaluate((d) => {
+  const bar = d.querySelector('button[type="submit"]')!.parentElement!;
+  const flush = () => Math.abs(d.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) <= 1;
+  d.scrollTop = 0;
+  const top = flush();
+  d.scrollTop = d.scrollHeight;
+  return { scrolls: d.scrollHeight > d.clientHeight, top, end: flush(), wide: d.scrollWidth > d.clientWidth };
+});
 
 test('SCU-01 müşteri › arama kriterleri: iki kriter, karşılaştırma, düzenleme, durum', async ({ page }) => {
   test.skip(!S.available, 'SC uygulanmamış');
@@ -262,5 +271,9 @@ test('SCU-05 mobil: kriter sekmesi ve düzenleyici', async ({ page }) => {
   await page.getByRole('button', { name: 'Yeni kriter' }).click();
   await expect(dialog(page)).toBeVisible();
   await shot(page, 'scu-mobil-duzenleyici');
+  for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 600 }]) {
+    await page.setViewportSize(size);
+    expect(await underBar(page), `${size.width} px`).toEqual({ scrolls: true, top: true, end: true, wide: false });
+  }
   await dialog(page).getByRole('button', { name: 'Vazgeç' }).click();
 });
