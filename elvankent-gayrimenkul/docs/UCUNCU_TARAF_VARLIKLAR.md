@@ -36,7 +36,9 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 `combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor. Telif satırı pakette ve resmî deposunda **bulunamadı**.
 
 ## 4a. Next.js içindeki derlenmiş parçalar
-`next` paketi başka yazılımların derlenmiş kopyalarını taşır (`node_modules/next/dist/compiled`). Bu sürümde (16.4.6) 131 lisans dosyası aynı klasörlerdedir; 23 parçada ayrı lisans dosyası yoktur, lisans adı varsa kendi `package.json` dosyasındadır. Kaynak kod `node_modules` olmadan verildiğinde bunlar pakete girmez; derlenmiş kurulum paketi verilirse metinleri de eklenmelidir.
+`next` paketi başka yazılımların derlenmiş kopyalarını taşır (`node_modules/next/dist/compiled`). Bu sürümde (16.5.3) 130 lisans dosyası aynı klasörlerdedir; 23 parçada ayrı lisans dosyası yoktur, lisans adı varsa kendi `package.json` dosyasındadır. Kaynak kod `node_modules` olmadan verildiğinde bunlar pakete girmez; derlenmiş kurulum paketi verilirse metinleri de eklenmelidir.
+
+Next.js 16.5 ile isteğe bağlı görsel işleme paketi de kurulur: `@next/safe-image-optimization` ve 11 platform paketi (0.0.5, hepsi MIT). KARAYS bu kipi açmaz (`experimental.imgOptSafeMode` varsayılan kapalı); görselleri `sharp` işler. Platform paketindeki derlenmiş dosyanın bileşen lisansları kendi `THIRD-PARTY-NOTICES.txt` dosyasındadır: çoğu MIT, Zlib ve BSD; ayrıca MPL-2.0 (`avif-parse`), IJG (`mozjpeg`), Unicode-3.0, 0BSD ve CC0-1.0. Derlenmiş kurulum paketi verilirse bu metinler de eklenmelidir.
 
 ## 4b. GSAP (animasyon kütüphanesi)
 - Paketler: `gsap` ve `@gsap/react` (sürümler `package.json` ve `package-lock.json` içinde). Kullanım: kaydırmaya bağlı sahneler; yalnız istemcide (bkz. `docs/ui2/KARAYS_DESIGN_SYSTEM.md`).
