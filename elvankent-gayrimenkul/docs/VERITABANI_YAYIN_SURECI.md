@@ -1,17 +1,38 @@
 # Veritabanı değişikliklerinin yayın süreci
 
-**Son güncelleme:** 16.12.2026
-**Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops` ve `scripts/rehearse-runbooks.sh` dosyalarının bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
+**Son güncelleme:** 30.12.2026
+**Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops`, `scripts/rehearse-runbooks.sh` ve kurulum betiklerinin bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
 
-## Üç yer, üç anlam
+## Dört yer, dört anlam
 
 | Yer | Ne içerir | Nasıl uygulanır |
 | --- | --- | --- |
 | `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
-| `supabase/pending/` | Henüz canlıya alınmamış değişiklikler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
+| `supabase/pending/` | Temel şemadan sonraki ek paketler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
 | `supabase/ops/<modül>/` | Her pending dosyasının runbook'u | Sırayla `01` → `05` (aşağıda). Her klasörde bir `README.md` |
+| `supabase/schema/bugunku_sema.sql` | Bütün dosyalar uygulandıktan sonraki tam şema, tek parça. Bir işlevin geçerli tanımı burada aranır | **Uygulanmaz ve elle değiştirilmez.** `migrations` ya da `pending` değişince yeniden üretilir (aşağıda) |
 
 `supabase/ops/canli_sema_tespiti.sql` tek bir `SELECT`'tir; hiçbir şeye yazmaz. Her migration ve her pending dosyası için, dosyanın oluşturduğu bir nesnenin (tablo, fonksiyon, sütun, kova) var olup olmadığını VAR / YOK olarak gösterir. Pending dosyaları kümesi ile betikteki satırlar birebir aynıdır (doğrulandı). Hangi değişikliğin canlıda olduğunu görmek için ilk adım budur.
+
+## Tek parça şema dökümü
+
+Aynı işlev birden çok dosyada yeniden tanımlanabilir; geçerli olan son tanımdır. Dosyaları sırayla okumak yerine `supabase/schema/bugunku_sema.sql` içinde `CREATE FUNCTION public.<ad>` aranır. Döküm taze bir kurulumdan üretilir, veri içermez:
+
+```bash
+npm run yerel:durdur && npm run yerel:kur -- --yalniz-veritabani   # taze yerel veritabanı
+npm run db:sema                                                    # dökümü ve son kontrol listesini yeniden yazar
+```
+
+Yeni bir dosya ekleyip dökümü yenilemezseniz `tests/unit/sema-dokumu.test.mjs` (SD-01) düşer. Yeni dosyayla kurulumun son adımı bu yüzden bir kez "Son kontrol TAMAM değil" der; `db:sema` listeyi yeniler.
+
+## Hangi son kontrol?
+
+| Durum | Bakılacak dosya |
+| --- | --- |
+| Bütün paketler kurulu (yeni kurulum) | `supabase/ops/kurulum_son_kontrol.sql`: tek sorgu, yalnız okur. 1. satır `TAMAM` olmalı; değilse farkı adıyla yazar |
+| Kurulu bir veritabanına tek paket alındı | O paketin `04_postflight.sql` dosyası, paket uygulandıktan **hemen sonra** |
+
+Bir paketin `04` dosyası kendi gününü sınar. Sonraki bir paket aynı işlevi ya da kuralı değiştirdiyse eski `04` sonradan çalıştırıldığında `HATA` yazabilir; bu bir bozukluk değildir, yerini yukarıdaki tam kontrol alır.
 
 ## Runbook dosyaları
 
