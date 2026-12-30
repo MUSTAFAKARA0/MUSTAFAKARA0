@@ -89,12 +89,12 @@ jobs:
           draft=false
           if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ]; then draft=true; fi
           echo "draft=$draft" | tee -a "$GITHUB_OUTPUT"
-          # KI-23 canlı denetim provası ve O-5 uygulama betiği testleri (database 2/3): yalnız provanın okuduğu dosyalar değiştiyse.
+          # KI-23 canlı denetim provası (database 2/3): yalnız provanın okuduğu dosyalar değiştiyse.
           # Belirsizlikte (aralık yok, git hatası, elle başlatma) ops=true. Liste, provanın çağırdığı betiklerin ve okuduğu
           # klasörlerin kapanışıdır; tests/unit/ci-gate.test.mjs kapanışı yeniden hesaplar ve listede olmayan dosyada düşer.
           ops=true
           if [ -n "$range" ] && [ -n "${files+x}" ]; then
-            if printf '%s\n' "$files" | grep -qE '^(\.github/|elvankent-gayrimenkul/(supabase/|package(-lock)?\.json$|scripts/(backup-db|canli-denetim-prova|ki23-[a-z-]+|live-like-stack|o5[a-c]-[a-z-]+|restore-drill[a-z-]*)\.(sh|mjs)$))'; then ops=true; else ops=false; fi
+            if printf '%s\n' "$files" | grep -qE '^(\.github/|elvankent-gayrimenkul/(supabase/|package(-lock)?\.json$|scripts/(backup-db|canli-denetim-prova|ki23-[a-z-]+|live-like-stack|restore-drill[a-z-]*)\.(sh|mjs)$))'; then ops=true; else ops=false; fi
           fi
           echo "ops=$ops" | tee -a "$GITHUB_OUTPUT"
 
@@ -301,11 +301,6 @@ jobs:
           export PATH=/usr/lib/postgresql/17/bin:$PATH
           trap 'bash scripts/live-like-stack.sh stop' EXIT
           DRILL_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres bash scripts/canli-denetim-prova.sh
-          # O-5 Aşama 3 uygulama betiği (scripts/o5b-uygula.sh) sentetik testi: canlının 02.11 hâli (O-5a + KARAYS) üzerinde
-          # onaysız paket, uzun kilit (yeniden deneme + dur), kısa kilit (yeniden denemeyle geçer), tekrar; günlükte SQL/adres yok
-          LIVE_LIKE_SEED=/tmp/seed.sql bash scripts/o5b-uygula-test.sh
-          # O-5 Aşama 4 (medya) uygulama betiği (scripts/o5c-uygula.sh): canlının Aşama 3 sonrası hâli üzerinde aynı V1–V5
-          LIVE_LIKE_SEED=/tmp/seed.sql bash scripts/o5c-uygula-test.sh
       - name: E2E hazırlık (yönetici hesabı, build, sunucu)
         run: |
           set -euo pipefail

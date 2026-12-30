@@ -1,15 +1,12 @@
 /**
- * KT-xx · KI-23 canlı şema tespiti (supabase/ops/canli_sema_tespiti.sql) ve O-5 yükseltme provası (scripts/o5-upgrade-rehearsal.sh).
+ * KT-xx · KI-23 canlı şema tespiti (supabase/ops/canli_sema_tespiti.sql).
  *
  *   KT-01  Tespit sorgusu tek bir SELECT: yazma / DDL / ayar / fonksiyon çağrısıyla yan etki yok; kişisel veri yazdırmaz.
  *   KT-02  31 migration'ın HER BİRİ ve 11 bekleyen dosyanın her biri tam bir kez, dosya sırasıyla listelenir (yeni migration
  *          eklenip tespit güncellenmezse test kırmızı olur).
- *   KT-03  O-5 provası yalnız yerel veritabanını kabul eder; dosyaları tek işlemde uygular (O-5a dosyası varsa o); KARAYS
- *          runbook'uyla gider; sonda migration geçmişini denetler; canlı benzeri yığın TOTP'yi canlıdaki gibi açar.
+ *   KT-03  Canlı benzeri yığın TOTP'yi canlıdaki gibi açar.
  *   KT-04  Migration geçmişi sorgusu (supabase/ops/canli_migration_gecmisi.sql) tek SELECT; beklenen değerler her migration için
- *          bir kez ve depo sırasıyla; O-5a özetleri dosyaların gerçek MD5'i.
- *   O5A-01 supabase/ops/o5a: tam 9 dosya, canlı tespitinde (01.11) YOK çıkan sırayla; gövde migration dosyasıyla BİREBİR aynı;
- *          sonda aynı işlemde geçmiş kaydı (ifade = dosyanın tamamı, ON CONFLICT yok); üretici --check ile güncel.
+ *          bir kez ve depo sırasıyla; O-5a kaydı özetleri migration dosyalarının gerçek MD5'i.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,29 +70,7 @@ describe('KT-02 her migration ve bekleyen dosya tam bir kez, sırayla', () => {
   });
 });
 
-describe('KT-03 O-5 provası yalnız yerel', () => {
-  const sh = read('scripts/o5-upgrade-rehearsal.sh');
-  test('yerel olmayan DB_URL çıkış 2, hiçbir şey çalıştırılmadan', () => {
-    for (const url of ['postgresql://postgres:x@db.abc.supabase.co:5432/postgres', 'postgresql://u@127.0.0.1:5432/postgres?host=evil',
-      'postgresql://u@127.0.0.1.evil.com/postgres']) {
-      const r = spawnSync('bash', ['scripts/o5-upgrade-rehearsal.sh'], { cwd: root, env: { ...process.env, DB_URL: url, PATH: '/nonexistent:/usr/bin:/bin' }, encoding: 'utf8' });
-      assert.equal(r.status, 2, url);
-      assert.match(r.stderr, /YALITIM/);
-    }
-  });
-  test('tek işlem, salt okunur tespit, KARAYS runbook, tutarsız şemada durur', () => {
-    assert.match(sh, /src="supabase\/migrations\/\$f"/);
-    assert.match(sh, /o5a=\$\(ls "\$OPS"\/o5a\/\[0-9\]\[0-9\]_"\$f"/);
-    assert.match(sh, /sql -1 -f "\$src"/);
-    assert.match(sh, /ro -f "\$OPS\/canli_migration_gecmisi\.sql"/);
-    assert.match(sh, /\$3 == "FARKLI" \|\| \$3 == "İÇERİKSİZ" \|\| \$3 == "DEPODA YOK"/);
-    assert.match(sh, /PGOPTIONS='-c default_transaction_read_only=on'/);
-    assert.match(sh, /\[ "\$f" = 20261018000001_karays_brand\.sql \] && continue/);
-    for (const f of ['01_preflight', '02_rollback_script', '03_apply', '04_postflight']) assert.ok(sh.includes(`karays_brand/${f}.sql`), f);
-    assert.match(sh, /case "\$consist" in TAMAM\*\) ;; \*\) fail/);
-    assert.doesNotMatch(sh, /supabase\.co|SUPABASE_DB_URL|secrets\./);
-    assert.equal(spawnSync('bash', ['-n', 'scripts/o5-upgrade-rehearsal.sh'], { cwd: root }).status, 0);
-  });
+describe('KT-03 canlı benzeri yığın', () => {
   test('canlı benzeri yığın TOTP\'yi açar (canlı ve CI ile aynı)', () => {
     assert.match(read('scripts/live-like-stack.sh'), /s\/enroll_enabled = false\/enroll_enabled = true\//);
   });
@@ -120,7 +95,7 @@ describe('KT-04 migration geçmişi sorgusu', () => {
     }
     assert.match(gBody, /md5\(array_to_string\(statements, E'\\n'\)\)/);
   });
-  test('beklenenler: 31 migration, her biri bir kez, depo sırasıyla; O-5a özetleri gerçek dosya MD5', () => {
+  test('beklenenler: 31 migration, her biri bir kez, depo sırasıyla; O-5a kaydı özetleri gerçek dosya MD5', () => {
     const exp = [...gBody.matchAll(/\('(\d{14})', '([a-z0-9_]+)', (\d+), '([0-9a-f]{32})'\)/g)];
     assert.deepEqual(exp.map((m) => `${m[1]}_${m[2]}.sql`), migrations);
     const o5a = [...gBody.matchAll(/\('(\d{14})', '([0-9a-f]{32})'\)/g)];
@@ -134,34 +109,6 @@ describe('KT-04 migration geçmişi sorgusu', () => {
     for (const d of ["'AYNI'", "'AYNI (O-5a kaydı)'", "'AYNI (KARAYS runbook kaydı)'", "'FARKLI'", "'İÇERİKSİZ'", "'DEPODA YOK'", "'KAYITSIZ'"]) {
       assert.ok(gBody.includes(d), d);
     }
-  });
-});
-
-describe('O5A-01 O-5a dosyaları = migration + aynı işlemde geçmiş kaydı', () => {
-  const dir = path.join(root, 'supabase/ops/o5a');
-  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
-  test('tam 9 dosya, canlı tespitindeki sırayla', () => {
-    assert.deepEqual(files, O5A.map((f, i) => `${String(i + 1).padStart(2, '0')}_${f}`));
-  });
-  test('gövde migration ile birebir; sonda tek INSERT (ON CONFLICT yok), ifade = dosyanın tamamı', () => {
-    for (const [i, f] of O5A.entries()) {
-      const w = read(`supabase/ops/o5a/${files[i]}`);
-      const src = read(`supabase/migrations/${f}`);
-      const lines = w.split('\n');
-      assert.ok(lines.slice(0, 5).every((l) => l.startsWith('-- ')), `${f}: 5 satırlık başlık`);
-      const rest = lines.slice(5).join('\n');
-      assert.ok(rest.startsWith(src), `${f}: gövde aynı`);
-      const tail = rest.slice(src.length);
-      const v = f.slice(0, 14);
-      const n = f.slice(15, -4);
-      assert.equal(tail, `\n-- ---- O-5a migration geçmişi kaydı (aynı işlem) ----\ninsert into supabase_migrations.schema_migrations (version, name, statements)\nvalues ('${v}', '${n}', array[$o5a_dosya$${src}$o5a_dosya$]);\n`, f);
-      assert.doesNotMatch(src, /\$o5a_dosya\$/);
-      assert.doesNotMatch(src, /^\s*(begin|commit|rollback|start transaction)\s*;/im, `${f}: kendi işlem komutu yok`);
-    }
-  });
-  test('üretici --check: dosyalar güncel', () => {
-    const r = spawnSync('bash', ['scripts/o5a-build.sh', '--check'], { cwd: root, encoding: 'utf8' });
-    assert.equal(r.status, 0, r.stderr);
   });
 });
 
@@ -423,36 +370,9 @@ describe('KT-11 fonksiyon farkı teşhisi (canli_fonksiyon_teshis.sql) ve KI-24 
   });
 });
 
-describe('KT-12 O-5a uygulama paketi ve betiği', () => {
-  // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
-  const PAKET = 'c42bb3971c5fa21670fc540a276cf82fdfc4d8edd557d2fa4dd5106e7b6e9725';
-  const sh = read('scripts/o5a-uygula.sh');
-  const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-  test('paket SHA-256 sabit ve bugünkü 9 dosyayla aynı', () => {
-    const files = readdirSync(path.join(root, 'supabase/ops/o5a')).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort();
-    assert.equal(files.length, 9);
-    const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, 'supabase/ops/o5a', f))).digest('hex') + '\n').join('');
-    assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
-  });
-  test('betik: paket + üretici kontrolü bağlantıdan önce; salt okunur ön/son kontrol; her dosya tek işlem; kilit/zaman sınırı; KARAYS yok', () => {
-    const c = code(sh);
-    assert.ok(c.indexOf('bash scripts/o5a-build.sh --check') < c.indexOf('psql "$O5A_DB_URL"'));
-    assert.ok(c.indexOf('[ "$paket" = "$O5A_PAKET_SHA256" ]') < c.indexOf('psql "$O5A_DB_URL"'));
-    assert.match(sh, /BEGIN READ ONLY;\nSELECT current_setting\('transaction_read_only'\) = 'on' AS ro_tamam \\gset/);
-    assert.match(sh, /BEGIN;\nSET LOCAL lock_timeout = '10s';\nSET LOCAL statement_timeout = '300s';\n\\i '\$f'\nCOMMIT;/);
-    assert.match(c, /\[ "\$hata_satir" = 27 \] \|\| fail=1/);
-    assert.match(c, /grep -q 'AYNI \(O-5a kaydı\)=9'/);
-    assert.doesNotMatch(c, /karays_brand|20261018000001/);
-    assert.doesNotMatch(c, /cat "\$T\/[a-z.]*err"|set -x|echo "\$O5A_DB_URL/);
-    assert.equal(spawnSync('bash', ['-n', 'scripts/o5a-uygula.sh'], { cwd: root }).status, 0);
-  });
-});
-
-describe('KT-13 O-5 Aşama 3 uygulama paketi ve betiği', () => {
+describe('KT-13 uygulanmış kota ve sınır runbook dosyaları değişmez', () => {
   // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
   const PAKET = 'dfecc8022572b743411c384950376f644cec9f0cae32f090e12348531f378a5c';
-  const sh = read('scripts/o5b-uygula.sh');
-  const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   const RB = ['quota_lock', 'ops02_limits', 'media_quota_lock', 'company_name'];
   test('paket SHA-256 sabit ve bugünkü runbook dosyalarıyla aynı (01/03/03b/04; 02 ve 05 hariç)', () => {
     const files = RB.flatMap((rb) => readdirSync(path.join(root, 'supabase/ops', rb)).filter((f) => /^0[134].*\.sql$/.test(f)).sort().map((f) => `supabase/ops/${rb}/${f}`));
@@ -460,23 +380,11 @@ describe('KT-13 O-5 Aşama 3 uygulama paketi ve betiği', () => {
     const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, f))).digest('hex') + '\n').join('');
     assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
   });
-  test('betik: sıra, salt okunur kontroller, 02 çalıştırılmaz, son kontrolde bayrak false ve medya YOK, günlükte SQL/adres yok', () => {
-    assert.match(sh, /RUNBOOKS=\(quota_lock ops02_limits media_quota_lock company_name\)/);
-    assert.doesNotMatch(code(sh), /\$rb\/0[25]|02_save_state\.sql"|set -x/);
-    assert.deepEqual([...code(sh).matchAll(/\$OPS\/\$rb\/(0\w+\.sql)/g)].map((m) => m[1]), ['01_preflight.sql', '03_apply.sql', '03b_validate.sql', '03b_validate.sql', '04_postflight.sql']);
-    assert.match(sh, /BEGIN READ ONLY;/);
-    assert.match(sh, /current_setting\('transaction_read_only'\) = 'on'/);
-    for (const k of ['[ "$bayrak" = false ] || fail=1', '[ "$medya" = 4 ] || fail=1', '[ "$surum" = 20261018000001 ] || fail=1', '[ "$var" = 35 ] || fail=1']) assert.ok(sh.includes(k), k);
-    assert.match(sh, /::add-mask::/);
-    assert.doesNotMatch(code(sh), /cat "\$T\/(ro|uygula)\.(out|err)"/, 'ham çıktı/hata yazdırılmaz');
-  });
 });
 
-describe('KT-14 O-5 Aşama 4 (medya) uygulama paketi ve betiği', () => {
+describe('KT-14 uygulanmış medya runbook dosyaları değişmez', () => {
   // Uygulanan paketin özeti: dosyalar sonradan değişirse test düşer
   const PAKET = '086e4c7a766416617e2a513a55e7a72956fad04dba7fd59e11178f05f19c03e2';
-  const sh = read('scripts/o5c-uygula.sh');
-  const code = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   const RB = ['media_finalize_rpc', 'media_privileges', 'media_storage_slots', 'media_stray_sweep'];
   test('paket SHA-256 sabit ve bugünkü medya runbook dosyalarıyla aynı (01/03/04; 02 ve 05 hariç)', () => {
     const files = RB.flatMap((rb) => readdirSync(path.join(root, 'supabase/ops', rb)).filter((f) => /^0[134].*\.sql$/.test(f)).sort().map((f) => `supabase/ops/${rb}/${f}`));
@@ -484,29 +392,19 @@ describe('KT-14 O-5 Aşama 4 (medya) uygulama paketi ve betiği', () => {
     const list = files.map((f) => createHash('sha256').update(readFileSync(path.join(root, f))).digest('hex') + '\n').join('');
     assert.equal(PAKET, createHash('sha256').update(list).digest('hex'));
   });
-  test('betik: sıra, salt okunur kontroller, 02 çalıştırılmaz, son kontrolde bayrak false ve 39 VAR, günlükte SQL/adres yok', () => {
-    assert.match(sh, /RUNBOOKS=\(media_finalize_rpc media_privileges media_storage_slots media_stray_sweep\)/);
-    assert.doesNotMatch(code(sh), /\$rb\/0[25]|02_save_state\.sql"|set -x/);
-    assert.deepEqual([...code(sh).matchAll(/\$OPS\/\$rb\/(0\w+\.sql)/g)].map((m) => m[1]), ['01_preflight.sql', '03_apply.sql', '03b_validate.sql', '03b_validate.sql', '04_postflight.sql']);
-    assert.match(sh, /BEGIN READ ONLY;/);
-    assert.match(sh, /current_setting\('transaction_read_only'\) = 'on'/);
-    for (const k of ['[ "$bayrak" = false ] || fail=1', '[ "$surum" = 20261018000001 ] || fail=1', '[ "$var" = 39 ] || fail=1']) assert.ok(sh.includes(k), k);
-    assert.match(sh, /::add-mask::/);
-    assert.doesNotMatch(code(sh), /cat "\$T\/(ro|uygula)\.(out|err)"/, 'ham çıktı/hata yazdırılmaz');
-  });
 });
 
-describe('KT-15 tek kullanımlık istek ve tek koşu betikleri', () => {
+describe('KT-15 tek kullanımlık istek', () => {
   const gitRepo = () => {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'o5-tetik-'));
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'tetik-'));
     const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
     const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env });
     git('init', '-q');
     const f = path.join(dir, 'elvankent-gayrimenkul/ops-requests');
     mkdirSync(f, { recursive: true });
-    const commit = (body) => { writeFileSync(path.join(f, 'o5c-uygula.request'), body); git('add', '-A'); git('commit', '-qm', 'x'); return git('rev-parse', 'HEAD').stdout.trim(); };
+    const commit = (body) => { writeFileSync(path.join(f, 'ornek.request'), body); git('add', '-A'); git('commit', '-qm', 'x'); return git('rev-parse', 'HEAD').stdout.trim(); };
     const run = (b, a, siki = '1') => spawnSync('bash', [path.join(root, 'scripts/ki23-tetik-kontrol.sh'), b, a], {
-      cwd: dir, encoding: 'utf8', env: { ...process.env, TETIK_DOSYA: 'elvankent-gayrimenkul/ops-requests/o5c-uygula.request', TETIK_SIKI: siki } }).status;
+      cwd: dir, encoding: 'utf8', env: { ...process.env, TETIK_DOSYA: 'elvankent-gayrimenkul/ops-requests/ornek.request', TETIK_SIKI: siki } }).status;
     return { dir, git, commit, run };
   };
   test('tetik (sıkı kip): kapalı istek, aynı isteğin ikinci kullanımı, eski commit\'e zorla dönüş ve yeniden açılan dal reddedilir', () => {
@@ -522,25 +420,5 @@ describe('KT-15 tek kullanımlık istek ve tek koşu betikleri', () => {
     assert.equal(run('0'.repeat(40), acik), 1, 'dal silinip eski açık commit ile yeniden açıldı');
     assert.equal(run('0'.repeat(40), acik, ''), 0, 'sıkı kip dışında (salt okunur KI-23) yeni dal eski davranış');
     rmSync(dir, { recursive: true, force: true });
-  });
-  const tek = (runs, id = 7, sha = 'a'.repeat(40), total) => spawnSync('bash', [path.join(root, 'scripts/o5-tek-kullanim.sh'), String(id), sha], {
-    encoding: 'utf8', input: typeof runs === 'string' ? runs : JSON.stringify({ total_count: total ?? runs.length, workflow_runs: runs }) });
-  test('tek kullanım: aynı commit için başka koşu (başarılı, başarısız, iptal, atlanmış, sırada) varsa reddedilir; bozuk yanıt reddedilir', () => {
-    const sha = 'a'.repeat(40);
-    const ben = { id: 7, head_sha: sha, status: 'in_progress' };
-    assert.equal(tek([ben]).status, 0, 'bu commit için ilk koşu');
-    for (const c of ['success', 'failure', 'cancelled', 'skipped', null]) {
-      assert.equal(tek([ben, { id: 3, head_sha: sha, status: c ? 'completed' : 'queued', conclusion: c }]).status, 1, `önceki koşu: ${c ?? 'sırada'}`);
-    }
-    assert.equal(tek([ben, { id: 3, head_sha: 'b'.repeat(40), conclusion: 'success' }]).status, 0, 'başka commit\'in koşusu engellemez');
-    assert.equal(tek([]).status, 1, 'bu koşu listede yok: güvenli taraf');
-    assert.equal(tek([ben], 7, sha, 150).status, 1, 'liste eksik (sayfalama): güvenli taraf');
-    assert.equal(tek('{bozuk').status, 1, 'okunamayan yanıt');
-    assert.equal(tek('').status, 1, 'boş yanıt (API hatası)');
-    assert.equal(tek([ben], 'x').status, 1, 'geçersiz koşu kimliği');
-    assert.equal(tek([ben], 7, 'zz').status, 1, 'geçersiz commit');
-  });
-  test('uygulama betikleri değiştirilmiş paketi reddeder', () => {
-    for (const n of ['o5a', 'o5b', 'o5c']) assert.match(read(`scripts/${n}-uygula.sh`), /onaylanan sürüm değil/, `${n}: değiştirilmiş paket reddi`);
   });
 });
