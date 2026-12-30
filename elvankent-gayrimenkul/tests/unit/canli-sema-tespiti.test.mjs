@@ -217,7 +217,9 @@ describe('KT-08 gitleaks yok sayma listesi yalnız doğrulanmış yanlış alarm
       assert.match(l, /^2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul\/supabase\/ops\/canli_sema_denetimi\.sql:(generic-api-key|facebook-secret):\d+$/, l);
     }
     const ci = read('../.github/workflows/elvankent-ci.yml');
-    assert.match(ci, /\.\/gitleaks git \. --log-opts="-- \. :!design-lab\/karays-2\/concept-d-giris" --no-banner --redact --exit-code 1\n/);
+    // Dışarıda kalan yalnız üç prototip dosyası (örnek parola); klasör dışlaması yok
+    const disarida = ['build.cjs', 'ofis-sifre-yenile.html', 'platform-sifre-yenile.html'].map((f) => ` :!design-lab/karays-2/concept-d-giris/${f}`).join('');
+    assert.ok(ci.includes(`./gitleaks git . --log-opts="-- .${disarida}" --no-banner --redact --exit-code 1\n`));
     assert.doesNotMatch(ci, /gitleaks[^\n]*(--config|--baseline|--ignore-gitleaks-allow|--max-target|--log-level error)/);
   });
 });
