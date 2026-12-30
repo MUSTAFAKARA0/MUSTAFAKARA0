@@ -181,6 +181,7 @@ jobs:
         # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
         # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
         # İlk adımdır: ayırma yeni bağlantıları engeller, önceden alınmış portu geri vermez; geç yapılınca 54324 dolu kaldı (CI, 30.12).
+        working-directory: .
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -372,6 +373,7 @@ jobs:
         # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
         # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
         # İlk adımdır: ayırma yeni bağlantıları engeller, önceden alınmış portu geri vermez; geç yapılınca 54324 dolu kaldı (CI, 30.12).
+        working-directory: .
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
