@@ -1,4 +1,5 @@
-// Bu dosya otomatik üretilir: npm run db:types — elle düzenlemeyin.
+// Veritabanı tipleri. Şemadan üretilen tiplerin elle daraltılmış hâlidir (boş olabilen dönüşler, yazmaya kapalı tablolar,
+// gizli sütunlar). Şemayla uyumunu `npm run db:types` ve CI denetler (scripts/gen-db-types.mjs).
 
 export type Json =
   | string
@@ -524,7 +525,7 @@ export type Database = {
           customer_id: string
           kind: string
           value: string
-          value_key?: string | null
+          value_key?: never
           label?: string | null
           created_by?: string | null
           created_at?: string
@@ -535,7 +536,7 @@ export type Database = {
           customer_id?: string
           kind?: string
           value?: string
-          value_key?: string | null
+          value_key?: never
           label?: string | null
           created_by?: string | null
           created_at?: string
@@ -598,7 +599,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
-          id?: number
+          id?: never
           organization_id: string
           subject_type: string
           subject_id: string
@@ -607,7 +608,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
-          id?: number
+          id?: never
           organization_id?: string
           subject_type?: string
           subject_id?: string
@@ -986,7 +987,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
-          id?: number
+          id?: never
           organization_id: string
           task_id: string
           version: number
@@ -996,7 +997,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
-          id?: number
+          id?: never
           organization_id?: string
           task_id?: string
           version?: number
@@ -1063,7 +1064,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
-          id?: number
+          id?: never
           organization_id: string
           user_id: string
           kind: string
@@ -1074,7 +1075,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
-          id?: number
+          id?: never
           organization_id?: string
           user_id?: string
           kind?: string
@@ -1198,7 +1199,7 @@ export type Database = {
           neighborhood_id: number | null
         }
         Insert: {
-          id?: number
+          id?: never
           criteria_id: string
           organization_id: string
           city_id: number
@@ -1206,7 +1207,7 @@ export type Database = {
           neighborhood_id?: number | null
         }
         Update: {
-          id?: number
+          id?: never
           criteria_id?: string
           organization_id?: string
           city_id?: number
@@ -1227,7 +1228,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
-          id?: number
+          id?: never
           organization_id: string
           criteria_id: string
           version: number
@@ -1237,7 +1238,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
-          id?: number
+          id?: never
           organization_id?: string
           criteria_id?: string
           version?: number
@@ -1301,7 +1302,7 @@ export type Database = {
           created_at: string
         }
         Insert: {
-          id?: number
+          id?: never
           organization_id: string
           lead_id: string
           from_stage_id?: string | null
@@ -1313,7 +1314,7 @@ export type Database = {
           created_at?: string
         }
         Update: {
-          id?: number
+          id?: never
           organization_id?: string
           lead_id?: string
           from_stage_id?: string | null

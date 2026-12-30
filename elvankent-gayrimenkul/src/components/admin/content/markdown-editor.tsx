@@ -138,7 +138,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, e
           ]}
         />
       </div>
-      <div className={cn('overflow-hidden rounded-xl border bg-surface', error ? 'border-danger' : 'border-border-strong', 'focus-within:ring-2 focus-within:ring-ring/30')}>
+      <div className={cn('overflow-hidden rounded-xl border bg-surface', error ? 'border-danger' : 'border-field', 'focus-within:ring-2 focus-within:ring-primary-ink')}>
         {mode === 'write' ? (
           <>
             <div role="toolbar" aria-label="Biçimlendirme" aria-controls={id} className="flex flex-wrap gap-0.5 border-b border-border bg-surface-muted/60 px-1.5 py-1">
@@ -171,7 +171,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength, rows = 16, e
               aria-describedby={describedBy}
               spellCheck
               lang="tr"
-              className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-[13.5px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70"
+              className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-[13.5px] leading-relaxed text-foreground outline-none"
             />
           </>
         ) : (

@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { isUuid, one } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 import { CRM_PAGE_SIZE, getMembers, type LeadSource, type LeadStatus, type Member } from './admin-queries';
@@ -80,7 +81,7 @@ function searchTerm(q: string | undefined): string | undefined {
 async function contactMatches(ctx: OrgContext, q: string): Promise<string[]> {
   const digits = q.replace(/\D/g, '');
   const filters = [`value.ilike.*${q}*`, digits.length >= 4 ? `value_key.like.*${digits.slice(-10)}*` : null].filter(Boolean).join(',');
-  const { data } = await ctx.supabase.from('customer_contacts').select('customer_id').eq('organization_id', ctx.org.id).or(filters).limit(50);
+  const { data } = await readOrThrow('İletişim bilgileri', ctx.supabase.from('customer_contacts').select('customer_id').eq('organization_id', ctx.org.id).or(filters).limit(50));
   return [...new Set((data ?? []).map((r) => r.customer_id))];
 }
 
@@ -170,7 +171,7 @@ export interface CustomerTag {
 export async function listTags(ctx: OrgContext): Promise<CustomerTag[]> {
   const mode = await getCrmMode(ctx);
   if (!mode.available) return [];
-  const { data } = await ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).order('name').limit(300);
+  const { data } = await readOrThrow('Etiketler', ctx.supabase.from('customer_tags').select('id, name').eq('organization_id', ctx.org.id).order('name').limit(300));
   return (data ?? []) as CustomerTag[];
 }
 
@@ -255,13 +256,16 @@ export async function getCustomerProfile(ctx: OrgContext, id: string) {
       : Promise.resolve({ data: [] }),
     mode.available ? ctx.supabase.from('customer_contacts').select('id, kind, value, label').eq('customer_id', id).order('created_at') : Promise.resolve({ data: [] }),
     mode.available ? ctx.supabase.from('customer_tag_links').select('tag:customer_tags(id, name)').eq('customer_id', id) : Promise.resolve({ data: [] }),
-    mode.available && !customer.anonymizedAt && ctx.can('leads.delete') ? ctx.supabase.rpc('crm_customer_duplicates', { p_customer: id }) : Promise.resolve({ data: [] }),
-    ctx.supabase
-      .from('lead_activities')
-      .select('created_at, lead:leads!inner(customer_id)')
-      .eq('lead.customer_id', id)
-      .order('created_at', { ascending: false })
-      .limit(1),
+    mode.available && !customer.anonymizedAt && ctx.can('leads.delete') ? readOrThrow('Benzer müşteriler', ctx.supabase.rpc('crm_customer_duplicates', { p_customer: id })) : Promise.resolve({ data: [] }),
+    readOrThrow(
+      'Talep geçmişi',
+      ctx.supabase
+        .from('lead_activities')
+        .select('created_at, lead:leads!inner(customer_id)')
+        .eq('lead.customer_id', id)
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ),
   ]);
   for (const r of [leads, appointments, collections, contacts, links]) {
     const e = (r as { error?: { message: string } | null }).error;

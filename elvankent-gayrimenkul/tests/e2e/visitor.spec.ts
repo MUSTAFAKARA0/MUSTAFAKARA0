@@ -137,7 +137,7 @@ test.describe('Ziyaretçi', () => {
     await cards(page).first().getByRole('link').click();
     // Ofis sitesindeki ilan bağlantısı EİDS doğrulamalı değil: WhatsApp / Facebook / X'e gönderen paylaşım bağlantısı olmamalı
     await expect(page.locator('a[href*="wa.me/?text="], a[href*="facebook.com/sharer"], a[href*="x.com/intent"]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'İlan bağlantısını kopyala' }).first().click();
+    await page.getByRole('button', { name: 'Bağlantıyı kopyala' }).first().click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/ilan/');
   });
 

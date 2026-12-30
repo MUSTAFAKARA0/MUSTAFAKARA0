@@ -4,6 +4,7 @@ import { isOffSite } from '@/modules/properties/closed-day';
 import { withClosedOn } from '@/modules/properties/closed-read';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
 
@@ -20,7 +21,7 @@ export interface Member {
 
 /** İstek başına bir kez (React cache): aynı sayfada atama ve ad gösterimi aynı listeyi kullanır */
 export const getMembers = cache(async (ctx: OrgContext): Promise<Member[]> => {
-  const { data } = await ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id });
+  const { data } = await readOrThrow('Ekip listesi', ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }));
   return (data ?? []).filter((m) => m.status === 'active').map((m) => ({ id: m.user_id, name: m.full_name || m.email || 'Kullanıcı' }));
 });
 
@@ -130,6 +131,7 @@ export async function leadStatusCounts(ctx: OrgContext): Promise<Record<LeadStat
   const statuses: LeadStatus[] = ['new', 'contacted', 'meeting', 'appointment', 'follow_up', 'closed', 'cancelled'];
   const base = () => ctx.supabase.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).is('deleted_at', null);
   const results = await Promise.all([base(), ...statuses.map((s) => base().eq('status', s))]);
+  for (const { error } of results) if (error) throw new Error(`Talep sayıları yüklenemedi: ${error.message}`);
   const counts = { all: results[0].count ?? 0 } as Record<LeadStatus | 'all', number>;
   statuses.forEach((s, i) => (counts[s] = results[i + 1].count ?? 0));
   return counts;
@@ -137,23 +139,26 @@ export async function leadStatusCounts(ctx: OrgContext): Promise<Record<LeadStat
 
 export async function getLeadDetail(ctx: OrgContext, id: string) {
   if (!isUuid(id)) return null;
-  const { data: lead } = await ctx.supabase
-    .from('leads')
-    .select(
-      'id, organization_id, status, source, intent, message, budget_min, budget_max, currency, desired_location, details, assigned_to, next_follow_up_at, closed_at, created_at, updated_at, deleted_at, customer_id, ' +
-        'customer:customers(id, full_name, phone, email, notes, kvkk_consent_at, created_at), property:properties(id, title, reference_no, slug, status, price, currency, listing_type)',
-    )
-    .eq('id', id)
-    .eq('organization_id', ctx.org.id)
-    .maybeSingle();
+  const { data: lead } = await readOrThrow(
+    'Talepler',
+    ctx.supabase
+      .from('leads')
+      .select(
+        'id, organization_id, status, source, intent, message, budget_min, budget_max, currency, desired_location, details, assigned_to, next_follow_up_at, closed_at, created_at, updated_at, deleted_at, customer_id, ' +
+          'customer:customers(id, full_name, phone, email, notes, kvkk_consent_at, created_at), property:properties(id, title, reference_no, slug, status, price, currency, listing_type)',
+      )
+      .eq('id', id)
+      .eq('organization_id', ctx.org.id)
+      .maybeSingle(),
+  );
   if (!lead) return null;
   const l = lead as unknown as Record<string, unknown> & { customer_id: string; customer: unknown; property: unknown };
   const [activities, appointments, otherLeads] = await Promise.all([
-    ctx.supabase.from('lead_activities').select('id, kind, body, metadata, created_by, created_at').eq('lead_id', id).order('created_at', { ascending: false }).limit(100),
+    readOrThrow('Talep geçmişi', ctx.supabase.from('lead_activities').select('id, kind, body, metadata, created_by, created_at').eq('lead_id', id).order('created_at', { ascending: false }).limit(100)),
     ctx.can('appointments.read')
-      ? ctx.supabase.from('appointments').select('id, scheduled_at, status, note, property:properties(title, reference_no)').eq('lead_id', id).order('scheduled_at', { ascending: false })
+      ? readOrThrow('Randevular', ctx.supabase.from('appointments').select('id, scheduled_at, status, note, property:properties(title, reference_no)').eq('lead_id', id).order('scheduled_at', { ascending: false }))
       : Promise.resolve({ data: [] }),
-    ctx.supabase.from('leads').select('id, status, source, created_at').eq('customer_id', l.customer_id).neq('id', id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+    readOrThrow('Talepler', ctx.supabase.from('leads').select('id, status, source, created_at').eq('customer_id', l.customer_id).neq('id', id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10)),
   ]);
   return {
     lead: {
@@ -238,20 +243,23 @@ export async function listCustomers(ctx: OrgContext, f: { q?: string; page: numb
 
 export async function getCustomerDetail(ctx: OrgContext, id: string) {
   if (!isUuid(id)) return null;
-  const { data: customer } = await ctx.supabase
-    .from('customers')
-    .select('id, full_name, phone, email, notes, source, kvkk_consent_at, created_at, updated_at, deleted_at')
-    .eq('id', id)
-    .eq('organization_id', ctx.org.id)
-    .maybeSingle();
+  const { data: customer } = await readOrThrow(
+    'Müşteriler',
+    ctx.supabase
+      .from('customers')
+      .select('id, full_name, phone, email, notes, source, kvkk_consent_at, created_at, updated_at, deleted_at')
+      .eq('id', id)
+      .eq('organization_id', ctx.org.id)
+      .maybeSingle(),
+  );
   if (!customer) return null;
   const [leads, appointments, collections] = await Promise.all([
-    ctx.supabase.from('leads').select('id, status, source, intent, created_at, property:properties(title, reference_no)').eq('customer_id', id).is('deleted_at', null).order('created_at', { ascending: false }),
+    readOrThrow('Talepler', ctx.supabase.from('leads').select('id, status, source, intent, created_at, property:properties(title, reference_no)').eq('customer_id', id).is('deleted_at', null).order('created_at', { ascending: false })),
     ctx.can('appointments.read')
-      ? ctx.supabase.from('appointments').select('id, scheduled_at, status, property:properties(title, reference_no)').eq('customer_id', id).order('scheduled_at', { ascending: false }).limit(20)
+      ? readOrThrow('Randevular', ctx.supabase.from('appointments').select('id, scheduled_at, status, property:properties(title, reference_no)').eq('customer_id', id).order('scheduled_at', { ascending: false }).limit(20))
       : Promise.resolve({ data: [] }),
     ctx.can('collections.manage')
-      ? ctx.supabase.from('collections').select('id, title, token, view_count, created_at, revoked_at, expires_at').eq('customer_id', id).order('created_at', { ascending: false })
+      ? readOrThrow('Sunumlar', ctx.supabase.from('collections').select('id, title, token, view_count, created_at, revoked_at, expires_at').eq('customer_id', id).order('created_at', { ascending: false }))
       : Promise.resolve({ data: [] }),
   ]);
   return {
@@ -325,9 +333,9 @@ export async function getPickerOptions(ctx: OrgContext, { onlyPublic = false, ke
   if (onlyPublic) props = props.in('status', ['published', 'sold', 'rented']);
   const [customers, properties] = await Promise.all([
     ctx.can('leads.read')
-      ? ctx.supabase.from('customers').select('id, full_name, phone').eq('organization_id', ctx.org.id).is('deleted_at', null).order('updated_at', { ascending: false }).limit(500)
+      ? readOrThrow('Müşteriler', ctx.supabase.from('customers').select('id, full_name, phone').eq('organization_id', ctx.org.id).is('deleted_at', null).order('updated_at', { ascending: false }).limit(500))
       : Promise.resolve({ data: [] }),
-    props,
+    readOrThrow('İlanlar', props),
   ]);
   type Prop = { id: string; title: string; reference_no: string; status: string };
   let listings = (properties.data ?? []) as Prop[];
@@ -391,12 +399,15 @@ export async function listCollections(ctx: OrgContext): Promise<CollectionRow[]>
 
 export async function getCollection(ctx: OrgContext, id: string) {
   if (!isUuid(id)) return null;
-  const { data } = await ctx.supabase
-    .from('collections')
-    .select('id, title, message, token, customer_id, expires_at, revoked_at, view_count, created_at, items:collection_items(property_id, note, sort_order)')
-    .eq('id', id)
-    .eq('organization_id', ctx.org.id)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Sunumlar',
+    ctx.supabase
+      .from('collections')
+      .select('id, title, message, token, customer_id, expires_at, revoked_at, view_count, created_at, items:collection_items(property_id, note, sort_order)')
+      .eq('id', id)
+      .eq('organization_id', ctx.org.id)
+      .maybeSingle(),
+  );
   if (!data) return null;
   const items = ((data.items ?? []) as { property_id: string; note: string | null; sort_order: number }[]).sort((a, b) => a.sort_order - b.sort_order);
   return { ...data, items };
@@ -417,13 +428,14 @@ export interface CollectionActivity {
 export async function getCollectionActivity(ctx: OrgContext, id: string): Promise<CollectionActivity> {
   const none: CollectionActivity = { available: false, firstOpenedAt: null, opens: 0, propertyViews: 0, appointmentRequests: [], feedback: [], lastEventDay: null };
   if (!isUuid(id)) return none;
+  const pending = { pendingSchema: true };
   const [col, opens, views, last, feedback, requests] = await Promise.all([
-    ctx.supabase.from('collections').select('first_opened_at').eq('id', id).eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'open'),
-    ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'view_property'),
-    ctx.supabase.from('collection_events').select('event_day').eq('collection_id', id).order('event_day', { ascending: false }).limit(1),
-    ctx.supabase.from('collection_feedback').select('property_id, reaction, updated_at').eq('collection_id', id).order('updated_at', { ascending: false }),
-    ctx.supabase.from('collection_appointment_requests').select('id, lead_id, property_id, created_at').eq('collection_id', id).order('created_at', { ascending: false }).limit(50),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collections').select('first_opened_at').eq('id', id).eq('organization_id', ctx.org.id).maybeSingle(), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'open'), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('id', { count: 'exact', head: true }).eq('collection_id', id).eq('kind', 'view_property'), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_events').select('event_day').eq('collection_id', id).order('event_day', { ascending: false }).limit(1), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_feedback').select('property_id, reaction, updated_at').eq('collection_id', id).order('updated_at', { ascending: false }), pending),
+    readOrThrow('Sunum etkinliği', ctx.supabase.from('collection_appointment_requests').select('id, lead_id, property_id, created_at').eq('collection_id', id).order('created_at', { ascending: false }).limit(50), pending),
   ]);
   // Geçiş öncesi veritabanında sütun / tablo yoktur: bölüm gizlenir, sayfa çalışmaya devam eder
   if (col.error || opens.error || views.error || last.error || feedback.error || requests.error) return none;

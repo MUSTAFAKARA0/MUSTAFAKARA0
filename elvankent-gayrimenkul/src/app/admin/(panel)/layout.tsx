@@ -35,7 +35,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
   // Marka (tema/logo) oturum bağlamıyla aynı çağrıda gelir (ek sorgu yok); rozet sayımı paralel
   const [tenant, newLeads, brand, subscription, setup, entitlement] = await Promise.all([
     getTenantFromRequest().catch(() => null),
-    // Menüde "yeni talep" rozeti: ofisin henüz ilgilenmediği talepler
+    // Menüde "yeni talep" rozeti: ofisin henüz ilgilenmediği talepler. Okunamazsa rozet çıkmaz, panel açılır
     ctx.can('leads.read')
       ? ctx.supabase
           .from('leads')
@@ -43,7 +43,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
           .eq('organization_id', ctx.org.id)
           .eq('status', 'new')
           .is('deleted_at', null)
-          .then((r) => r.count ?? 0)
+          .then((r) => (r.error ? 0 : (r.count ?? 0)))
       : Promise.resolve(0),
     getOrgBrand(),
     // KI-21: abonelik durum şeridi için son abonelik satırı (iptal/süresi dolmuş dahil; RLS: üyeler okur). Yalnız gösterim.
@@ -54,7 +54,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
-      .then((r) => r.data ?? null),
+      .then((r) => (r.error ? null : r.data)),
     // PILOT · ilk kurulum: kurulumu açık YENİ ofiste ayar yetkili kullanıcı odaklı akışa yönlenir. Tablo yoksa
     // (bekleyen migration I uygulanmamış) ya da eski ofiste satır 'legacy' → yönlendirme yok.
     ctx.can('settings.manage') ? getOrgSetup(ctx.supabase, ctx.org.id).then((r) => r.setup) : Promise.resolve(null),

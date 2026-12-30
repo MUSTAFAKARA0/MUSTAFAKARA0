@@ -569,6 +569,9 @@
   "fillPlaceholders",
   "markdownToPlainText"
  ],
+ "src/modules/content/move-address.ts": [
+  "moveRedirect"
+ ],
  "src/modules/content/plain-text.ts": [
   "markdownToPlainText"
  ],
@@ -821,7 +824,8 @@
   "getLeadStageHistory",
   "getPipelineSummary",
   "getStages",
-  "openLeadCounts"
+  "openLeadCounts",
+  "summaryTiles"
  ],
  "src/modules/crm/radar-cache.ts": [
   "RADAR_GAP_CACHE_MAX",
@@ -1096,9 +1100,6 @@
   "KarayLegalDoc",
   "findKarayLegal"
  ],
- "src/modules/karay/nav.ts": [
-  "KARAY_NAV"
- ],
  "src/modules/karay/notify.ts": [
   "notifyPlatformLead"
  ],
@@ -1259,6 +1260,13 @@
  ],
  "src/modules/monitoring/client.ts": [
   "reportClientError"
+ ],
+ "src/modules/monitoring/health.ts": [
+  "CheckState",
+  "HEALTH_TIMEOUT_MS",
+  "cachedFor",
+  "runCheck",
+  "runChecks"
  ],
  "src/modules/monitoring/report.ts": [
   "ErrorReport",
@@ -1603,6 +1611,11 @@
   "DistrictPlaces",
   "DistrictPlacesStore",
   "createDistrictPlaces"
+ ],
+ "src/modules/properties/duplicate.ts": [
+  "ListingParts",
+  "readListingParts",
+  "writeListingParts"
  ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",

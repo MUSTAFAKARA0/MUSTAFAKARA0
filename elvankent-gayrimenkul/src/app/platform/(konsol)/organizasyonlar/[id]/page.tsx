@@ -21,6 +21,7 @@ import { Progress } from '@/components/ui/progress';
 import { setOrganizationStatus } from '@/app/actions/platform';
 import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeDate } from '@/lib/format';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
 import { extensionAvailable, extensionTypeAvailable, periodPathsAvailable, siteOnlyAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
@@ -52,14 +53,14 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
   const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady, siteOnlyReady, siteOnlyRes, extensionTypeReady, periodPathsReady] = await Promise.all([
-    session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT }),
+    readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT })),
     listAuditLogs(session.supabase, { viewer: 'platform', orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
     getOwnerInvitation(session, id),
-    session.supabase.from('platform_org_notes').select('id, body, created_at, author_id').eq('organization_id', id).order('created_at', { ascending: false }).limit(30),
+    readOrThrow('Ofis notları', session.supabase.from('platform_org_notes').select('id, body, created_at, author_id').eq('organization_id', id).order('created_at', { ascending: false }).limit(30)),
     getOrgSetup(session.supabase, id),
-    session.supabase.from('site_configs').select('published').eq('organization_id', id).maybeSingle(),
-    session.supabase.rpc('org_entitlement', { p_org: id }),
+    readOrThrow('Site ayarları', session.supabase.from('site_configs').select('published').eq('organization_id', id).maybeSingle()),
+    readOrThrow('Abonelik durumu', session.supabase.rpc('org_entitlement', { p_org: id }), { pendingSchema: true }),
     // PX · fonksiyon yoksa uzatma formu kapalı gösterilir ve uyarı çalışan yola yönlendirir
     extensionAvailable(session.supabase),
     // TP · yalnız denemedeki ofiste sorulur; fonksiyon yoksa paket değişikliği kapalı gösterilir
@@ -71,7 +72,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     // IK · yoksa dönemi ileri alan plan / deneme işlemi ve iade kapalı gösterilir
     periodPathsAvailable(session.supabase),
   ]);
-  const policy = termPolicy(entitlement.error ? null : entitlement.data?.[0]);
+  const policy = termPolicy(entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
   const publishedFamily = ((siteRes.data?.published ?? null) as { style?: { origin?: { family?: string } } } | null)?.style?.origin?.family ?? null;
   const notes = notesRes.data ?? [];

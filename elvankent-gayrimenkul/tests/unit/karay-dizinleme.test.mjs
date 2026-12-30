@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire, register } from 'node:module';
 import { karayHostConfigFromEnv } from '../../src/platform/tenant/host.ts';
 import { ROBOTS_NOINDEX, karayHostsBuildWarning, robotsStaticHeaderRules, robotsTagForHost } from '../../src/platform/tenant/robots-tag.ts';
-import { STATIC_ASSET_PATHS } from '../../src/platform/tenant/hsts.ts';
 import { karayIndexableHere } from '../../src/modules/karay/site.ts';
 
 // Gerçek src/proxy.ts'i yüklemek için: 'next/server', 'next/headers' (uzantısız) ESM çözümlemesinde next/server.js'e eşlenir (yalnız bu test dosyası)

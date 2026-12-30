@@ -86,10 +86,10 @@ describe('YH-2 site haritası ve yayındaki ilan sayıları', async () => {
     assert.equal(result.combos['sale:daire'], 1150);
     for (const c of calls) assert.deepEqual([c.params.get('order'), c.params.get('status'), c.params.get('deleted_at')], ['id.asc', 'eq.published', 'is.null']);
   });
-  test('YH-2c sayfalardan biri okunamazsa yarım sayı gösterilmez (var olan boş durum)', async () => {
+  test('YH-2c sayfalardan biri okunamazsa yarım ya da sıfır sayı gösterilmez: hata verilir', async () => {
     const answer = ({ params }) => (params.get('offset') === '1000' ? { status: 500, body: { code: '57014', message: 'zaman aşımı' } } : times(2300, () => ({ slug: 'x', updated_at: 'y', listing_type: 'sale', category: 'konut', type: null })));
-    assert.deepEqual((await withPublicFake(answer, () => getSitemapProperties(ORG))).result, []);
-    assert.equal((await withPublicFake(answer, () => getInventoryCounts(ORG))).result.total, 0);
+    await assert.rejects(withPublicFake(answer, () => getSitemapProperties(ORG)), /yüklenemedi/);
+    await assert.rejects(withPublicFake(answer, () => getInventoryCounts(ORG)), /yüklenemedi/);
   });
   test('YH-2d tam 1.000 ilanda fazladan yalnız bir boş sayfa sorulur; daha azında tek istek', async () => {
     const run = (n) => withPublicFake(() => times(n, (i) => ({ slug: `i${i}`, updated_at: 'y' })), () => getSitemapProperties(ORG));
@@ -361,20 +361,12 @@ test('YH-10 organizasyon ayrıntısı: kullanıcı listesi 500 kişide kesilince
   assert.match(src, /n\.author_id \? \(emails\.get\(n\.author_id\) \?\? 'KARAYS ekibi'\) : 'silinmiş kullanıcı'/);
 });
 
-test('YH-11 okunamayan sayılar sessizce 0 olmaz: günlükte iz kalır, hata iletisi ve kişisel veri yazılmaz', async () => {
+test('YH-11 okunamayan sayılar 0 olarak gösterilmez: okuma hatası fırlatılır, sayfa hata ekranına düşer', async () => {
   const { listPlatformSites } = await import('@/modules/platform/queries');
   const { familyUsage } = await import('@/modules/platform/design-access');
   const { postCounts } = await import('@/modules/content/admin-queries');
-  const { supabase } = postgrestFake(() => ({ status: 500, body: { code: '57014', message: 'gizli@example.test' } }));
-  const logs = [];
-  const original = console.error;
-  console.error = (...args) => logs.push(args);
-  try {
-    assert.deepEqual(await listPlatformSites({ supabase }), []);
-    assert.equal((await familyUsage(supabase)).size, 0);
-    assert.equal((await postCounts(ctxOf(supabase))).all, 0);
-  } finally {
-    console.error = original;
-  }
-  assert.deepEqual(logs, ['site listesi okunamadı', 'tasarım ailesi kullanımı okunamadı', 'yazı sayıları okunamadı'].map((m) => [m, { code: '57014' }]));
+  const { supabase } = postgrestFake(() => ({ status: 500, body: { code: '57014', message: 'canceling statement' } }));
+  await assert.rejects(listPlatformSites({ supabase }), /Siteler yüklenemedi/);
+  await assert.rejects(familyUsage(supabase), /Site ayarları okunamadı/);
+  await assert.rejects(postCounts(ctxOf(supabase)), /Yazılar okunamadı/);
 });

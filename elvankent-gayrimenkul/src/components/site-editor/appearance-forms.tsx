@@ -111,7 +111,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
                     <p className="mt-2 text-[12px] text-warning">Önerilen paleti koyudur; bu sitede koyu görünüm kapalı olduğundan açık yedek renklerle çizilir.</p>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                    <Button type="button" size="sm" variant={selected ? 'soft' : 'primary'} aria-pressed={selected} aria-label={`${t.name} temasını seç`} onClick={() => setTheme(t.id)}>
+                    <Button type="button" size="sm" variant={selected ? 'soft' : 'primary'} aria-pressed={selected} aria-label={`${selected ? 'Seçili' : 'Bu temayı seç'}: ${t.name} temasını seç`} onClick={() => setTheme(t.id)}>
                       {selected ? (
                         <>
                           <Check /> Seçili

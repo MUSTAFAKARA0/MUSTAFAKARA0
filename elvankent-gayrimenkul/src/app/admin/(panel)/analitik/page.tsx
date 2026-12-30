@@ -9,6 +9,7 @@ import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
 import { formatNumber } from '@/lib/format';
 import { cn, firstParam, one } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { LEAD_SOURCE_LABELS } from '@/modules/crm/constants';
 import type { ListingStatus } from '@/modules/properties/constants';
 import { requireCustomerAreaPage, requirePagePermission, type OrgContext } from '@/platform/auth/session';
@@ -136,14 +137,17 @@ async function EngagementTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: R
   const canLeads = ctx.can('leads.read');
 
   const [periodRes, statsRes] = await Promise.all([
-    ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days }),
-    ctx.supabase
-      .from('property_stats')
-      .select('property_id, view_count, phone_click_count, whatsapp_click_count, contact_form_count, favorite_count, share_count, property:properties(id, title, reference_no, status, deleted_at)')
-      .eq('organization_id', ctx.org.id)
-      .order(SORTS[sort].column, { ascending: false })
-      .order('property_id')
-      .limit(50),
+    readOrThrow('Özet', ctx.supabase.rpc('org_dashboard', { p_org: ctx.org.id, p_days: days })),
+    readOrThrow(
+      'İlan sayaçları',
+      ctx.supabase
+        .from('property_stats')
+        .select('property_id, view_count, phone_click_count, whatsapp_click_count, contact_form_count, favorite_count, share_count, property:properties(id, title, reference_no, status, deleted_at)')
+        .eq('organization_id', ctx.org.id)
+        .order(SORTS[sort].column, { ascending: false })
+        .order('property_id')
+        .limit(50),
+    ),
   ]);
   const d = periodRes.data as unknown as Period | null;
   const rows = (statsRes.data ?? []).map((r) => ({ ...r, property: one(r.property as PropertyRel | PropertyRel[] | null) })).filter((r) => r.property);

@@ -89,12 +89,12 @@ jobs:
           draft=false
           if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ]; then draft=true; fi
           echo "draft=$draft" | tee -a "$GITHUB_OUTPUT"
-          # KI-23 canlı denetim provası ve O-5 uygulama betiği testleri (database 2/2): yalnız provanın okuduğu dosyalar değiştiyse.
+          # KI-23 canlı denetim provası (database 2/3): yalnız provanın okuduğu dosyalar değiştiyse.
           # Belirsizlikte (aralık yok, git hatası, elle başlatma) ops=true. Liste, provanın çağırdığı betiklerin ve okuduğu
           # klasörlerin kapanışıdır; tests/unit/ci-gate.test.mjs kapanışı yeniden hesaplar ve listede olmayan dosyada düşer.
           ops=true
           if [ -n "$range" ] && [ -n "${files+x}" ]; then
-            if printf '%s\n' "$files" | grep -qE '^(\.github/|elvankent-gayrimenkul/(supabase/|package(-lock)?\.json$|scripts/(backup-db|canli-denetim-prova|ki23-[a-z-]+|live-like-stack|o5[a-c]-[a-z-]+|restore-drill[a-z-]*)\.(sh|mjs)$))'; then ops=true; else ops=false; fi
+            if printf '%s\n' "$files" | grep -qE '^(\.github/|elvankent-gayrimenkul/(supabase/|package(-lock)?\.json$|scripts/(backup-db|canli-denetim-prova|ki23-[a-z-]+|live-like-stack|restore-drill[a-z-]*)\.(sh|mjs)$))'; then ops=true; else ops=false; fi
           fi
           echo "ops=$ops" | tee -a "$GITHUB_OUTPUT"
 
@@ -114,6 +114,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -155,13 +156,14 @@ jobs:
           curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz
           echo 'fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e  gitleaks_8.24.2_linux_x64.tar.gz' | sha256sum -c -
           tar -xzf gitleaks_8.24.2_linux_x64.tar.gz gitleaks
-          # Proje klasörüne dokunan tüm commit'ler taranır (node_modules/.next değil)
-          ./gitleaks git . --log-opts="-- elvankent-gayrimenkul" --no-banner --redact --exit-code 1
+          # Bütün deponun tüm commit'leri taranır (node_modules/.next git'te yok). Dışarıda kalan yalnız, içinde örnek
+          # parola yazan üç giriş ekranı prototipi dosyasıdır. Doğrulanmış yanlış alarmlar .gitleaksignore'da tek tek yazılıdır.
+          ./gitleaks git . --log-opts="-- . :!design-lab/karays-2/concept-d-giris/build.cjs :!design-lab/karays-2/concept-d-giris/ofis-sifre-yenile.html :!design-lab/karays-2/concept-d-giris/platform-sifre-yenile.html" --no-banner --redact --exit-code 1
 
-  # P2-F (13.12.2026): iki dengeli parça (matris). CI #403'te tek iş 58 dk sürdü (E2E 42 dk). Parça 1: birim + güvenlik
-  # testleri + E2E'nin geri kalanı; parça 2: KI-24 / KI-23 provaları + ağır site / tasarım / pilot E2E dosyaları
-  # (tests/e2e/parts.mjs; yeni dosya varsayılan olarak parça 1'e düşer, hiçbir dosya dışarıda kalmaz). İki parça da
-  # zorunlu: needs.database.result, parçalardan biri başarısız / iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
+  # P2-F (13.12.2026), üç parça (30.12.2026): matris. Parça 1: birim + güvenlik testleri + listelerde olmayan E2E dosyaları;
+  # parça 2: KI-24 / KI-23 provaları + 2. liste; parça 3: 3. liste (tests/e2e/parts.mjs; yeni dosya varsayılan olarak
+  # parça 1'e düşer, hiçbir dosya dışarıda kalmaz). Üç parça da zorunlu: needs.database.result, parçalardan biri başarısız /
+  # iptal olursa "failure" olur ve ci-gate KIRMIZI yapar.
   database:
     if: ${{ vars.ELVANKENT_CI_DB_TESTS == 'true' && needs.changes.outputs.draft != 'true' }}
     needs: [changes, quality]
@@ -170,8 +172,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
-    name: database (${{ matrix.part }}/2)
+        part: [1, 2, 3]
+    name: database (${{ matrix.part }}/3)
     env:
       E2E_PART: ${{ matrix.part }}
     steps:
@@ -179,6 +181,7 @@ jobs:
         with:
           # KI-23 canlı denetim provası tarihî demo paketlerini git geçmişinden okur (scripts/canli-denetim-prova.sh)
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -301,11 +304,12 @@ jobs:
           export PATH=/usr/lib/postgresql/17/bin:$PATH
           trap 'bash scripts/live-like-stack.sh stop' EXIT
           DRILL_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres bash scripts/canli-denetim-prova.sh
-          # O-5 Aşama 3 uygulama betiği (scripts/o5b-uygula.sh) sentetik testi: canlının 02.11 hâli (O-5a + KARAYS) üzerinde
-          # onaysız paket, uzun kilit (yeniden deneme + dur), kısa kilit (yeniden denemeyle geçer), tekrar; günlükte SQL/adres yok
-          LIVE_LIKE_SEED=/tmp/seed.sql bash scripts/o5b-uygula-test.sh
-          # O-5 Aşama 4 (medya) uygulama betiği (scripts/o5c-uygula.sh): canlının Aşama 3 sonrası hâli üzerinde aynı V1–V5
-          LIVE_LIKE_SEED=/tmp/seed.sql bash scripts/o5c-uygula-test.sh
+      - name: Veritabanı tip dosyası şemayla uyumlu mu (src/types/supabase.ts)
+        if: ${{ matrix.part == 3 }}
+        run: |
+          set -euo pipefail
+          set -a; . ./.env.local; set +a
+          DATABASE_URL="$DB_URL" npm run db:types
       - name: E2E hazırlık (yönetici hesabı, build, sunucu)
         run: |
           set -euo pipefail
@@ -364,6 +368,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22

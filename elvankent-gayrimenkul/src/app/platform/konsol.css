@@ -49,6 +49,7 @@ html[data-surface='platform'] .konsol {
   --muted-foreground: var(--k-ink-2);
   --border: var(--k-line);
   --border-strong: var(--k-line-ui);
+  --field-border: color-mix(in srgb, var(--k-ink-2) 65%, var(--k-surf));
   --primary: var(--k-brand);
   --primary-fg: var(--k-on-brand);
   --primary-hover: var(--k-brand-hover);

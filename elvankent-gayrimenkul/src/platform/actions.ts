@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import '@/lib/zod-tr';
+import { ReadError } from '@/lib/supabase/read';
 
 /**
  * Sunucu işlemlerinin (server action) standart dönüş tipi. Kullanıcıya her
@@ -7,7 +8,8 @@ import '@/lib/zod-tr';
  * denenebilir olup olmadığını anlatan Türkçe bir mesaj döner.
  */
 export type ActionResult<T = null> =
-  | { ok: true; data: T; message?: string }
+  /** warning: işlem yapıldı ama bir parçası eksik kaldı; başarı iletisi yerine gösterilir */
+  | { ok: true; data: T; message?: string; warning?: string }
   | { ok: false; error: string; code?: string; fieldErrors?: Record<string, string[]> };
 
 export class ActionError extends Error {
@@ -134,6 +136,8 @@ export function mapDbError(error: DbErrorLike): string {
   if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   if (key === 'site_only_mode' && error.hint) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
+  // Okuma süre sınırı (lib/supabase/read-deadline.ts)
+  if (key.startsWith('AbortError:')) return 'Veritabanı zamanında yanıt vermedi. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.';
   // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
   if (error.code === '23514' && key.includes('leads_budget_range')) return 'En fazla bütçe, en az bütçeden küçük olamaz.';
   if (error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
@@ -168,6 +172,10 @@ export function toActionFailure(error: unknown): { ok: false; error: string; cod
     }
     return { ok: false, error: 'Lütfen işaretli alanları kontrol edin.', code: 'validation', fieldErrors };
   }
+  if (error instanceof ReadError) {
+    console.warn('[action] read error', { code: error.code, message: error.message });
+    return { ok: false, error: 'Kayıtlar şu anda okunamadı. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.', code: 'read_failed' };
+  }
   if (error && typeof error === 'object' && 'message' in error && ('code' in error || 'details' in error)) {
     const e = error as DbErrorLike;
     console.warn('[action] db error', { code: e.code, message: e.message });
@@ -190,10 +198,21 @@ export function assertNoDbError(error: DbErrorLike | null | undefined): void {
   if (error) throw Object.assign(new ActionError(mapDbError(error), error.message), { cause: error });
 }
 
-export async function runAction<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {
+/** runAction içindeki işlev, eksik kalan parça varsa sonucunu bununla döndürür */
+export class PartialSuccess<T> {
+  readonly data: T;
+  readonly warning: string;
+  constructor(data: T, warning: string) {
+    this.data = data;
+    this.warning = warning;
+  }
+}
+
+export async function runAction<T>(fn: () => Promise<T | PartialSuccess<T>>, message?: string): Promise<ActionResult<T>> {
   try {
-    const data = await fn();
-    return { ok: true, data, message };
+    const result = await fn();
+    if (result instanceof PartialSuccess) return { ok: true, data: result.data, warning: result.warning };
+    return { ok: true, data: result, message };
   } catch (error) {
     return toActionFailure(error);
   }

@@ -5,6 +5,7 @@ import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel } from '@/compon
 import { formatListingPrice, formatPhoneDisplay } from '@/lib/format';
 import { firstParam } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import { searchPanelListings } from '@/modules/properties/panel-search';
 import { requirePageContext } from '@/platform/auth/session';
 
@@ -25,18 +26,21 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
     ? await Promise.all([
         ctx.can('properties.read') ? searchPanelListings(ctx.supabase, ctx.org.id, q) : [],
         ctx.can('leads.read')
-          ? ctx.supabase
-              .from('customers')
-              .select('id, full_name, phone, email')
-              .eq('organization_id', ctx.org.id)
-              .is('deleted_at', null)
-              .or(
-                [turkishMatch('full_name', q), q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
-                  .filter(Boolean)
-                  .join(','),
-              )
-              .order('updated_at', { ascending: false })
-              .limit(20)
+          ? readOrThrow(
+            'Müşteriler',
+            ctx.supabase
+                .from('customers')
+                .select('id, full_name, phone, email')
+                .eq('organization_id', ctx.org.id)
+                .is('deleted_at', null)
+                .or(
+                  [turkishMatch('full_name', q), q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
+                    .filter(Boolean)
+                    .join(','),
+                )
+                .order('updated_at', { ascending: false })
+                .limit(20),
+          )
           : Promise.resolve({ data: [] }),
       ])
     : [[], { data: [] }];
