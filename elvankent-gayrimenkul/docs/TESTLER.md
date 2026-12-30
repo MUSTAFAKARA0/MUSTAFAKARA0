@@ -23,15 +23,15 @@
 
 ## Kod kapsamı (yalnız birim testleri)
 
-- Komut: `npm run test:kapsam` (dosya dosya: `npm run test:kapsam -- --dosyalar`). Node'un yerleşik ölçümü kullanılır; ek paket yoktur. CI'da koşmaz, sınır koymaz.
+- Komut: `npm run test:kapsam` (dosya dosya: `npm run test:kapsam -- --dosyalar`). Node'un yerleşik ölçümü kullanılır; ek paket yoktur. Her test dosyası ayrı ölçülür, çalışan satırlar birleştirilir; aynı kodda aynı sayı çıkar (yaklaşık bir dakika). CI'da koşmaz, sınır koymaz.
 - **30.12.2026 ölçümü:** birim testlerinin yüklediği 282 dosyada satırların %91,0'i çalışıyor. `src` altındaki 846 dosyanın tamamına oranı %26,4.
 - **Neyi saymaz:** güvenlik ve tarayıcı testlerinin çalıştırdığı kod. Sayfa ve bileşenler (`.tsx`) Node'da çalışmadığı için birim testlerinde yüklenmez; bunları tarayıcı testleri dener. Bu yüzden iki sayı da ürünün gerçekte ne kadarının sınandığını tek başına göstermez.
 
 | Alan | Yüklenen / toplam dosya | Yüklenen dosyalarda | Bütün kodda |
 | --- | --- | --- | --- |
-| `src/modules` | 134 / 163 | %88,1 | %77,2 |
-| `src/platform` | 26 / 48 | %94,1 | %85,0 |
-| `src/lib` | 34 / 41 | %92,2 | %83,2 |
+| `src/modules` | 134 / 163 | %88,1 | %77,1 |
+| `src/platform` | 26 / 48 | %93,9 | %84,9 |
+| `src/lib` | 34 / 41 | %93,0 | %83,9 |
 | `src/site-factory` | 28 / 29 | %100,0 | %97,7 |
 | `src/theme-engine` | 12 / 15 | %100,0 | %80,4 |
 | `src/app` (sayfa ve eylemler) | 8 / 197 | %90,7 | %5,8 |
