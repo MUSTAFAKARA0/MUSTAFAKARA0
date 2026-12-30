@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { readOrThrow } from '@/lib/supabase/read';
 import { z } from 'zod';
 import { isLocalDay } from '@/modules/crm/calendar-schema';
 import { canWriteTasks } from '@/modules/crm/tasks';
@@ -94,7 +95,7 @@ export async function rescheduleAppointment(input: z.input<typeof apptSchema>): 
       .maybeSingle();
     assertNoDbError(error);
     if (!data) {
-      const { data: exists } = await ctx.supabase.from('appointments').select('id, status').eq('id', d.id).eq('organization_id', ctx.org.id).maybeSingle();
+      const { data: exists } = await readOrThrow('Randevular', ctx.supabase.from('appointments').select('id, status').eq('id', d.id).eq('organization_id', ctx.org.id).maybeSingle());
       if (!exists) throw new NotFoundError();
       if (exists.status !== 'requested' && exists.status !== 'confirmed')
         throw new ActionError('Tamamlanan ya da iptal edilen randevunun zamanı değiştirilemez.');
@@ -104,7 +105,7 @@ export async function rescheduleAppointment(input: z.input<typeof apptSchema>): 
     let conflicts = 0;
     if (data.assigned_to) {
       const end = new Date(new Date(start).getTime() + d.duration * 60_000).toISOString();
-      const { data: around } = await ctx.supabase
+      const { data: around, error: aroundError } = await ctx.supabase
         .from('appointments')
         .select('id, scheduled_at, duration_minutes')
         .eq('organization_id', ctx.org.id)
@@ -113,6 +114,8 @@ export async function rescheduleAppointment(input: z.input<typeof apptSchema>): 
         .neq('id', d.id)
         .lt('scheduled_at', end)
         .gte('scheduled_at', new Date(new Date(start).getTime() - 8 * 3_600_000).toISOString());
+      // Randevu taşındı; çakışma bilgisi okunamazsa işlem başarısız gösterilmez
+      if (aroundError) console.warn('[randevu] çakışma bilgisi okunamadı', { code: aroundError.code });
       conflicts = (around ?? []).filter((a) => new Date(a.scheduled_at).getTime() + a.duration_minutes * 60_000 > new Date(start).getTime()).length;
     }
     refresh();

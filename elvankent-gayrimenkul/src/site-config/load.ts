@@ -7,6 +7,7 @@ import { applyBrandDraft, hasBrandDraft } from '@/site-config/brand';
 import { getTenant, requireTenant, type Tenant } from '@/platform/tenant/tenant';
 import { resolveStyle, type ResolvedStyle } from '@/theme-engine/themes';
 import { isIndexable } from '@/lib/site-env';
+import { readOrThrow } from '@/lib/supabase/read';
 import { siteNoindex } from '@/modules/seo/site-metadata';
 
 /** Kiracı sitesinin o istekteki görünümü */
@@ -63,7 +64,7 @@ export function publishedSiteView(tenant: Tenant): SiteView {
 const loadPreviewDraft = cache(async (orgId: string): Promise<unknown | null> => {
   if ((await previewOrgId()) !== orgId) return null;
   const service = createServiceClient();
-  const { data } = service ? await service.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle() : { data: null };
+  const { data } = service ? await readOrThrow('Site ayarları', service.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle()) : { data: null };
   return data ? data.draft : null;
 });
 

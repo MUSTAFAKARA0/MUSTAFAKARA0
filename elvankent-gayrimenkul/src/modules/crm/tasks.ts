@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import { isUuid, one } from '@/lib/utils';
 import { turkishPattern } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import { assertNoDbError, NotFoundError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
@@ -265,13 +266,16 @@ export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ avai
 
 export async function getTaskEvents(ctx: OrgContext, taskId: string): Promise<TaskEventView[]> {
   if (!canReadTasks(ctx) || !isUuid(taskId)) return [];
-  const { data, error } = await ctx.supabase
-    .from('task_events')
-    .select('id, version, action, changes, changed_by, created_at')
-    .eq('task_id', taskId)
-    .order('version', { ascending: false })
-    .limit(100);
-  if (error) return [];
+  const { data } = await readOrThrow(
+    'Görev geçmişi',
+    ctx.supabase
+      .from('task_events')
+      .select('id, version, action, changes, changed_by, created_at')
+      .eq('task_id', taskId)
+      .order('version', { ascending: false })
+      .limit(100),
+    { pendingSchema: true },
+  );
   const names = new Map((await getMembers(ctx)).map((m) => [m.id, m.name]));
   return (data ?? []).map((e) => ({
     id: e.id,

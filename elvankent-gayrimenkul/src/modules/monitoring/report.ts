@@ -10,7 +10,8 @@ import { siteEnv } from '@/lib/site-env';
  *
  * Gizlilik: istek başlıkları, çerezler, form verisi ve sorgu parametreleri
  * (ör. şifre sıfırlama kodu) ASLA gönderilmez; mesajlardaki e-posta, telefon
- * ve uzun anahtar benzeri değerler maskelenir.
+ * ve uzun anahtar benzeri değerler maskelenir; veritabanı hatasındaki kayıt içeriği atılır.
+ * Sınır: başka yerden gelen düz metindeki kişi adı tanınmaz.
  */
 
 export interface ErrorReport {
@@ -28,9 +29,18 @@ export interface ErrorReport {
 
 const MAX = 1000;
 
+/** Hata metninin sonu: ek kod, yığın izi ya da metnin kendisi biter */
+const END = String.raw`(?=\s*(?:\(code=|\n\s+at |$))`;
+/** Veritabanının hata iletisine kattığı kayıt içeriği; kural adı, sütun adları ve hata kodu kalır */
+const ROW_CONTENT: [RegExp, string][] = [
+  [new RegExp(String.raw`(Failing row contains )\([\s\S]*?${END}`, 'g'), '$1([satır])'],
+  [/(Key \([^)\n]*\))=\([\s\S]*?\)(?= (?:already exists|is not present|is still referenced|conflicts with|is duplicated))/g, '$1=([değer])'],
+  [/((?:invalid input (?:syntax|value)|malformed \w+ literal|out of range)[^"\n]*: )"[\s\S]*?"(?=\s|$)/g, '$1"[değer]"'],
+];
+
 export function scrub(value: string | undefined, max = MAX): string | undefined {
   if (!value) return value;
-  return value
+  return ROW_CONTENT.reduce((text, [pattern, to]) => text.replace(pattern, to), value)
     .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, '[e-posta]')
     .replace(/\+?\d[\d\s()-]{8,}\d/g, '[telefon]')
     .replace(/\b(ey[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b/g, '[jwt]')

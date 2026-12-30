@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { officeSiteHref, qrAddressMissing } from '@/modules/properties/site-links';
 import { getOrgContext } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -19,12 +20,15 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
   const { id } = await params;
   if (!isUuid(id)) return new Response('Not found', { status: 404 });
 
-  const { data: property } = await ctx.supabase
-    .from('properties')
-    .select('slug, reference_no, organization_id')
-    .eq('id', id)
-    .eq('organization_id', ctx.org.id)
-    .maybeSingle();
+  const { data: property } = await readOrThrow(
+    'İlanlar',
+    ctx.supabase
+      .from('properties')
+      .select('slug, reference_no, organization_id')
+      .eq('id', id)
+      .eq('organization_id', ctx.org.id)
+      .maybeSingle(),
+  );
   if (!property) return new Response('Not found', { status: 404 });
 
   const tenant = await getTenant(ctx.org.slug);

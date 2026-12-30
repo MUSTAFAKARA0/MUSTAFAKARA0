@@ -1,5 +1,6 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
+import { readOrThrow } from '@/lib/supabase/read';
 import { getListingAround } from '@/modules/content/listing-around';
 import { getPublishedPosts, getRegionPages } from '@/modules/content/queries';
 import { parseListingQuery } from '@/modules/properties/filters';
@@ -48,7 +49,7 @@ export async function loadOfficePreview(familyId: unknown, surface: PreviewSurfa
   if (!family) notFound();
   const [access, site, tenant] = await Promise.all([
     selectableFamilies(ctx.supabase, ctx.org.id),
-    ctx.supabase.from('site_configs').select('published').eq('organization_id', ctx.org.id).maybeSingle(),
+    readOrThrow('Site ayarları', ctx.supabase.from('site_configs').select('published').eq('organization_id', ctx.org.id).maybeSingle()),
     getTenant(ctx.org.slug),
   ]);
   if (!access.families.includes(family.id) || !tenant || tenant.id !== ctx.org.id) notFound();

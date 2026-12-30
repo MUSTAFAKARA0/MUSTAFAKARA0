@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { clientIp, UNKNOWN_CLIENT_IP } from '@/lib/client-ip';
 import { getRequestFingerprint } from '@/lib/request';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError } from '@/platform/actions';
 import { ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 import type { OrgContext } from '@/platform/auth/session';
@@ -153,12 +154,16 @@ export async function createMemberInvite(ctx: OrgContext, input: { email: string
 export async function resendMemberInvite(ctx: OrgContext, inviteId: string): Promise<MemberInviteDelivery> {
   requireEmail();
   const service = requireService();
-  const { data: current } = await ctx.supabase
-    .from('organization_member_invites')
-    .select('role')
-    .eq('id', inviteId)
-    .eq('organization_id', ctx.org.id)
-    .maybeSingle();
+  const { data: current } = await readOrThrow(
+    'Ekip davetleri',
+    ctx.supabase
+      .from('organization_member_invites')
+      .select('role')
+      .eq('id', inviteId)
+      .eq('organization_id', ctx.org.id)
+      .maybeSingle(),
+    { pendingSchema: true },
+  );
   if (!current) throw new ActionError(DB_ERRORS.not_found, 'not_found');
   const { token, hash } = createInvitationToken();
   const { data, error } = await service.rpc('org_member_invite_resend', {
@@ -192,12 +197,16 @@ export type PendingMemberInvite = {
 
 /** Bekleyen ekip davetleri (RLS: users.manage). Tablo yoksa (migration öncesi şema) boş liste. */
 export async function listPendingMemberInvites(ctx: OrgContext): Promise<PendingMemberInvite[]> {
-  const { data } = await ctx.supabase
-    .from('organization_member_invites')
-    .select('id, email, full_name, role, expires_at, last_sent_at, invited_by')
-    .eq('organization_id', ctx.org.id)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true });
+  const { data } = await readOrThrow(
+    'Ekip davetleri',
+    ctx.supabase
+      .from('organization_member_invites')
+      .select('id, email, full_name, role, expires_at, last_sent_at, invited_by')
+      .eq('organization_id', ctx.org.id)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true }),
+    { pendingSchema: true },
+  );
   const now = Date.now();
   return (data ?? []).map((i) => ({
     id: i.id,

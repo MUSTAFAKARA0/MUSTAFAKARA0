@@ -99,7 +99,7 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   }
 
   // Yönetim paneline erişim: en az bir aktif organizasyon üyeliği veya süper admin
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: memberships, error: membershipError }] = await Promise.all([
     supabase.from('profiles').select('is_super_admin, password_change_required').eq('id', data.user.id).maybeSingle(),
     supabase
       .from('organization_members')
@@ -107,6 +107,12 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
       .eq('user_id', data.user.id)
       .eq('status', 'active'),
   ]);
+  if (profileError || membershipError) {
+    // Üyelik okunamadı: "bir ofise bağlı değilsiniz" denmez
+    console.error('[auth] üyelik okunamadı', { code: (profileError ?? membershipError)?.code });
+    await supabase.auth.signOut();
+    return { error: 'Giriş şu anda tamamlanamadı. Birkaç saniye sonra tekrar deneyin.', email };
+  }
   const orgStatus = (m: NonNullable<typeof memberships>[number]) => (Array.isArray(m.organization) ? m.organization[0] : m.organization)?.status;
   const activeOrgIds = (memberships ?? []).filter((m) => orgStatus(m) === 'active').map((m) => m.organization_id);
   const isSuperAdmin = profile?.is_super_admin ?? false;
