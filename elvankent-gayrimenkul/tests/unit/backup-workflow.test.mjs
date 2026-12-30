@@ -36,6 +36,7 @@ describe('BK-02 yedek iş akışı', () => {
   test('log: kayıt sayısı / boyut yazılmaz; en az yetki', () => {
     assert.doesNotMatch(wf, /cut -d'\|'|ls -lh|cat "db-/);
     assert.match(wf, /permissions:\n\s+contents: read/);
+    assert.equal(wf.match(/uses: actions\/checkout@/g).length, wf.match(/persist-credentials: false/g)?.length, 'geçici kimlik sonraki adımlara kalmaz');
   });
 });
 
