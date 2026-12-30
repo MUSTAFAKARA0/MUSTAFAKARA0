@@ -363,6 +363,16 @@ describe('BK-04 toplu dosya kaybında eşitleme başlamaz', () => {
     assert.equal(r.status, 1);
     assert.match(r.stdout, /::error title=Toplu silme::/);
   });
+  test('birkaç ilanın kalıcı silinmesi geçer: 500 sınırı yedekteki dosyaların beşte biri aşılınca uygulanır', (t) => {
+    // Bir fotoğraf 7 dosyadır (özgün + 6 boyut). 40 ilan × 20 fotoğraf = 5600 dosya
+    const ilanlar = (silinenFoto, ek = 0) => (o) => { doldur(o, 'media-originals', 800, silinenFoto); doldur(o, 'media', 4800, silinenFoto * 6 + ek); };
+    const dort = denetle(t, ilanlar(80));
+    assert.equal(dort.status, 0, dort.stdout + dort.stderr);
+    assert.equal(denetle(t, ilanlar(160)).status, 0, 'tam beşte biri geçer');
+    const r = denetle(t, ilanlar(160, 1));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::toplam /);
+  });
   test('kaynak ya da yedek listelenemezse durur', (t) => {
     for (const LSF_HATA of ['supa/media', 'current/media']) {
       assert.notEqual(denetle(t, (o) => doldur(o, 'media', 3, 0), { LSF_HATA }).status, 0, LSF_HATA);

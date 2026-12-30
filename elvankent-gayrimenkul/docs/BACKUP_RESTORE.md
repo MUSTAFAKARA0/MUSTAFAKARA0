@@ -23,7 +23,7 @@
 1. `pg_dump --format=custom --no-owner` → `BACKUP_BUCKET/db/db-TARIH.dump` (okunabilirlik `pg_restore --list` ile doğrulanır). **Yetkiler (GRANT/REVOKE) yedekte kalır** — bkz. "Neden `--no-privileges` YOK".
 2. Kritik veri parmak izi (`supabase/ops/backup_fingerprint.sql`) → `db-TARIH.fingerprint.txt` ve tablo başına satır sayıları (`supabase/ops/backup_table_counts.sql`) → `db-TARIH.tables.txt`. **Dump ile aynı anlık görüntüden** alınır (`pg_export_snapshot` + `pg_dump --snapshot`): yedek sırasında yazılan veri karşılaştırmayı bozmaz. Anlık görüntü paylaşılamazsa (bağlantı havuzu işlem kipindeyse) yedek yine alınır, uyarı yazılır.
 3. `db-TARIH.sha256`: üç dosyanın SHA-256 özeti. Dört dosya depoya yüklendikten sonra `rclone check` ile depodakilerle karşılaştırılır.
-4. Toplu silme denetimi: eşitlemeden önce canlı ile yedek listelenir. Bir gecede **toplam 500'den çok** dosya ya da bir kovada **20'den çok ve yedekteki dosyaların yarısından çok** dosya silinmişse iş kırmızı biter; hiçbir dosya taşınmaz, saklama temizliği de koşmaz (bkz. "Toplu silme uyarısı"). Yalnız silinen dosyalara bakar; içeriği değişen dosyayı saymaz.
+4. Toplu silme denetimi: eşitlemeden önce canlı ile yedek listelenir. Bir gecede bütün kovalarda **toplam 500'den çok ve yedekteki bütün dosyaların beşte birinden çok** dosya ya da bir kovada **20'den çok ve yedekteki dosyaların yarısından çok** dosya silinmişse iş kırmızı biter; hiçbir dosya taşınmaz, saklama temizliği de koşmaz (bkz. "Toplu silme uyarısı"). Yalnız silinen dosyalara bakar; içeriği değişen dosyayı saymaz.
 5. Storage kovaları (`media-originals`, `media`, `branding`, `property-images`) → `BACKUP_BUCKET/storage/current/…` (rclone sync; silinen/değişen dosyalar `storage/deleted/TARIH/…` altına taşınır).
 6. Saklama: veritabanı yedekleri (dört dosya birlikte) `BACKUP_RETENTION_DAYS` gün. Silinen dosyaların kopyaları 90 gün: süre dosyanın tarihinden değil, `storage/deleted/TARIH` klasör adındaki günden sayılır; 90 günü dolan klasör bütünüyle silinir. Adı bu biçimde olmayan klasöre dokunulmaz.
 
@@ -38,6 +38,16 @@ Güvenlik ve görünürlük:
 - İzin: yalnızca `contents: read`. Yedek kovası **özel** olmalıdır (orijinal fotoğraflar `media-originals` dahil).
 
 ### Toplu silme uyarısı
+Sınır fotoğraf değil **dosya** sayar ve bütün ofislerin toplamına bakar. Bir fotoğraf en çok 7 dosyadır (özgün + 6 boyut); 20 fotoğraflı ilan yaklaşık 140, 50 fotoğraflı ilan 350 dosyadır.
+
+| Yedekteki dosya | Toplam sınırı | Yaklaşık karşılığı (20 fotoğraflı ilan) |
+| --- | --- | --- |
+| 2.500'e kadar | 500'den çok silme | Aynı gece 4 ilanın kalıcı silinmesi yedeği durdurur; elle onay gerekir |
+| 5.600 (40 ilan) | 1.120'den çok silme | 8 ilan geçer, 9 ilan durdurur |
+| 14.000 (100 ilan) | 2.800'den çok silme | 20 ilan geçer, 21 ilan durdurur |
+
+Depo büyüdükçe sınır da büyür: bir ofisin bütün dosyaları gitse bile toplamın beşte birini ve kovanın yarısını geçmiyorsa uyarı çıkmaz. Silinenler o durumda da `storage/deleted/TARIH` altında 90 gün durur.
+
 "Toplu silme" hatası çıkan gecede veritabanı yedeği alınmıştır; fotoğraf yedeği bir önceki gecenin hâliyle durur ve o günkü yeni dosyalar yedeklenmez. Aynı gün bakın:
 
 1. Hangi dosyalar gitmiş, kendi bilgisayarınızda listeleyin (yalnız okur; `supa` ve `dest` uzakları iş akışındaki ayarlarla tanımlı olmalı). Her kova için:
@@ -185,6 +195,7 @@ Sahte dosya ve sahte müşteriyle; canlı veritabanına ve canlı depoya bağlan
 | Silmeleri yineleme: üç müşterili kopya yedeklendi, sonra asılda biri anonimleştirildi, biri kalıcı silindi; yedek ayrı veritabanına yüklendi (PostgreSQL 17) | Geri yüklemede ikisi de geri geldi. Belgedeki komut `{"purged": 1, "anonymized": 1}` ve 0 yazdı; silinen yok, anonim olan anonim, üçüncü müşteri olduğu gibi. İkinci çalıştırma hiçbir şeyi değiştirmedi |
 | Silinen dosyanın kopyası: iş akışının adımları rclone v1.75.2 ile yerel S3 sunucusunda | 100 gün önce yüklenip silinen dosyanın kopyası temizlikten sonra duruyor; 90 ve 95 günlük silme klasörleri gitti, 89 günlük duruyor |
 | Toplu silme: aynı ortamda bir kovadaki 39 dosyanın 32'si silindi | Denetim hata ile durdu; yedekteki dosyalar aynı kaldı. Onayla çalıştırınca silinenler `storage/deleted` altına taşındı |
+| Toplam sınırı: aynı ortamda 40 ilan × 20 fotoğraf (5.600 dosya) | 4 ilanın silinmesi (560 dosya) geçti ve kopyaları `storage/deleted` altına taşındı. Kalan 5.040 dosyanın 1.120'si silinince denetim hata ile durdu; hiçbir dosya taşınmadı |
 
 ## Doğrulama kaydı (FAZ 3, yerel, 11.10.2026)
 

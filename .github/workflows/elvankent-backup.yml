@@ -201,9 +201,11 @@ jobs:
           TOPLU_SILME_ONAYI: ${{ inputs.toplu_silme_onayi }}
         run: |
           set -euo pipefail
-          TOPLAM_SINIR=500 # bütün kovalarda bir gecede
+          # Bir fotoğraf 7 dosyadır (özgün + 6 boyut): yalnız sayıya bakılsa birkaç ilanın kalıcı silinmesi yedeği durdururdu
+          TOPLAM_SINIR=500 # bütün kovalarda bu sayıdan çok VE yedekteki bütün dosyaların beşte birinden çok
           KOVA_SINIR=20    # bir kovada bu sayıdan çok VE yedekteki dosyaların yarısından çok
           toplam=0
+          toplam_yedekte=0
           asan=""
           # Listelenemeyen kova denetlenmiş sayılmaz: iş durur. rclone hatası maskelenmiş özetle yazılır
           listele() { # <uzak yol> <kova> <çıktı dosyası>
@@ -224,9 +226,10 @@ jobs:
             yedekte=$(wc -l < "$RUNNER_TEMP/yedek.txt")
             rm -f "$RUNNER_TEMP/canli.txt" "$RUNNER_TEMP/yedek.txt"
             toplam=$((toplam + silinen))
+            toplam_yedekte=$((toplam_yedekte + yedekte))
             if [ "$silinen" -gt "$KOVA_SINIR" ] && [ $((silinen * 2)) -gt "$yedekte" ]; then asan="$asan$b "; fi
           done
-          if [ "$toplam" -gt "$TOPLAM_SINIR" ]; then asan="${asan}toplam "; fi
+          if [ "$toplam" -gt "$TOPLAM_SINIR" ] && [ $((toplam * 5)) -gt "$toplam_yedekte" ]; then asan="${asan}toplam "; fi
           if [ -z "$asan" ]; then echo "Silinen dosya sayısı sınırın altında."; exit 0; fi
           if [ "${TOPLU_SILME_ONAYI:-}" = true ]; then
             echo "::warning title=Toplu silme onaylandı::${asan}için sınır aşıldı; elle verilen onayla devam ediliyor"
