@@ -87,7 +87,7 @@ const { withSessionReader } = await import('@/site-config/site-reader');
 
 describe('liste ve izin okumaları', async () => {
   const { getTaskEvents } = await import('@/modules/crm/tasks');
-  const { getPipelineSummary } = await import('@/modules/crm/pipeline');
+  const { getCustomerTimeline, getPipelineSummary, summaryTiles } = await import('@/modules/crm/pipeline');
   const { getCollectionActivity } = await import('@/modules/crm/admin-queries');
   const { grantedFamilies, selectableFamilies } = await import('@/modules/platform/design-access');
   const { getOwnerInvitation } = await import('@/modules/platform/invitations/service');
@@ -115,10 +115,19 @@ describe('liste ve izin okumaları', async () => {
     }
   });
 
-  test('paketi bitmiş ofiste satış özetinin reddi hata ekranı açmaz; başka ret yine hatadır', async () => {
+  test('paketi bitmiş ofiste satış özeti ve zaman çizelgesinin reddi hata ekranı açmaz; başka ret yine hatadır', async () => {
     const refused = (message) => postgrestFake(() => ({ status: 400, body: { code: 'P0001', message } })).supabase;
     assert.equal(await getPipelineSummary(ctxOf(refused('plan_feature_missing'))), null);
     await assert.rejects(getPipelineSummary(ctxOf(refused('baska_ret'))), /yüklenemedi/);
+    assert.equal(await getCustomerTimeline(ctxOf(refused('plan_feature_missing')), uuid(5)), null);
+    await assert.rejects(getCustomerTimeline(ctxOf(refused('baska_ret')), uuid(5)), /yüklenemedi/);
+  });
+
+  test('satış özeti yokken panoda kazanılan, kaybedilen ve tahmini değer sıfır gibi yazılmaz', () => {
+    assert.deepEqual(summaryTiles(null, 7, false), [{ label: 'Açık talep', value: '7' }]);
+    assert.deepEqual(summaryTiles(null, 500, true), [{ label: 'Açık talep', value: '500+' }]);
+    const tiles = summaryTiles({ stages: [{ stage: 'a', count: 2, value: 0 }], won: { count: 0, value: 0 }, lost: { count: 3, value: 0 }, lostReasons: {} }, 9, false);
+    assert.deepEqual(tiles.map((t) => t.value), ['2', '—', '0', '3'], 'özet varsa gerçek sayılar');
   });
 });
 

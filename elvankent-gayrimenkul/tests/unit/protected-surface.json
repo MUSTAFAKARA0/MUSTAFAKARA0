@@ -824,7 +824,8 @@
   "getLeadStageHistory",
   "getPipelineSummary",
   "getStages",
-  "openLeadCounts"
+  "openLeadCounts",
+  "summaryTiles"
  ],
  "src/modules/crm/radar-cache.ts": [
   "RADAR_GAP_CACHE_MAX",
