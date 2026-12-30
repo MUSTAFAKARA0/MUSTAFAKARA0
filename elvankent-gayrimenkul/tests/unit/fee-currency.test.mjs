@@ -4,7 +4,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||= 'anon';
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import '../support/postgrest-fake.mjs';
 import { formatFee } from '@/lib/format';
 import { propertyPatchSchema } from '@/modules/properties/admin';
@@ -31,11 +31,11 @@ describe('aidat ve depozitonun para birimi', () => {
     for (const bad of [{ dues_currency: 'GBP' }, { deposit_currency: '' }, { deposit_currency: null }]) assert.equal(propertyPatchSchema.safeParse(bad).success, false, JSON.stringify(bad));
   });
 
-  test('FC-04 aidat ya da depozitoyu yazan hiçbir ekran sabit ₺ kullanmaz', () => {
-    for (const f of ['src/components/property/property-facts.tsx', 'src/components/property/compare-view.tsx', 'src/components/property/property-detail-view.tsx', 'src/components/patterns/property-detail/parts.tsx', 'src/app/admin/(print)/ilanlar/[id]/brosur/page.tsx']) {
-      const src = read(f);
-      assert.match(src, /formatFee\(p\.dues, p\.duesCurrency\)/, f);
-      assert.doesNotMatch(src, /formatNumber\(p\.(dues|deposit)\)/, f);
-    }
+  test('FC-04 aidat ya da depozitoyu yazan hiçbir dosya sabit ₺ kullanmaz', () => {
+    // Dosya adına bağlı değil: satır başka dosyaya taşınsa da (ör. karşılaştırma listesi) burada görülür
+    const files = readdirSync(new URL('../../src/', import.meta.url), { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, read(`src/${f}`)]);
+    assert.deepEqual(files.filter(([, src]) => /formatNumber\(\w+\.(dues|deposit)\)/.test(src)).map(([f]) => f), []);
+    // İlan sayfası (iki düzen), bilgi tablosu, karşılaştırma, broşür
+    assert.equal(files.filter(([, src]) => /formatFee\(p\.dues, p\.duesCurrency\)/.test(src)).length, 5);
   });
 });
