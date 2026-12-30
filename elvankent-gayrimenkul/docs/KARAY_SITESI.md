@@ -29,8 +29,8 @@ Mantık: `src/platform/tenant/host.ts › karayHostKind`, uygulama: `src/proxy.t
 - **Başvuru şu anda kapalı.** Tek anahtar `src/modules/karay/availability.ts › KARAY_LEADS_OPEN` (`false`). Kapalıyken form ve satış çağrıları çizilmez, yerlerinde "Yakında" yazar; `submitKarayLead` doğrudan çağrılsa da kayıt yazmaz, IP özeti çıkarmaz, e-posta göndermez. Ortam değişkeni ya da tarihle açılmaz. Açmak için değer `true` yapılır; önce `legal-public.ts` metni formu anlatacak biçimde tamamlanır. Aşağıdaki maddeler açık hâli anlatır.
 - Form: `/karay#iletisim` (`#demo` bağlantısı "Demo talep et"i seçili açar).
 - Kayıt: **`platform_leads`** tablosu. Kiracıların `leads` / `customers` tablolarından tamamen ayrıdır; hiçbir ofisin CRM'ine düşmez, alan adından kiracı çözülmez, istemciden kiracı kimliği alınmaz (KARAY-04, RLS testleri).
-- Görüntüleme: `/platform/talepler` (Açık / Yeni / Kapananlar / Tümü), durum ve iç not güncelleme (`platform_update_lead`, denetim: `platform.lead_updated`, kiracısız).
-- Bildirim: `lead_notify_emails` adreslerine e-posta (e-posta sağlayıcısı yoksa talep yine kaydedilir).
+- Görüntüleme: `/platform/talepler` (Açık / Yeni / Kapananlar / Tümü), durum ve iç not güncelleme (`platform_update_lead`, denetim: `platform.lead_updated`, kiracısız). **Talebi sil** iki adımda kalıcı siler (denetim: `platform.lead_deleted`; kayıtta yalnız talebin kimliği).
+- Bildirim: `lead_notify_emails` adreslerine e-posta; iletide ad, iletişim bilgisi ve mesaj yoktur, ayrıntı konsoldadır (e-posta sağlayıcısı yoksa talep yine kaydedilir).
 
 ### Güvenlik
 
