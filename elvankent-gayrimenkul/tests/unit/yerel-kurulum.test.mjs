@@ -3,6 +3,7 @@
  *
  *   YK-01  boş kurulum betiği uzak adresi açık seçenek olmadan, sorgu parametreli adresi her durumda reddeder
  *   YK-02  boş kurulum betiği dolu veritabanında hiçbir dosya uygulamadan durur
+ *   YK-05  boş kurulum varsayılan tablo erişimini ilk dosyadan önce açar (yeni Supabase projelerinde kapalı gelir)
  *   YK-03  yerel kurulum, .env.local başka bir projeyi gösterirken hiçbir şey başlatmaz
  *   YK-04  yerel durdurma, veritabanı kapatılamadıysa "kaldırıldı" demez ve hata koduyla çıkar
  */
@@ -60,6 +61,12 @@ test('YK-02 boş kurulum: dolu veritabanında durur, hiçbir dosya uygulanmaz', 
   const bos = kos('bos-kurulum.sh', [], { env: { DB_URL: YEREL } });
   assert.equal(bos.kod, 0, bos.cikti);
   assert.match(bos.cagri, /db push[\s\S]*1_deneme\.sql[\s\S]*kurulum_son_kontrol\.sql/);
+});
+
+test('YK-05 boş kurulum: varsayılan tablo erişimi ilk veritabanı dosyasından önce açılır, dolu veritabanında dokunulmaz', () => {
+  const bos = kos('bos-kurulum.sh', [], { env: { DB_URL: YEREL } });
+  assert.match(bos.cagri, /default privileges[^\n]*on tables to[\s\S]*default privileges[^\n]*on sequences to[\s\S]*default privileges[^\n]*on functions to[\s\S]*db push/);
+  assert.doesNotMatch(kos('bos-kurulum.sh', [], { env: { DB_URL: YEREL }, nesne: '7' }).cagri, /default privileges/);
 });
 
 test('YK-03 yerel kurulum: .env.local başka projeyi gösterirken hiçbir şey başlatılmaz', () => {

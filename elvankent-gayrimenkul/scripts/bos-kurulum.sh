@@ -34,6 +34,13 @@ sql() { PGOPTIONS="-c client_min_messages=warning ${PGOPTIONS:-}" psql "$DB_URL"
 dolu=$(sql -Atc "select (select count(*) from pg_class where relnamespace = 'public'::regnamespace) + (select count(*) from pg_proc where pronamespace = 'public'::regnamespace)")
 [ "$dolu" = 0 ] || { echo "✗ DURDU: veritabanı boş değil (public şemasında $dolu nesne var). Hiçbir şey değiştirilmedi." >&2; exit 3; }
 
+# Supabase 30.05.2026'dan beri yeni projelerde yeni tabloya API yetkisini kendiliğinden vermiyor. Dosyalar bu yetkiye dayanır ve
+# kapalı kalması gerekenleri tek tek kaldırır: yetki, ilk tablodan ÖNCE açılır. Kurulu şemada sonradan toplu yetki VERİLMEZ
+# (bilerek kapatılanları da açar).
+echo "== varsayılan tablo erişimi"
+for tur in tables sequences functions; do
+  sql -c "alter default privileges in schema public grant all on $tur to anon, authenticated, service_role"
+done
 echo "== temel dosyalar (supabase/migrations)"
 "$SB" db push --db-url "$DB_URL" --yes
 echo "== ek dosyalar (supabase/pending)"
