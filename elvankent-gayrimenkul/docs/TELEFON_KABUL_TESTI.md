@@ -1,65 +1,42 @@
 # Telefon kabul testi (gerçek cihaz)
 
-Otomatik testler (Android ve iPhone ekran profilinde, 54 maddelik listenin otomatikleştirilebilen kısmı) geçti. Aşağıda yalnızca **gerçek telefonda** denenmesi gerekenler var. Formlarda gerçek kişi bilgisi kullanmayın (ör. "Test Kişi", `0555 000 00 00`).
+**Güncellendi: 30.12.2026.** Otomatik testler Android ve iPhone **ekran profilinde** çalışır; gerçek telefonun yerini tutmaz. Bu liste yalnız gerçek telefonda bakılacakları içerir (yaklaşık 10 dakika). Teknik bilgi gerekmez.
 
-Demo: `https://mustafakara-0-7hh3.vercel.app` · Panel: `https://mustafakara-0-7hh3.vercel.app/admin/giris`
+- Hiçbir adımda form **göndermeyin**; "Kaydet", "Yayınla", "Sil", "Gönder" düğmelerine **basmayın**. Böylece kimseye ileti gitmez, kayıt değişmez.
+- B ve C bölümü, içinde deneme ilanı olan **örnek ofiste** yapılır; gerçek bir ofisin sitesinde yayında ilan olmayabilir.
+- Sorun olursa: **adım numarası + ekran görüntüsü + telefon modeli ve sürümü + tarayıcı (Safari / Chrome)**. Müşteri adı ya da telefonu görünüyorsa üstünü kapatın.
 
-Her testte sorun olursa gönderin: **test numarası + ekran görüntüsü + telefon modeli + tarayıcı (Chrome/Safari) + Wi-Fi mi mobil veri mi**.
+## A. KARAYS tanıtım sitesi
 
----
+| Adım | Ne yapılır | Beklenen |
+| --- | --- | --- |
+| TEST-01 | `karays.com` adresini açın | Birkaç saniyede açılır, sayfa sağa sola kaymaz |
+| TEST-02 | En alta kaydırıp yukarı dönün | Üst çubuk yerinde durur, boş kalan bölüm olmaz |
+| TEST-03 | Menüyü açın, bir başlık seçin | Menü tam ekran açılır; seçince kapanır ve bölüme gider |
+| TEST-04 | Tanıtım videosunu oynatın | Dokunmadan başlamaz; duraklatma, ileri sarma ve tam ekran çalışır |
+| TEST-05 | "Sık sorulanlar"da bir soruya iki kez dokunun | Yanıt açılır, sonra kapanır |
 
-**TEST-01 · Açılış (Android Chrome, mobil veri)**
-- URL: `https://mustafakara-0-7hh3.vercel.app`
-- Ne yapacağım: Wi-Fi'yi kapatıp sayfayı açın, 3 saniye bekleyin.
-- Beklenen: Üstte sarı "DEMO ORTAMI" şeridi; logo; sayfa yana kaymıyor; 3–4 saniye içinde açılıyor.
-- Başarısız olursa: ekran görüntüsü + yaklaşık açılma süresi.
+## B. Örnek ofisin sitesi
 
-**TEST-02 · Açılış (iPhone Safari, Wi-Fi)** — iPhone'a erişiminiz varsa
-- URL: aynı
-- Ne yapacağım: Safari'de açın, ana sayfayı aşağı kaydırın, menüyü (☰) açıp kapatın.
-- Beklenen: Görünüm Android'dekiyle aynı; menü açılıp kapanıyor; en altta alt bilgi (KVKK vb. bağlantılar).
-- Başarısız olursa: ekran görüntüsü + iPhone modeli + iOS sürümü.
+| Adım | Ne yapılır | Beklenen |
+| --- | --- | --- |
+| TEST-06 | Bir ilanda fotoğrafa dokunun; kaydırın, iki parmakla büyütün, kapatın | Tam ekran açılır, akıcı geçer; kapatma düğmesi saatin ve çentiğin altında kalmaz |
+| TEST-07 | İlanda bağlantı kopyalama düğmesine dokunun, Notlar'a yapıştırın | "Bağlantı kopyalandı" yazar; ilanın adresi yapışır |
+| TEST-08 | "Randevu talep et" › ada birkaç harf yazıp silin, tarih seçin. **Göndermeyin** | Klavye açılınca sayfa büyümez, kutu klavyenin arkasında kalmaz; tarih kutuda görünür |
+| TEST-09 | İlanlarda "Filtreler" › bir oda sayısı › "Sonuçları göster" | Pencere alttan açılır; düğme ekranın alt çizgisinin arkasında kalmaz |
 
-**TEST-03 · İlanlar**
-- URL: `…/satilik` ve `…/kiralik`
-- Ne yapacağım: Listeyi kaydırın; "Filtreler"i açıp "3+1" seçin, "Sonuçları göster"; sonra "Temizle".
-- Beklenen: Satılıkta 8, kiralıkta 4 "DEMO –" ilan; filtre uygulanıyor ve temizleniyor.
-- Başarısız olursa: ekran görüntüsü.
+## C. Örnek ofisin paneli
 
-**TEST-04 · Galeri (dokunma hareketleri)**
-- URL: herhangi bir ilan
-- Ne yapacağım: Fotoğrafı parmakla sağa-sola kaydırın; dokunup tam ekran açın; iki parmakla yakınlaştırın; kapatın.
-- Beklenen: Akıcı kayma, tam ekran, yakınlaştırma çalışıyor.
-- Başarısız olursa: ekran kaydı (varsa) veya ekran görüntüsü.
+| Adım | Ne yapılır | Beklenen |
+| --- | --- | --- |
+| TEST-10 | Örnek ofisin hesabıyla girin | "Bugün" ekranı açılır |
+| TEST-11 | Menüden İlanlar, Müşteriler, Talepler ve Takvim'i açın | Her sayfa açılır, yana kaymaz; menünün en altına inilebilir |
+| TEST-12 | Talepler › "Yeni talep"; pencereyi en alta kaydırıp çarpıyla kapatın | Pencere ekrana sığar, arkadaki sayfa kaymaz |
+| TEST-13 | Var olan ilan › Fotoğraflar › "Fotoğraf seç"; hiçbir şey seçmeden vazgeçin | Telefonun fotoğraf menüsü açılır; vazgeçince bir şey değişmez |
+| TEST-14 | Telefonu yan çevirip düzeltin; tarayıcıyı kapatıp açın | Ekran düzelir, oturum açık kalır |
+| TEST-15 | "Çıkış yap", sonra tarayıcının geri oku | Giriş sayfası gelir; geri okla müşteri bilgisi **görünmez** |
 
-**TEST-05 · WhatsApp / Ara / Paylaş**
-- Önkoşul: Panel › Şirket ayarları'nda örnek numara (`0555 000 00 00`) girili olmalı.
-- Ne yapacağım: İlan sayfasında WhatsApp, Ara ve Paylaş düğmelerine basın (mesajı göndermeyin, aramayı başlatmayın).
-- Beklenen: WhatsApp hazır mesajla açılıyor; telefon uygulaması numarayla açılıyor; telefonun paylaş menüsü açılıyor.
-- Başarısız olursa: ekran görüntüsü.
-
-**TEST-06 · Form (klavye açıkken)**
-- Ne yapacağım: İlan sayfasında "Bilgi al" formunu doldurup gönderin; sonra "Randevu talep et" sekmesini deneyin.
-- Beklenen: Klavye açıkken alanlar görünür kalıyor; "Teşekkürler" mesajı.
-- Başarısız olursa: ekran görüntüsü (klavye açıkken).
-
-**TEST-07 · Panel girişi ve çıkış**
-- URL: `…/admin/giris`
-- Ne yapacağım: Önce yanlış şifre, sonra doğru şifreyle girin; sol üst menü (☰) › en altta hesap menüsü › "Çıkış yap".
-- Beklenen: Yanlış şifre reddediliyor; giriş sonrası panel; çıkışta giriş sayfasına dönülüyor.
-- Başarısız olursa: ekran görüntüsü.
-
-**TEST-08 · Telefondan fotoğraflı ilan**
-- Ne yapacağım: Panel › "+" (Yeni ilan) › tip ve başlık › "Taslağı oluştur" › konum › Fotoğraflar adımında **kameradan** 1 ve **galeriden** 2 fotoğraf yükleyin › birini "Kapak fotoğrafı yap" › fiyat, özellikler, açıklama › Yayınlama › "Yayınla". Sonra "Satıldı olarak işaretle".
-- Beklenen: Fotoğraflar yükleniyor ve işleniyor; yayınlanan ilan sitede görünüyor; "Satıldı" bandı çıkıyor. Yazdıklarınız adımlar arasında kaybolmuyor.
-- Başarısız olursa: hangi adımda + ekran görüntüsü + fotoğraf sayısı ve yaklaşık boyutu. Testten sonra ilanı İlanlar › ⋯ › "Çöpe taşı" ile kaldırın.
-
-**TEST-09 · Talepler (CRM)**
-- Ne yapacağım: TEST-06'da gönderdiğiniz talebi Panel › Talepler'de açın, durumunu değiştirip not ekleyin.
-- Beklenen: Talep listede, menüde "yeni" rozeti; değişiklik kaydediliyor.
-
-**TEST-10 · İki adımlı doğrulama (MFA)** — aşağıdaki kurulum rehberiyle
-- Beklenen: Kurulumdan sonra çıkış/giriş yaptığınızda 6 haneli kod isteniyor.
+Gönderme, yükleme ve yayınlama gerektiren adımlar gerçek ofiste değil, ayrı demo ortamında yapılır: [DEMO_SETUP.md](./DEMO_SETUP.md) › "Telefon kabul testi".
 
 ---
 

@@ -11,7 +11,7 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 | Belge | İçerik |
 | --- | --- |
 | [docs/YENI_YAZILIMCI.md](./docs/YENI_YAZILIMCI.md) | **İlk gün buradan başlayın:** okuma sırası, beş tuzak, ilk örnek iş |
-| [docs/durum/](./docs/durum/) | Güncel proje durumu, açık sorunlar ve karar kayıtları |
+| [docs/durum/](./docs/durum/) | Güncel proje durumu ve karar kayıtları |
 | [docs/MODULLER.md](./docs/MODULLER.md) | Match, Akıllı Sunum, görevler / Bugün / takvim / sabah özeti, CRM analitik: kod, SQL, paket ve izin kapıları |
 | [docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md) | `migrations` ve `pending` farkı, runbook adımları, yerel prova, onay, geri alma |
 | [docs/TESTLER.md](./docs/TESTLER.md) | Birim, güvenlik ve uçtan uca testlerin yapısı, komutları ve ortam değişkenleri (yalnız adları) |
@@ -36,7 +36,7 @@ Emlak ofisleri için **çok kiracılı** yazılım platformu: her ofisin kendi w
 
 | Konum | İçerik |
 | --- | --- |
-| [docs/durum/](./docs/durum/) | `MASTER_STATUS.md` (tek merkezi durum belgesi), karar kayıtları, açık sorunlar |
+| [docs/durum/](./docs/durum/) | `MASTER_STATUS.md` (tek güncel durum belgesi), karar kayıtları; `OPEN_ISSUES.md` ve `NEW_CHAT_CONTEXT.md` 23.12.2026'nın tarihî kaydıdır |
 | [docs/operations/](./docs/operations/) | Operasyon kılavuzları: yedek ve geri yükleme, olay yanıtı, alan adı bağlama, müşteri karşılama ve devri |
 | [docs/ui2/](./docs/ui2/) | KARAYS arayüz tasarım sistemi ve arayüz raporları |
 | [docs/drafts/](./docs/drafts/) | Taslaklar; bağlayıcı değildir |
