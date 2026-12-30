@@ -306,9 +306,12 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
           {nav.map((s, i) => {
             const meta = SECTION_META[sectionKey(s)] ?? { icon: Home, short: sectionKey(s) || 'Ofis' };
             const Icon = meta.icon;
+            // Görünen kısa ad, okunan adda da geçer ("Site" ↔ "Web sitesi"): sesle kullanımda düğme görünen adıyla bulunur
+            const title = s.title ?? 'Ofis';
+            const name = title.startsWith(meta.short) ? title : `${meta.short}: ${title}`;
             return (
               <li key={sectionKey(s) || i}>
-                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={`${s.title ?? 'Ofis'} bölümüne git`} onClick={() => jump(i)}>
+                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={`${name} bölümüne git`} onClick={() => jump(i)}>
                   <Icon className="size-5" aria-hidden />
                   <span className="pn-rail__label" aria-hidden>
                     {meta.short}
@@ -371,11 +374,13 @@ export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, pa
           <div className="pn-top__row">
             <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
             {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
-            <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={`${org.name} – Ofis Yönetimi`}>
+            <Link href="/admin" className="pn-top__brand flex lg:hidden">
               <OrgMark org={org} size="sm" />
               <span className="pn-top__name" aria-hidden>
                 {org.name}
               </span>
+              {/* Dar telefonda görünen ad gizlenir; okunan ad her genişlikte aynıdır */}
+              <span className="sr-only">{org.name} – Ofis Yönetimi</span>
             </Link>
             <SearchBox siteOnly={siteOnly} id="admin-search" className="hidden max-w-md min-w-0 flex-1 lg:flex" />
             <div className="ml-auto flex items-center gap-2">

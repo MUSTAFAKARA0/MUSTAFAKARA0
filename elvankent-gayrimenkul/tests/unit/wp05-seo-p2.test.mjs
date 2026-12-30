@@ -476,7 +476,8 @@ describe('WP-05 M1b adressiz kiracıda paylaşım görseli ve "sızıntı yok"',
       articleJsonLd,
     } = await import("@/modules/seo/jsonld");
 
-    const { metadataBase, ...layout } = buildSiteMetadata(meta(bare));
+    const layout = { ...buildSiteMetadata(meta(bare)) };
+    delete layout.metadataBase;
     const page = {
       ...pageCanonical(bare, "/iletisim"),
       ...pageShare(bare, { title: "T", description: "D", path: "/iletisim" }),

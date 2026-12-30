@@ -175,7 +175,7 @@ npm run test:e2e     # Playwright (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD gerekir)
 npm run build        # Production build
 npm run check        # typecheck + lint + build
 npm run prelaunch    # canlıya çıkış kontrolü (-- --production ile canlı değerlerde)
-npm run db:types     # Veritabanı şemasından TypeScript tipleri (DATABASE_URL gerekir)
+npm run db:types     # Tip dosyası şemayla uyumlu mu (DATABASE_URL gerekir)
 ```
 
 > `test:rls` ve `test:e2e` gerçek veritabanına yazar. **Canlı veritabanında çalıştırılmaz**; yalnız yerel ya da ayrı bir test projesinde kullanın.

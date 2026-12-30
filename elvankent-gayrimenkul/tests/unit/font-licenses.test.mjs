@@ -37,11 +37,11 @@ describe('FL yazı tipi lisansları', () => {
     }
   });
 
-  test('FL-03 panel ve KARAYS yazı tipleri (Poppins, DM Sans, Geist Mono, Plus Jakarta Sans, DM Serif Display) lisanslı', () => {
-    for (const name of ['Poppins', 'DMSans', 'GeistMono', 'PlusJakartaSans', 'DMSerifDisplay', 'Manrope', 'Fraunces']) {
+  test('FL-03 panel ve KARAYS yazı tipleri (Poppins, Geist Mono, DM Serif Display, Manrope, Inter) lisanslı', () => {
+    for (const name of ['Poppins', 'DMSans', 'GeistMono', 'PlusJakartaSans', 'DMSerifDisplay', 'Manrope', 'Fraunces', 'Inter']) {
       assert.ok(isOfl(read(`assets/fonts/OFL-${name}.txt`)), `assets/fonts/OFL-${name}.txt`);
     }
-    for (const name of ['DMSans', 'GeistMono', 'PlusJakartaSans', 'Manrope', 'Inter']) {
+    for (const name of ['GeistMono', 'Manrope', 'Inter']) {
       assert.ok(isOfl(read(`src/platform/branding/fonts/ui2/OFL-${name}.txt`)), `ui2/OFL-${name}.txt`);
     }
   });

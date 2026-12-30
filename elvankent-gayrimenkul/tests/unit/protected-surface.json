@@ -1097,9 +1097,6 @@
   "KarayLegalDoc",
   "findKarayLegal"
  ],
- "src/modules/karay/nav.ts": [
-  "KARAY_NAV"
- ],
  "src/modules/karay/notify.ts": [
   "notifyPlatformLead"
  ],

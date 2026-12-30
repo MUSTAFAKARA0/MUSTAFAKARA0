@@ -62,6 +62,7 @@ html[data-surface='panel'] body:has([data-org-theme]) {
   --muted-foreground: var(--pn-ink-2);
   --border: var(--pn-line);
   --border-strong: var(--pn-line-ui);
+  --field-border: var(--pn-line-ui);
   --primary: var(--pn-brand);
   --primary-fg: var(--pn-on-brand);
   --primary-hover: var(--pn-brand-hover);
@@ -586,7 +587,7 @@ html[data-surface='panel'][data-org-panel] body .pn-search__input {
   block-size: 2.75rem;
   padding: 0 1rem 0 2.625rem;
   border-radius: var(--ks-r-pill);
-  border-color: var(--ks-border);
+  border-color: var(--pn-line-ui);
   background: var(--pn-bg-2);
   font-size: 1rem;
   transition:
@@ -600,7 +601,7 @@ html[data-surface='panel'][data-org-panel] body .pn-search__input {
   }
 }
 html[data-surface='panel'][data-org-panel] body .pn-search__input:hover {
-  border-color: var(--pn-line-ui);
+  border-color: var(--pn-ink-3);
 }
 html[data-surface='panel'][data-org-panel] body .pn-search__input:focus {
   background: var(--pn-surf);
@@ -644,6 +645,7 @@ html[data-surface='panel'][data-org-panel] body :is(.pn-mast, .pn-plan) {
   --surface-muted: var(--pn-side-hover);
   --border: var(--pn-side-line);
   --border-strong: var(--pn-side-ink-3);
+  --field-border: var(--pn-side-ink-3);
   --primary: var(--pn-side-hi);
   --primary-fg: var(--pn-side-hi-fg);
   --primary-hover: var(--pn-side-hi);
