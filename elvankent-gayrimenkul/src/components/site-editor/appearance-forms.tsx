@@ -35,7 +35,7 @@ function TwoColumn({ form, preview }: { form: React.ReactNode; preview: React.Re
 const STYLE_OPTIONS: { key: Exclude<keyof StyleConfig, 'slots' | 'origin'>; label: string; options: [string, string][] }[] = [
   {
     key: 'hero',
-    label: 'Ana sayfa üst bölüm (hero)',
+    label: 'Ana sayfa karşılama alanı',
     options: [
       ['overlay', 'Fotoğraf üzerinde arama'],
       ['centered', 'Ortalanmış başlık'],
@@ -45,13 +45,13 @@ const STYLE_OPTIONS: { key: Exclude<keyof StyleConfig, 'slots' | 'origin'>; labe
       ['showcase', 'İlan öncelikli vitrin'],
     ],
   },
-  { key: 'headerLayout', label: 'Üst bilgi (header) düzeni', options: [['classic', 'Klasik'], ['centered', 'Ortalı logo, ayrı menü satırı'], ['floating', 'Yüzen (ayrık, yarı saydam)']] },
+  { key: 'headerLayout', label: 'Üst bölüm düzeni', options: [['classic', 'Klasik'], ['centered', 'Ortalı logo, ayrı menü satırı'], ['floating', 'Yüzen (ayrık, yarı saydam)']] },
   { key: 'card', label: 'İlan kartı yüzeyi', options: [['elevated', 'Gölgeli'], ['outline', 'Çizgili'], ['flat', 'Düz zemin'], ['bezel', 'Çift çerçeve']] },
   { key: 'cardLayout', label: 'İlan kartı düzeni', options: [['standard', 'Standart'], ['overlay', 'Görsel üstü'], ['editorial', 'Editoryal (kutusuz)'], ['horizontal', 'Yatay']] },
   { key: 'button', label: 'Düğmeler', options: [['rounded', 'Yuvarlatılmış'], ['pill', 'Hap (tam yuvarlak)'], ['square', 'Keskin köşeli']] },
-  { key: 'footer', label: 'Alt bilgi (footer) zemini', options: [['dark', 'Koyu'], ['light', 'Açık'], ['brand', 'Marka rengi']] },
-  { key: 'footerLayout', label: 'Alt bilgi (footer) düzeni', options: [['classic', 'Klasik (sütunlar)'], ['contact', 'İletişim öncelikli'], ['minimal', 'Minimal (tek satır)']] },
-  { key: 'motion', label: 'Hareket dili', options: [['none', 'Yok'], ['subtle', 'Ölçülü (kaydırınca beliren bölümler)'], ['expressive', 'Belirgin (+ hero ve kart girişleri)']] },
+  { key: 'footer', label: 'Alt bölüm zemini', options: [['dark', 'Koyu'], ['light', 'Açık'], ['brand', 'Marka rengi']] },
+  { key: 'footerLayout', label: 'Alt bölüm düzeni', options: [['classic', 'Klasik (sütunlar)'], ['contact', 'İletişim öncelikli'], ['minimal', 'Minimal (tek satır)']] },
+  { key: 'motion', label: 'Hareket dili', options: [['none', 'Yok'], ['subtle', 'Ölçülü (kaydırınca beliren bölümler)'], ['expressive', 'Belirgin (+ karşılama alanı ve kart girişleri)']] },
 ];
 
 export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
@@ -77,7 +77,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
             <h2 id="tema-galerisi" className="text-[15px] font-bold">
               Tema galerisi <span className="font-medium text-muted-foreground">({themes.length} tema)</span>
             </h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">Her tema farklı yazı tipi, köşe, kart, header, hero, düğme ve footer karakterine sahiptir. Önizlemeler gerçek tema motoruyla, bu sitenin marka bilgileriyle çizilir.</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">Her tema farklı yazı tipi, köşe, kart, üst bölüm, karşılama alanı, düğme ve alt bölüm karakterine sahiptir. Kartlardaki küçük resim örnek düzendir: temanın renk ve biçimini bu sitenin marka bilgileriyle gösterir, sitenin kendisi değildir.</p>
           </div>
           <Checkbox
             checked={usePalette}
@@ -135,7 +135,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
         <summary className="cursor-pointer list-none text-[15px] font-bold marker:hidden">
           İleri ayarlar: bileşen stilleri <span className="font-medium text-muted-foreground">(isteğe bağlı)</span>
         </summary>
-        <p className="mt-2 text-[13px] text-muted-foreground">Boş bırakılan seçenek temanın varsayılanını kullanır. Renk, yazı tipi ve header için ilgili sekmeleri kullanın.</p>
+        <p className="mt-2 text-[13px] text-muted-foreground">Boş bırakılan seçenek temanın varsayılanını kullanır. Renk, yazı tipi ve üst bölüm için ilgili sekmeleri kullanın.</p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {STYLE_OPTIONS.map((o) => (
             <Field key={o.key} label={o.label} htmlFor={`style-${o.key}`}>
@@ -205,7 +205,7 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
 // --------------------------------------------------------------------------- Renkler
 const TOKEN_LABELS: Record<keyof ColorTokens, string> = {
   primary: 'Ana renk (primary)',
-  secondary: 'İkincil (footer, koyu bloklar)',
+  secondary: 'İkincil (alt bölüm, koyu bloklar)',
   accent: 'Vurgu (accent)',
   background: 'Sayfa zemini',
   surface: 'Kart / yüzey',

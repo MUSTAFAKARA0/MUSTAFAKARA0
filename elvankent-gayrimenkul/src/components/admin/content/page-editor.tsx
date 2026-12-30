@@ -195,7 +195,7 @@ export function PageEditor({
 
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
           <h2 className="text-[15.5px] font-bold">Otomatik alanlar</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Metinde kullanıldığında şirket ayarlarındaki bilgiyle doldurulur. Boş olanlar burada [KÖŞELİ PARANTEZ] ile, sitede “henüz eklenmedi” diye görünür.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Metinde kullanıldığında Marka ve Görünüm sayfasındaki bilgiyle doldurulur. Boş olanlar burada [KÖŞELİ PARANTEZ] ile, sitede “henüz eklenmedi” diye görünür.</p>
           <ul className="mt-3 space-y-2 text-[13px]">
             {Object.entries(PLACEHOLDER_LABELS).map(([key, label]) => (
               <li key={key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

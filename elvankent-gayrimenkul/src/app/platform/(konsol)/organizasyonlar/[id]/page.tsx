@@ -34,7 +34,7 @@ import { ROLE_LABELS, type OrgRole } from '@/platform/auth/permissions';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
-export const metadata: Metadata = { title: 'Organizasyon' };
+export const metadata: Metadata = { title: 'Ofis' };
 
 /** platform_users en çok bu kadar (en yeni) hesabı döndürür; veritabanı sınırıdır */
 const USER_LIST_LIMIT = 500;
@@ -93,7 +93,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     <>
       <AdminPageHeader
         title={org.name}
-        back={{ href: '/platform/organizasyonlar', label: 'Organizasyonlar' }}
+        back={{ href: '/platform/organizasyonlar', label: 'Ofisler' }}
         description={
           <span className="flex flex-wrap items-center gap-2">
             {status && <Badge variant={status.tone}>{status.label}</Badge>}
@@ -242,7 +242,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               }}
             />
             <p className="mt-2 text-[12.5px] text-muted-foreground">
-              {org.is_default ? 'Varsayılan kiracı askıya alınamaz.' : 'Askıdaki organizasyonun sitesi yayından kalkar ve üyeleri panele giremez; veriler silinmez.'}
+              {org.is_default ? 'Varsayılan kiracı askıya alınamaz.' : 'Askıdaki ofisin sitesi yayından kalkar ve üyeleri panele giremez; veriler silinmez.'}
             </p>
           </Panel>
           <Panel title="Yalnız site ve ilan" description="Müşteri verisi tutmayan ofis kipi.">

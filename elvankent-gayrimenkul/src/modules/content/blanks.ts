@@ -41,7 +41,7 @@ const NOTE = /[ \t]*\[HUKUK(?:ÇU| DANIŞMANI)[^[\]\n]*\](?!\()/gu;
 
 /** Boş kalan yerler, metindeki sırayla değil türüne göre; aynı yer bir kez */
 export function openBlanks(source: string, values: Values): string[] {
-  const fields = [...source.matchAll(FIELD)].filter((m) => !values[m[1]]?.trim()).map((m) => `${PLACEHOLDER_LABELS[m[1]] ?? m[1]} (şirket ayarları)`);
+  const fields = [...source.matchAll(FIELD)].filter((m) => !values[m[1]]?.trim()).map((m) => `${PLACEHOLDER_LABELS[m[1]] ?? m[1]} (Marka ve Görünüm)`);
   const brackets = [...source.matchAll(BRACKET)].map((m) => `[${m[1]}]`);
   return [...new Set([...fields, ...brackets])];
 }

@@ -70,7 +70,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   atlas: {
     id: 'atlas',
     name: 'Atlas',
-    description: 'Modern kurumsal: kalın sans-serif başlıklar, koyu header, bölünmüş kahraman alanı.',
+    description: 'Modern kurumsal: kalın sans-serif başlıklar, koyu üst bölüm, bölünmüş karşılama alanı.',
     audience: 'Çok şubeli, kurumsal ofisler',
     fonts: { heading: 'dm-sans', body: 'dm-sans' },
     headingWeight: 700,
@@ -86,7 +86,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   prestij: {
     id: 'prestij',
     name: 'Prestij',
-    description: 'Lüks segment için: ince klasik serif, geniş harf aralıklı etiketler, çerçeveli görseller, koyu header.',
+    description: 'Lüks segment için: ince klasik serif, geniş harf aralıklı etiketler, çerçeveli görseller, koyu üst bölüm.',
     audience: 'Lüks konut ve yüksek segment markalar',
     fonts: { heading: 'cormorant', body: 'inter' },
     headingWeight: 500,
@@ -102,7 +102,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   kent: {
     id: 'kent',
     name: 'Kent',
-    description: 'Şehirli ve dinamik: grotesk yazı, sıkı başlıklar, blok vurgular, bölünmüş hero, marka renginde footer.',
+    description: 'Şehirli ve dinamik: grotesk yazı, sıkı başlıklar, blok vurgular, bölünmüş karşılama alanı, marka renginde alt bölüm.',
     audience: 'Şehir merkezi ve ticari gayrimenkul ofisleri',
     fonts: { heading: 'space-grotesk', body: 'inter' },
     headingWeight: 700,
@@ -118,7 +118,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   yalin: {
     id: 'yalin',
     name: 'Yalın',
-    description: 'Az ve öz: tek yazı tipi, bol boşluk, köşesiz görseller, çizgisiz kartlar, açık footer.',
+    description: 'Az ve öz: tek yazı tipi, bol boşluk, köşesiz görseller, çizgisiz kartlar, açık alt bölüm.',
     audience: 'Sade ve güçlü marka görünümü isteyen ofisler',
     fonts: { heading: 'inter', body: 'inter' },
     headingWeight: 600,
@@ -134,7 +134,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   rezidans: {
     id: 'rezidans',
     name: 'Rezidans',
-    description: 'Proje satışı hissi: güçlü serif başlık, derin gölgeli kartlar, fotoğraf odaklı hero, koyu header.',
+    description: 'Proje satışı hissi: güçlü serif başlık, derin gölgeli kartlar, fotoğraf odaklı karşılama alanı, koyu üst bölüm.',
     audience: 'Proje, rezidans ve yeni konut satışları',
     fonts: { heading: 'playfair', body: 'manrope' },
     headingWeight: 600,
@@ -150,7 +150,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   doga: {
     id: 'doga',
     name: 'Doğa',
-    description: 'Organik ve sıcak: büyük yuvarlak köşeler, yumuşak serif başlık, doğal tonlar, marka renginde footer.',
+    description: 'Organik ve sıcak: büyük yuvarlak köşeler, yumuşak serif başlık, doğal tonlar, marka renginde alt bölüm.',
     audience: 'Villa, arsa ve doğa içi yaşam',
     fonts: { heading: 'lora', body: 'dm-sans' },
     headingWeight: 600,
@@ -166,7 +166,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   dergi: {
     id: 'dergi',
     name: 'Dergi',
-    description: 'Editoryal: dergi tipografisi, ince ayırıcı çizgiler, köşesiz görseller, bölünmüş hero, açık footer.',
+    description: 'Editoryal: dergi tipografisi, ince ayırıcı çizgiler, köşesiz görseller, bölünmüş karşılama alanı, açık alt bölüm.',
     audience: 'İçerik, rehber ve bölge yazıları üreten markalar',
     fonts: { heading: 'newsreader', body: 'inter' },
     headingWeight: 500,
@@ -182,7 +182,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   grafit: {
     id: 'grafit',
     name: 'Grafit',
-    description: 'Teknolojik ve güçlü: geometrik yazı, koyu header, yüksek kontrast, gölgeli kartlar.',
+    description: 'Teknolojik ve güçlü: geometrik yazı, koyu üst bölüm, yüksek kontrast, gölgeli kartlar.',
     audience: 'Yenilikçi, dijital odaklı ofisler',
     fonts: { heading: 'outfit', body: 'inter' },
     headingWeight: 600,
@@ -198,7 +198,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   deniz: {
     id: 'deniz',
     name: 'Deniz',
-    description: 'Ferah ve aydınlık: yumuşak köşeler, ince ufuk çizgileri, serif başlık, açık footer ve kumsal tonları.',
+    description: 'Ferah ve aydınlık: yumuşak köşeler, ince ufuk çizgileri, serif başlık, açık alt bölüm ve kumsal tonları.',
     audience: 'Yazlık, sahil ve tatil evi portföyleri',
     fonts: { heading: 'lora', body: 'dm-sans' },
     headingWeight: 500,
@@ -214,7 +214,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   plaza: {
     id: 'plaza',
     name: 'Plaza',
-    description: 'Cam ve çelik hissi: kalın sans-serif başlıklar, ızgara ritmi, tabular rakamlar, koyu header ve footer.',
+    description: 'Cam ve çelik hissi: kalın sans-serif başlıklar, ızgara ritmi, tabular rakamlar, koyu üst bölüm ve alt bölüm.',
     audience: 'Ofis, dükkan, depo ve ticari gayrimenkul',
     fonts: { heading: 'dm-sans', body: 'inter' },
     headingWeight: 700,
@@ -230,7 +230,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   tarla: {
     id: 'tarla',
     name: 'Tarla',
-    description: 'Toprak tonları ve harita dokusu: keskin köşeler, çizgili kartlar, kadrajlı görseller, marka renginde footer.',
+    description: 'Toprak tonları ve harita dokusu: keskin köşeler, çizgili kartlar, kadrajlı görseller, marka renginde alt bölüm.',
     audience: 'Arsa, tarla, bağ ve bahçe portföyleri',
     fonts: { heading: 'newsreader', body: 'manrope' },
     headingWeight: 600,

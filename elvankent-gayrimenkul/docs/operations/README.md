@@ -14,7 +14,7 @@ migration ve dağıtım ayrıntıları kopyalanmaz, ilgili ana belgeye bağlant�
 | [calisan-silme.md](calisan-silme.md) | Ofisten ayrılan tek çalışan hesabının silinmesini isteyince |
 | [fotograf-konum-bilgisi.md](fotograf-konum-bilgisi.md) | Fotoğraflardaki konum bilgisi sorulduğunda; eski dosyalar için seçenekler |
 
-Müşteri durumu (KARAY konsolu › Organizasyonlar) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
+Müşteri durumu (KARAY konsolu › Ofisler) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
 
 | Durum | Anlamı | KARAY ne yapar |
 | --- | --- | --- |

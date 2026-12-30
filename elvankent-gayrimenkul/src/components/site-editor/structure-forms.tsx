@@ -216,7 +216,7 @@ export function HeaderForm({
             <Switch
               checked={h.sticky}
               onCheckedChange={(v) => set("sticky", v)}
-              label="Yapışkan header"
+              label="Üst bölüm kaydırınca yerinde kalsın"
               description="Sayfa kaydırılırken üstte sabit kalır."
             />
             <Switch
@@ -565,7 +565,7 @@ export function NavigationForm({
 
 // --------------------------------------------------------------------------- Ana sayfa
 const SECTION_NAMES: Record<HomeSectionType, string> = {
-  hero: "Hero (arama)",
+  hero: "Karşılama alanı (arama)",
   showcase: "Öne çıkan ilanlar",
   categories: "Kategoriler",
   latest: "Yeni ilanlar",
@@ -740,7 +740,7 @@ export function HomeForm({
                   )}
                 {s.type === "hero" && (
                   <p className="text-[12.5px] text-muted-foreground sm:col-span-2">
-                    Hero görseli Marka sekmesinden; düzeni (fotoğraf üstü /
+                    Karşılama görseli Marka sekmesinden; düzeni (fotoğraf üstü /
                     ortalı / bölünmüş) temadan gelir.
                   </p>
                 )}

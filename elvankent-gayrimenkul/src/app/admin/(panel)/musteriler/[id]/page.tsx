@@ -271,7 +271,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
             </Panel>
           )}
           {collections.length > 0 && (
-            <Panel title="Paylaşılan seçkiler" bodyClassName="p-0 sm:p-0">
+            <Panel title="Paylaşılan sunumlar" bodyClassName="p-0 sm:p-0">
               <ul className="divide-y divide-border">
                 {collections.map((c) => (
                   <li key={c.id}>
@@ -351,7 +351,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       )}
 
       {tab === 'zaman' && (
-        <Panel title="Müşteri yolculuğu" description="Talepler, aşama değişiklikleri, görüşme notları, randevular ve paylaşılan seçkiler (en yeni üstte).">
+        <Panel title="Müşteri yolculuğu" description="Talepler, aşama değişiklikleri, görüşme notları, randevular ve paylaşılan sunumlar (en yeni üstte).">
           {timeline === null ? (
             <p className="text-[13.5px] text-muted-foreground">
               {ctx.canUseFeature('crm.timeline') ? 'Zaman çizelgesi, satış aşamaları güncellemesi uygulandığında görünür.' : 'Zaman çizelgesi, paketiniz yenilendiğinde görünür. Müşterinin kayıtları silinmedi.'}
@@ -482,7 +482,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
                   confirm={{
                     title: 'Kişisel bilgiler silinsin mi?',
                     description:
-                      'Ad, telefon, e-posta, notlar, ek iletişim bilgileri, talep mesajları, görüşme notları ve randevu notları kalıcı olarak silinir; seçki bağlantıları iptal edilir. Arama tercihleri (bölge, bütçe) ile talep ve randevuların tarih ve durum bilgisi istatistik için kalır. Geri alınamaz.',
+                      'Ad, telefon, e-posta, notlar, ek iletişim bilgileri, talep mesajları, görüşme notları ve randevu notları kalıcı olarak silinir; sunum bağlantıları iptal edilir. Arama tercihleri (bölge, bütçe) ile talep ve randevuların tarih ve durum bilgisi istatistik için kalır. Geri alınamaz.',
                     confirmLabel: 'Kişisel bilgileri sil',
                     destructive: true,
                   }}

@@ -95,7 +95,7 @@ describe('YM yasal sayfalar', () => {
   });
 
   test('YM-02 boş yerler', () => {
-    assert.deepEqual(openBlanks('A {{sirket}} {{ adres }} {{eposta}} {{adres}} [2 yıl] [KVKK](/kvkk) [1] [2 yıl]', BOS), ['Adres (şirket ayarları)', 'E-posta (şirket ayarları)', '[2 yıl]']);
+    assert.deepEqual(openBlanks('A {{sirket}} {{ adres }} {{eposta}} {{adres}} [2 yıl] [KVKK](/kvkk) [1] [2 yıl]', BOS), ['Adres (Marka ve Görünüm)', 'E-posta (Marka ve Görünüm)', '[2 yıl]']);
     assert.deepEqual(openBlanks('Tamam {{sirket}} [KVKK](/kvkk)', DOLU), []);
     assert.deepEqual(openBlanks(pageTemplate('kvkk', false), DOLU), ['[2 yıl]', '[10 yıl]', '[90 gün]']);
     assert.deepEqual(openBlanks(pageTemplate('kvkk', true), DOLU), ['[görüşme bilgilerinin saklama süresi]']);

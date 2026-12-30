@@ -116,13 +116,13 @@ test('YS-03 boş yer varken onay verilemez; doldurunca sitedeki uyarı kalkar', 
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await expect(box).toBeDisabled();
-    for (const b of ['Ticari unvan (şirket ayarları)', '[2 yıl]', '[10 yıl]', '[90 gün]']) await expect(blanks).toContainText(b);
+    for (const b of ['Ticari unvan (Marka ve Görünüm)', '[2 yıl]', '[10 yıl]', '[90 gün]']) await expect(blanks).toContainText(b);
     await noOverflow(page, `onay ${size.width}`);
   }
   const body = page.locator('textarea').first();
   const text = (await body.inputValue()).replace('[2 yıl]', '2 yıl').replace('[10 yıl]', '10 yıl').replace('[90 gün]', '90 gün');
   await body.fill(text);
-  await expect(blanks.getByRole('listitem')).toHaveText(['Ticari unvan (şirket ayarları)']);
+  await expect(blanks.getByRole('listitem')).toHaveText(['Ticari unvan (Marka ve Görünüm)']);
   await body.fill(text.replaceAll('{{unvan}}', 'Yasal Açık Ltd. Şti.'));
   await expect(blanks).toHaveCount(0);
   await box.check();

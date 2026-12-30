@@ -14,7 +14,7 @@ import { CUSTOMER_FILTERS, filterCustomers, firstCustomerId, isCustomerFilter, l
 import { listPlans, ORG_STATUS_LABELS } from '@/modules/platform/queries';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
-export const metadata: Metadata = { title: 'Organizasyonlar' };
+export const metadata: Metadata = { title: 'Ofisler' };
 
 export default async function PlatformOrgsPage({ searchParams }: PageProps<'/platform/organizasyonlar'>) {
   const session = await requireSuperAdminPage();
@@ -42,12 +42,12 @@ export default async function PlatformOrgsPage({ searchParams }: PageProps<'/pla
   return (
     <>
       <AdminPageHeader
-        title="Organizasyonlar"
+        title="Ofisler"
         description="Her müşteri ofisinin durumu: kurulumda, yayına hazır, yayında veya dikkat isteyen. Durum mevcut kayıtlardan (sahip hesabı, site, alan adı, abonelik) hesaplanır."
         actions={
           <Button asChild>
             <Link href="/platform/organizasyonlar/yeni">
-              <Plus /> Yeni organizasyon
+              <Plus /> Yeni ofis
             </Link>
           </Button>
         }

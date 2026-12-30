@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 const LINKS: { href: string; label: string; exact?: boolean; icon: LucideIcon }[] = [
   { href: '/platform', label: 'Genel bakış', exact: true, icon: LayoutGrid },
-  { href: '/platform/organizasyonlar', label: 'Organizasyonlar', icon: Building2 },
+  { href: '/platform/organizasyonlar', label: 'Ofisler', icon: Building2 },
   { href: '/platform/siteler', label: 'Web Siteleri', icon: Globe },
   { href: '/platform/talepler', label: 'KARAYS talepleri', icon: Inbox },
   { href: '/platform/planlar', label: 'Planlar ve abonelikler', icon: CreditCard },

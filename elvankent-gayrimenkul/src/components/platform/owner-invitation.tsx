@@ -66,7 +66,7 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
       )}
       {status === 'accepted' && invitation?.acceptedAt && <p className="text-[12.5px] text-muted-foreground">Hesap {formatDateTime(invitation.acceptedAt)} tarihinde etkinleştirildi.</p>}
       {status === 'expired' && <p className="text-[12.5px] text-muted-foreground">Bağlantının süresi doldu; yeni davet önceki bağlantıları geçersiz kılar.</p>}
-      {status === 'revoked' && <p className="text-[12.5px] text-muted-foreground">Davet iptal edildi; eski bağlantı çalışmaz. Hesap ve organizasyon silinmedi.</p>}
+      {status === 'revoked' && <p className="text-[12.5px] text-muted-foreground">Davet iptal edildi; eski bağlantı çalışmaz. Hesap ve ofis silinmedi.</p>}
       {!invitation && <p className="text-[12.5px] text-muted-foreground">Davet kaydı yok; sahip mevcut hesabıyla giriş yapar. Hesabı hiç etkinleştirilmediyse davet gönderebilirsiniz.</p>}
 
       {status !== 'accepted' && (
@@ -91,7 +91,7 @@ export function OwnerInvitationCard({ orgId, email, invitation: initial }: { org
               size="sm"
               variant="danger-ghost"
               action={revoke}
-              confirm={{ title: 'Davet iptal edilsin mi?', description: 'Davet bağlantısı hemen geçersiz olur. Hesap ve organizasyon silinmez; daha sonra yeni davet gönderebilirsiniz.', confirmLabel: 'Daveti iptal et', destructive: true }}
+              confirm={{ title: 'Davet iptal edilsin mi?', description: 'Davet bağlantısı hemen geçersiz olur. Hesap ve ofis silinmez; daha sonra yeni davet gönderebilirsiniz.', confirmLabel: 'Daveti iptal et', destructive: true }}
             >
               <XCircle /> Daveti iptal et
             </ActionButton>
@@ -116,7 +116,7 @@ export function InitialInvitationResult({ orgId, email, invitation }: { orgId: s
         </p>
       ) : (
         <p role="alert" className="rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13.5px] text-warning" data-testid="initial-invitation" data-status="failed">
-          Organizasyon açıldı ancak davet e-postası gönderilemedi: {invitation.status === 'failed' ? invitation.error : ''} Davet bekliyor; aşağıdan yeniden gönderebilirsiniz.
+          Ofis açıldı ancak davet e-postası gönderilemedi: {invitation.status === 'failed' ? invitation.error : ''} Davet bekliyor; aşağıdan yeniden gönderebilirsiniz.
         </p>
       )}
       <OwnerInvitationCard

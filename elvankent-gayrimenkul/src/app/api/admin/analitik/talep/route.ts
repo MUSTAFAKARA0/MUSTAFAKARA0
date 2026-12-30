@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   if (res.error) {
     const status = res.error === 'failed' ? 500 : res.error === 'invalid_filter' ? 400 : res.error === 'not_installed' ? 404 : 403;
     return new Response(
-      status === 500 ? 'Dışa aktarma başarısız oldu.' : status === 400 ? 'Süzgeç geçersiz.' : status === 404 ? 'Talep Radar henüz kurulmadı.' : 'Forbidden',
+      status === 500 ? 'Dışa aktarma başarısız oldu.' : status === 400 ? 'Filtre geçersiz.' : status === 404 ? 'Talep Radar henüz kurulmadı.' : 'Forbidden',
       {
         status,
       },
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
     const header = [
       'Talep Radar: kriterlerden ofis içi anonim toplu istatistik (kişi bilgisi yok)',
       `Referans zamanı: ${data.meta.as_of}`,
-      `Süzgeç: ilan türü ${tur}; kategori ${f.category ? (CATEGORY[f.category] ?? f.category) : 'Tümü'}; il ${cityName}; ilçe ${districtName}; para birimi ${f.currency}; kapsam ${data.meta.scope === 'mine' ? 'Kendi müşterilerim' : 'Ofis geneli'}`,
+      `Filtre: ilan türü ${tur}; kategori ${f.category ? (CATEGORY[f.category] ?? f.category) : 'Tümü'}; il ${cityName}; ilçe ${districtName}; para birimi ${f.currency}; kapsam ${data.meta.scope === 'mine' ? 'Kendi müşterilerim' : 'Ofis geneli'}`,
       `Görünürlük: ${visibility}`,
       `Veri başlangıcı: ${data.meta.data_since ?? '-'}`,
       `k-anonimlik (k=${RADAR_K}): 1-${RADAR_K - 1} tekil müşteri içeren hücreler "${RADAR_CSV_SUPPRESSED}" yazılır, sayı verilmez; medyan en az 5, %90 en az 10 tekil müşteri ister.`,

@@ -150,7 +150,7 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
               {/* Görünür düğme 32 px; dokunma hedefi görünmez ::after ile her yönde 6 px genişler (44 × 44 px) */}
               <Link
                 href={withoutRegion}
-                aria-label="Bölge süzgecini kaldır"
+                aria-label="Bölge filtresini kaldır"
                 className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition after:absolute after:-inset-1.5 after:content-[''] hover:bg-surface-muted hover:text-foreground"
               >
                 <X className="size-4" aria-hidden />
@@ -162,12 +162,12 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
         {rows.length === 0 ? (
           <EmptyPanel
             icon={region ? MapPin : Users}
-            title={regionUnavailable ? 'Bölge süzgeci kullanılamıyor' : region ? 'Bu bölgede müşteri yok' : filtered ? 'Eşleşen müşteri yok' : 'Henüz müşteri yok'}
+            title={regionUnavailable ? 'Bölge filtresi kullanılamıyor' : region ? 'Bu bölgede müşteri yok' : filtered ? 'Eşleşen müşteri yok' : 'Henüz müşteri yok'}
             description={
               regionUnavailable
-                ? 'Arama kriterleri bu ortamda henüz etkin değil. Bölge süzgecini kaldırıp tekrar deneyin.'
+                ? 'Arama kriterleri bu ortamda henüz etkin değil. Bölge filtresini kaldırıp tekrar deneyin.'
                 : region
-                  ? 'Seçilen bölgede etkin arama kriteri olan müşteri bulunamadı. Süzgeci genişletin ya da kaldırın.'
+                  ? 'Seçilen bölgede etkin arama kriteri olan müşteri bulunamadı. Filtreyi genişletin ya da kaldırın.'
                   : filtered
                     ? 'Filtreleri değiştirip tekrar deneyin.'
                     : 'Sitedeki formlardan gelen talepler müşteri kaydını otomatik oluşturur.'
@@ -216,7 +216,7 @@ function CrmUpsell() {
   return (
     <>
       <AdminPageHeader title="Müşteriler" />
-      <EmptyPanel icon={Users} title="CRM planınızda bulunmuyor" description="Müşteri kartları, randevular ve seçkiler için planınızı yükseltin. Talepler bölümü tüm planlarda kullanılabilir." />
+      <EmptyPanel icon={Users} title="CRM planınızda bulunmuyor" description="Müşteri kartları, randevular ve sunumlar için planınızı yükseltin. Talepler bölümü tüm planlarda kullanılabilir." />
     </>
   );
 }

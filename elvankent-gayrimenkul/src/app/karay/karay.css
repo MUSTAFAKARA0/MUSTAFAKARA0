@@ -398,7 +398,7 @@ html:has(.karay-site) { scroll-padding-top: 5.5rem; scroll-behavior: auto; }
 .ky-sub__head p { color: var(--ky-ink-2); }
 
 /* Tema vitrini (gerçek tema motoru). Yer tutucu içerikten kısa olamaz (KARAY-29b): ölçüler önceki vitrinle aynı tutuldu */
-.ky-theme-slot { min-height: min(calc(1060px + 62vw), 1330px); }
+.ky-theme-slot { min-height: min(calc(1090px + 62vw), 1330px); }
 @media (min-width: 640px) { .ky-theme-slot { min-height: 66rem; } }
 @media (min-width: 1024px) { .ky-theme-slot { min-height: 61rem; } }
 .ky-theme { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }

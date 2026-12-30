@@ -9,7 +9,7 @@
 
 ## Kontrol listesi
 
-**İşletme bilgileri** (Panel › Şirket Ayarları)
+**İşletme bilgileri** (Panel › Marka ve Görünüm)
 - [ ] Logo, site simgesi, renkler
 - [ ] Telefon, WhatsApp, e-posta, adres, harita konumu, çalışma saatleri
 - [ ] Sosyal medya bağlantıları

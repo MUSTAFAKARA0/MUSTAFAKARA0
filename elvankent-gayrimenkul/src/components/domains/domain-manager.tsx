@@ -33,6 +33,15 @@ const STATUS = {
 
 function Record({ record, secret = false }: { record: DnsInstruction; secret?: boolean }) {
   const [show, setShow] = useState(!secret);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(record.value);
+      toast.success('Kopyalandı.');
+    } catch {
+      // Pano izni reddedildi ya da pano yok
+      toast.error('Kopyalanamadı; değeri elle seçin.');
+    }
+  };
   return (
     <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl bg-surface-muted px-3.5 py-3 text-[12.5px]" data-testid={`dns-${record.type.toLowerCase()}`}>
       <dt className="text-muted-foreground">Tür</dt>
@@ -49,7 +58,7 @@ function Record({ record, secret = false }: { record: DnsInstruction; secret?: b
             {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />} {show ? 'Gizle' : 'Göster'}
           </button>
         )}
-        <button type="button" className="inline-flex items-center gap-1 text-primary-ink hover:underline" onClick={() => void navigator.clipboard.writeText(record.value).then(() => toast.success('Kopyalandı.'))}>
+        <button type="button" className="inline-flex items-center gap-1 text-primary-ink hover:underline" onClick={() => void copy()}>
           <Copy className="size-3.5" /> Kopyala
         </button>
       </dd>

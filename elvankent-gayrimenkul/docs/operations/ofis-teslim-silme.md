@@ -18,7 +18,7 @@ Betikler yerel kurulumda denendi. **Canlıda henüz çalıştırılmadı.** İlk
 ## Sıra
 
 1. Ofisin yazılı silme isteğini alın.
-2. Konsol › Organizasyonlar › ofis › **Kapatıldı**. Site ve panel kapanır, veri durur.
+2. Konsol › Ofisler › ofis › **Kapatıldı**. Site ve panel kapanır, veri durur.
 3. Teslim paketini çıkarın:
    ```
    npm run ofis:teslim -- --kisa-ad=ornek-ofis --kimlik=<ofis kimliği> --cikti=/guvenli/klasor/ornek-ofis

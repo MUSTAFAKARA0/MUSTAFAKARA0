@@ -28,7 +28,7 @@ export default async function Page() {
         <p className="font-semibold">Tasarımınız ilk kurulumda seçildi{current ? `: ${current.name}` : ''}.</p>
         <p className="mt-1 text-muted-foreground">
           Tasarım, palet (renkler) ve yazı tipi kurulumda seçildi; değişiklik için KARAYS ile iletişime geçin. Logo, ofis adı, slogan, iletişim bilgileri,
-          sayfa metinleri, menü, header, footer ve SEO ayarlarını ilgili sekmelerden düzenlemeye devam edebilirsiniz.
+          sayfa metinleri, menü, üst bölüm, alt bölüm ve SEO ayarlarını ilgili sekmelerden düzenlemeye devam edebilirsiniz.
         </p>
       </div>
     );

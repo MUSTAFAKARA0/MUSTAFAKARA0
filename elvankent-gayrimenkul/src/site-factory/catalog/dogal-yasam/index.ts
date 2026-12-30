@@ -4,7 +4,7 @@ import { defineFamily } from '@/site-factory/types';
 export default defineFamily({
   id: 'dogal-yasam',
   name: 'Doğal Yaşam',
-  description: 'Organik köşeler, doğal tonlar, sinematik hero ve iletişim öncelikli footer; belirgin ama ölçülü hareket.',
+  description: 'Organik köşeler, doğal tonlar, sinematik karşılama alanı ve iletişim öncelikli alt bölüm; belirgin ama ölçülü hareket.',
   audience: 'Villa, arsa ve doğa içi yaşam',
   theme: 'doga',
   palette: 'natural-estate',
