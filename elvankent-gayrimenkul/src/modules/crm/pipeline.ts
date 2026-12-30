@@ -1,9 +1,10 @@
 import 'server-only';
 import { cache } from 'react';
+import { formatNumber, formatPrice } from '@/lib/format';
 import { isUuid, one } from '@/lib/utils';
 import type { OrgContext } from '@/platform/auth/session';
 import type { Enums } from '@/types/supabase';
-import { isLostReason, isPriority, type LostReason, type Priority, type StageKind } from './constants';
+import { LOST_REASON_LABELS, isLostReason, isPriority, type LostReason, type Priority, type StageKind } from './constants';
 
 /**
  * P2-B · Satış hattı sorguları. Hepsi çağıranın oturumuyla (RLS ve P2-A danışman görünürlüğü geçerli): pano, özet, aşama
@@ -176,11 +177,27 @@ export interface PipelineSummary {
   lostReasons: Partial<Record<LostReason, number>>;
 }
 
+/** Beklenen ret, okuma hatası değil: işlev henüz kurulmamış ya da ofisin paketi bitmiş (kayıtlar okunur, özet ve zaman çizelgesi verilmez) */
+const isUnavailable = (error: { code?: string; message: string }) => LEGACY.has(error.code ?? '') || error.code === 'PGRST202' || error.message === 'plan_feature_missing';
+
+/** Panonun üst kutuları. Özet yoksa bilinmeyen sayılar 0 ya da "—" diye yazılmaz; yalnız kartlardan sayılabilen açık talep kalır. */
+export function summaryTiles(summary: PipelineSummary | null, openCards: number, truncated: boolean): { label: string; value: string }[] {
+  if (!summary) return [{ label: 'Açık talep', value: `${formatNumber(openCards)}${truncated ? '+' : ''}` }];
+  const openValue = summary.stages.reduce((a, s) => a + s.value, 0);
+  const topLost = Object.entries(summary.lostReasons).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0];
+  return [
+    { label: 'Açık talep', value: formatNumber(summary.stages.reduce((a, s) => a + s.count, 0)) },
+    { label: 'Hattaki tahmini değer', value: openValue > 0 ? formatPrice(openValue) : '—' },
+    { label: 'Kazanılan (90 gün)', value: `${formatNumber(summary.won.count)}${summary.won.value ? ` · ${formatPrice(summary.won.value)}` : ''}` },
+    { label: 'Kaybedilen (90 gün)', value: `${formatNumber(summary.lost.count)}${topLost ? ` · en sık: ${LOST_REASON_LABELS[topLost[0] as LostReason]}` : ''}` },
+  ];
+}
+
 export async function getPipelineSummary(ctx: OrgContext, mine = false): Promise<PipelineSummary | null> {
   const { data, error } = await ctx.supabase.rpc('crm_pipeline_summary', { p_org: ctx.org.id, p_mine: mine });
   if (error) {
-    if (!LEGACY.has(error.code ?? '') && error.code !== 'PGRST202') console.error('crm_pipeline_summary başarısız', { code: error.code ?? 'yok' });
-    return null;
+    if (isUnavailable(error)) return null;
+    throw new Error(`Satış özeti yüklenemedi: ${error.message}`);
   }
   const d = (data ?? {}) as {
     stages?: { stage: string; count: number; value: number }[];
@@ -252,7 +269,7 @@ export async function getCustomerTimeline(ctx: OrgContext, customerId: string): 
     p_limit: 150,
   });
   if (error) {
-    if (LEGACY.has(error.code ?? '') || error.code === 'PGRST202') return null;
+    if (isUnavailable(error)) return null;
     throw new Error(`Zaman çizelgesi yüklenemedi: ${error.message}`);
   }
   const kinds = new Set(['lead_created', 'stage_changed', 'activity', 'assignment', 'appointment', 'collection']);

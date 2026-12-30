@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const fieldBase =
-  'w-full rounded-xl border border-border bg-surface px-3.5 text-foreground placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] hover:border-border-strong focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/12 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted-foreground aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
+  'w-full rounded-xl border border-field bg-surface px-3.5 text-foreground transition-[border-color] hover:border-muted-foreground focus:border-primary-ink focus:outline-2 focus:outline-offset-0 focus:outline-primary-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted-foreground aria-[invalid=true]:border-danger aria-[invalid=true]:focus:outline-danger';
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(fieldBase, 'h-11', className)} {...props} />;

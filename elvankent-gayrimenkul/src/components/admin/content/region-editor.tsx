@@ -128,7 +128,8 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
     setSavedSlug(res.data.slug);
     setSavedStatus(status);
     setSnapshot(JSON.stringify([name, res.data.slug, cityId, districtId, neighborhoodId, intro, body, faqs.map((f) => [f.q, f.a]), seoTitle, seoDescription, status, sortOrder]));
-    toast.success('Bölge sayfası kaydedildi.');
+    if (res.warning) toast.warning(res.warning);
+    else toast.success('Bölge sayfası kaydedildi.');
     if (!initial) router.replace(`/admin/bolgeler/${res.data.id}`);
     else router.refresh();
   }
@@ -274,7 +275,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                 error={errors.slug}
                 hint={savedStatus === 'published' ? 'Yayındaki sayfanın adresi değişirse eski adres yeni adrese otomatik yönlendirilir.' : 'Boş bırakılırsa bölge adından oluşturulur.'}
               >
-                <div className="flex min-w-0 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
+                <div className="flex min-w-0 items-center rounded-xl border border-field bg-surface-muted pl-3.5 text-sm text-muted-foreground">
                   <span className="shrink-0">/bolgeler/</span>
                   <Input
                     id="region-slug"
@@ -285,7 +286,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                       setSlug(e.target.value.toLowerCase());
                     }}
                     onBlur={() => setSlug(slugify(slug, 80))}
-                    className="min-w-0 rounded-l-none border-0 bg-surface pl-1 focus:ring-0"
+                    className="min-w-0 rounded-l-none border-0 bg-surface pl-1"
                   />
                 </div>
               </Field>
@@ -344,7 +345,8 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
                   toast.error(res.error);
                   return false;
                 }
-                toast.success(res.message ?? 'Bölge sayfası silindi.');
+                if (res.warning) toast.warning(res.warning);
+                else toast.success(res.message ?? 'Bölge sayfası silindi.');
                 setSnapshot(current);
                 router.push('/admin/bolgeler');
               }}

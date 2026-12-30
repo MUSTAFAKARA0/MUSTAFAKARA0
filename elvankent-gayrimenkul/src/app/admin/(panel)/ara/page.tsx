@@ -5,6 +5,7 @@ import { AdminPageHeader, EmptyPanel, ListingStatusBadge, Panel } from '@/compon
 import { formatListingPrice, formatPhoneDisplay } from '@/lib/format';
 import { firstParam } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { CurrencyCode, ListingStatus, ListingType } from '@/modules/properties/constants';
 import { requirePageContext } from '@/platform/auth/session';
 
@@ -26,27 +27,33 @@ export default async function AdminSearchPage({ searchParams }: PageProps<'/admi
   const [propertiesRes, customersRes] = q.length >= 2
     ? await Promise.all([
         ctx.can('properties.read')
-          ? ctx.supabase
-              .from('properties')
-              .select('id, reference_no, title, status, price, currency, listing_type, deleted_at')
-              .eq('organization_id', ctx.org.id)
-              .or(isReference ? `reference_no.eq.${upper}` : `${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`)
-              .order('updated_at', { ascending: false })
-              .limit(20)
+          ? readOrThrow(
+            'İlanlar',
+            ctx.supabase
+                .from('properties')
+                .select('id, reference_no, title, status, price, currency, listing_type, deleted_at')
+                .eq('organization_id', ctx.org.id)
+                .or(isReference ? `reference_no.eq.${upper}` : `${turkishMatch('title', q)},${turkishMatch('reference_no', q)}`)
+                .order('updated_at', { ascending: false })
+                .limit(20),
+          )
           : Promise.resolve({ data: [] }),
         ctx.can('leads.read')
-          ? ctx.supabase
-              .from('customers')
-              .select('id, full_name, phone, email')
-              .eq('organization_id', ctx.org.id)
-              .is('deleted_at', null)
-              .or(
-                [turkishMatch('full_name', q), q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
-                  .filter(Boolean)
-                  .join(','),
-              )
-              .order('updated_at', { ascending: false })
-              .limit(20)
+          ? readOrThrow(
+            'Müşteriler',
+            ctx.supabase
+                .from('customers')
+                .select('id, full_name, phone, email')
+                .eq('organization_id', ctx.org.id)
+                .is('deleted_at', null)
+                .or(
+                  [turkishMatch('full_name', q), q.includes('@') ? `email.ilike.*${q}*` : null, digits.length >= 4 ? `phone_key.like.*${digits.slice(-10)}*` : null]
+                    .filter(Boolean)
+                    .join(','),
+                )
+                .order('updated_at', { ascending: false })
+                .limit(20),
+          )
           : Promise.resolve({ data: [] }),
       ])
     : [{ data: [] }, { data: [] }];

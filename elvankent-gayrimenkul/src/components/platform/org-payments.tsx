@@ -4,6 +4,7 @@ import { ExtensionForm } from '@/components/platform/extension-form';
 import { ExtensionRecords } from '@/components/platform/extension-records';
 import { PaymentEventsTable, type PaymentEventRow } from '@/components/platform/payment-panels';
 import { formatDate } from '@/lib/format';
+import { readOrThrow } from '@/lib/supabase/read';
 import { groupExtensionHistory } from '@/modules/billing/extension-payment';
 import { withExtensionPayments } from '@/modules/billing/extension-payments-read';
 import { groupRefundHistory } from '@/modules/billing/refund';
@@ -38,30 +39,38 @@ export async function OrgPaymentsPanel({
   periodPathsReady: boolean;
 }) {
   const [eventsRes, cancelRes, historyRes, refundsRes] = await Promise.all([
-    session.supabase
-      .from('subscription_payment_events')
-      .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
-      .eq('organization_id', orgId)
-      .order('created_at', { ascending: false })
-      .limit(50),
+    readOrThrow(
+      'Ödeme olayları',
+      session.supabase
+        .from('subscription_payment_events')
+        .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
+        .eq('organization_id', orgId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      { pendingSchema: true },
+    ),
     // İptal kaydı uyarısı: aynı tablo, aynı oturum (RLS), yalnız iptal kaydını etkileyen uygulanmış olaylar (PP kuralı)
-    session.supabase
-      .from('subscription_payment_events')
-      .select('subscription_id, kind, occurred_at, created_at, applied')
-      .eq('organization_id', orgId)
-      .eq('applied', true)
-      .in('kind', ['subscription_cancelled', 'payment_succeeded'])
-      .order('created_at', { ascending: false })
-      .limit(500),
+    readOrThrow(
+      'Abonelik iptalleri',
+      session.supabase
+        .from('subscription_payment_events')
+        .select('subscription_id, kind, occurred_at, created_at, applied')
+        .eq('organization_id', orgId)
+        .eq('applied', true)
+        .in('kind', ['subscription_cancelled', 'payment_succeeded'])
+        .order('created_at', { ascending: false })
+        .limit(500),
+      { pendingSchema: true },
+    ),
     extensionTypeReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_extension_history', { p_org: orgId }) : null,
     periodPathsReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_refund_history', { p_org: orgId }) : null,
   ]);
   const sub = subscriptionStatus && ['trialing', 'active', 'past_due'].includes(subscriptionStatus) ? { renewal_at: renewalAt } : null;
   const ready = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
-  const { rows, failed } = await withExtensionPayments(session.supabase, (eventsRes.error ? [] : (eventsRes.data ?? [])) as PaymentEventRow[], orgId);
+  const { rows, failed } = await withExtensionPayments(session.supabase, (eventsRes.data ?? []) as PaymentEventRow[], orgId);
   const chains = groupExtensionHistory(historyRes?.data ?? []);
   const refunds = refundsRes && !refundsRes.error ? Object.fromEntries(groupRefundHistory(refundsRes.data ?? [])) : null;
-  const cancelledAt = sub && !cancelRes.error ? pastCancellation((cancelRes.data ?? []) as CancellationEvent[]) : null;
+  const cancelledAt = sub ? pastCancellation((cancelRes.data ?? []) as CancellationEvent[]) : null;
 
   return (
     <Panel

@@ -1,6 +1,6 @@
 # Test yapısı
 
-**Son güncelleme:** 16.12.2026
+**Son güncelleme:** 30.12.2026
 **Kaynak:** `package.json` betikleri, `tests/` klasörü, `playwright.config.ts`, `.github/workflows/elvankent-ci.yml`. Dosya sayıları bu tarihteki dal durumudur.
 
 ## Özet
@@ -21,6 +21,22 @@
 - Dosyalar çoğunlukla kaynak kodun sözleşmesini ve yapılandırmayı denetler. Örnekler: `feature-matrix.test.mjs` (paket matrisi kodu ile bekleyen SQL tohumunu karşılaştırır), `calendar-digest.test.mjs`, `presentations.test.mjs`, `canli-sema-tespiti.test.mjs` (betik güvenliği ve yerel olmayan `DB_URL` reddi).
 - `DB_URL` içeren birkaç birim testi vardır (`launch-readiness`, `security-backup`, `workflow-secrets`, `canli-sema-tespiti`, `restore-drill`, `r2-diagnose`). Bunların `DB_URL` olmadan nasıl davrandığı bu belgede doğrulanmadı.
 
+## Kod kapsamı (yalnız birim testleri)
+
+- Komut: `npm run test:kapsam` (dosya dosya: `npm run test:kapsam -- --dosyalar`). Node'un yerleşik ölçümü kullanılır; ek paket yoktur. Her test dosyası ayrı ölçülür, çalışan satırlar birleştirilir; aynı kodda aynı sayı çıkar (yaklaşık bir dakika). CI'da koşmaz, sınır koymaz.
+- **30.12.2026 ölçümü:** birim testlerinin yüklediği 282 dosyada satırların %91,0'i çalışıyor. `src` altındaki 846 dosyanın tamamına oranı %26,4.
+- **Neyi saymaz:** güvenlik ve tarayıcı testlerinin çalıştırdığı kod. Sayfa ve bileşenler (`.tsx`) Node'da çalışmadığı için birim testlerinde yüklenmez; bunları tarayıcı testleri dener. Bu yüzden iki sayı da ürünün gerçekte ne kadarının sınandığını tek başına göstermez.
+
+| Alan | Yüklenen / toplam dosya | Yüklenen dosyalarda | Bütün kodda |
+| --- | --- | --- | --- |
+| `src/modules` | 134 / 163 | %88,1 | %77,1 |
+| `src/platform` | 26 / 48 | %93,9 | %84,9 |
+| `src/lib` | 34 / 41 | %93,0 | %83,9 |
+| `src/site-factory` | 28 / 29 | %100,0 | %97,7 |
+| `src/theme-engine` | 12 / 15 | %100,0 | %80,4 |
+| `src/app` (sayfa ve eylemler) | 8 / 197 | %90,7 | %5,8 |
+| `src/components` | 24 / 325 | %99,8 | %3,1 |
+
 ## Güvenlik testleri (`tests/security/`)
 
 - Çalıştırma: `npm run test:rls`. Betik `.env.local` dosyasını (varsa) okur ve testleri **tek tek** (`--test-concurrency=1`) çalıştırır.
@@ -40,7 +56,7 @@
   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: bazı spec'ler geçici veri için kullanır
   - `DB_URL`: bazı spec'ler (ör. `presentations.spec.ts`) için
   - `PLAYWRIGHT_CHROMIUM_PATH`: isteğe bağlı, Chromium yolu
-  - `E2E_PART`: CI'da testleri iki parçaya böler (`tests/e2e/parts.mjs`); yerelde tanımsız bırakılır, bütün testler çalışır
+  - `E2E_PART`: CI'da testleri üç parçaya böler (`tests/e2e/parts.mjs`); yerelde tanımsız bırakılır, bütün testler çalışır
 - Projeler (`playwright.config.ts`): `desktop` (Desktop Chrome), `mobile` (Pixel 7; yalnız `visitor`, `responsive`, `acceptance`), `iphone` (iPhone 13 ekran boyutu ve dokunma, Chromium ile; gerçek Safari değildir).
 - CI güvenlik kuralı: `CI=true` iken `NEXT_PUBLIC_SUPABASE_URL` yerel değilse Playwright yapılandırması başlamaz.
 
@@ -53,6 +69,7 @@
 3. `scripts/rehearse-runbooks.sh` ile runbook provasını çalıştırır.
 4. `supabase/pending/*.sql` dosyalarının hepsini test veritabanına uygular.
 5. Birim, güvenlik ve E2E testlerini çalıştırır.
+6. `npm run db:types` ile tip dosyasını (`src/types/supabase.ts`) kurulan şemayla karşılaştırır. Yeni sütun ya da işlev eklenince ya tip dosyasına yazılır ya da `scripts/db-types-disarida.json` listesine eklenir.
 
 Bu adımlar yalnızca CI'daki geçici veritabanında çalışır; canlıya bir etkisi yoktur. Pending dosyaları canlıya bu iş üzerinden alınmaz (bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md)).
 

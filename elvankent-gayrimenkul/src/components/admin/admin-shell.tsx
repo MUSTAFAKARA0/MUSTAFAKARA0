@@ -1,6 +1,7 @@
 'use client';
 
 import Link from '@/components/common/intent-link';
+import { NavProgress } from '@/components/common/nav-progress';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
 import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Globe, Home, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
@@ -305,9 +306,12 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
           {nav.map((s, i) => {
             const meta = SECTION_META[sectionKey(s)] ?? { icon: Home, short: sectionKey(s) || 'Ofis' };
             const Icon = meta.icon;
+            // Görünen kısa ad, okunan adda da geçer ("Site" ↔ "Web sitesi"): sesle kullanımda düğme görünen adıyla bulunur
+            const title = s.title ?? 'Ofis';
+            const name = title.startsWith(meta.short) ? title : `${meta.short}: ${title}`;
             return (
               <li key={sectionKey(s) || i}>
-                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={`${s.title ?? 'Ofis'} bölümüne git`} onClick={() => jump(i)}>
+                <button type="button" className="pn-rail__btn" data-active={i === activeSection} aria-label={`${name} bölümüne git`} onClick={() => jump(i)}>
                   <Icon className="size-5" aria-hidden />
                   <span className="pn-rail__label" aria-hidden>
                     {meta.short}
@@ -354,64 +358,68 @@ function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 
 
 export function AdminShell({ nav, org, orgs, user, siteUrl, canCreateListing, passwordChangeRequired, badges, headerExtra, siteOnly, children }: ShellProps) {
   return (
-    <div className="pn-shell">
-      <a
-        href="#admin-icerik"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-md"
-      >
-        İçeriğe geç
-      </a>
-      <aside className="pn-side fixed inset-y-0 left-0 z-30 hidden lg:block">
-        <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} idPrefix="masa" />
-      </aside>
+    <NavProgress>
+      <div className="pn-shell">
+        <a
+          href="#admin-icerik"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-md"
+        >
+          İçeriğe geç
+        </a>
+        <aside className="pn-side fixed inset-y-0 left-0 z-30 hidden lg:block">
+          <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} idPrefix="masa" />
+        </aside>
 
-      <header className="pn-top sticky top-0 z-20">
-        <div className="pn-top__row">
-          <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
-          {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
-          <Link href="/admin" className="pn-top__brand flex lg:hidden" aria-label={`${org.name} – Ofis Yönetimi`}>
-            <OrgMark org={org} size="sm" />
-            <span className="pn-top__name" aria-hidden>
-              {org.name}
-            </span>
-          </Link>
-          <SearchBox siteOnly={siteOnly} id="admin-search" className="hidden max-w-md min-w-0 flex-1 lg:flex" />
-          <div className="ml-auto flex items-center gap-2">
-            {siteUrl && (
-              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-                <a href={siteUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Siteyi gör
-                </a>
-              </Button>
-            )}
-            {headerExtra}
-            <ThemeToggle />
-            {canCreateListing && (
-              <Button asChild size="sm" className="max-sm:h-11 max-sm:min-w-11">
-                <Link href="/admin/ilanlar/yeni" aria-label="Yeni ilan">
-                  <Plus /> <span className="hidden sm:inline">Yeni ilan</span>
-                </Link>
-              </Button>
-            )}
-          </div>
-        </div>
-        {passwordChangeRequired && (
-          <div className="pn-top__notice">
-            Devam etmek için yeni şifrenizi belirleyin.{' '}
-            <Link href="/admin/hesap#sifre" className="font-bold underline underline-offset-2">
-              Şifreyi şimdi değiştir
+        <header className="pn-top sticky top-0 z-20">
+          <div className="pn-top__row">
+            <MobileMenu nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} />
+            {/* Telefonda ofis kimliği (masaüstünde rayda ve menü sütununda) */}
+            <Link href="/admin" className="pn-top__brand flex lg:hidden">
+              <OrgMark org={org} size="sm" />
+              <span className="pn-top__name" aria-hidden>
+                {org.name}
+              </span>
+              {/* Dar telefonda görünen ad gizlenir; okunan ad her genişlikte aynıdır */}
+              <span className="sr-only">{org.name} – Ofis Yönetimi</span>
             </Link>
+            <SearchBox siteOnly={siteOnly} id="admin-search" className="hidden max-w-md min-w-0 flex-1 lg:flex" />
+            <div className="ml-auto flex items-center gap-2">
+              {siteUrl && (
+                <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+                  <a href={siteUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink /> Siteyi gör
+                  </a>
+                </Button>
+              )}
+              {headerExtra}
+              <ThemeToggle />
+              {canCreateListing && (
+                <Button asChild size="sm" className="max-sm:h-11 max-sm:min-w-11">
+                  <Link href="/admin/ilanlar/yeni" aria-label="Yeni ilan">
+                    <Plus /> <span className="hidden sm:inline">Yeni ilan</span>
+                  </Link>
+                </Button>
+              )}
+            </div>
           </div>
-        )}
-      </header>
-      {/* Telefonda arama üst çubuğun altında tam genişlik (yapışkan değil; masaüstünde üst çubukta) */}
-      <div className="pn-msearch lg:hidden">
-        <SearchBox siteOnly={siteOnly} id="admin-search-cep" className="flex" />
-      </div>
+          {passwordChangeRequired && (
+            <div className="pn-top__notice">
+              Devam etmek için yeni şifrenizi belirleyin.{' '}
+              <Link href="/admin/hesap#sifre" className="font-bold underline underline-offset-2">
+                Şifreyi şimdi değiştir
+              </Link>
+            </div>
+          )}
+        </header>
+        {/* Telefonda arama üst çubuğun altında tam genişlik (yapışkan değil; masaüstünde üst çubukta) */}
+        <div className="pn-msearch lg:hidden">
+          <SearchBox siteOnly={siteOnly} id="admin-search-cep" className="flex" />
+        </div>
 
-      <main id="admin-icerik" className="pn-main">
-        {children}
-      </main>
-    </div>
+        <main id="admin-icerik" className="pn-main">
+          {children}
+        </main>
+      </div>
+    </NavProgress>
   );
 }

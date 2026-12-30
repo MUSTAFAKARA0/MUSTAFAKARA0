@@ -93,7 +93,7 @@ export function RadarSectionNav({ q }: { q: RadarQuery }) {
   );
 }
 
-const field = 'mt-1 block h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground';
+const field = 'mt-1 block h-9 w-full min-w-0 rounded-lg border border-field bg-surface px-2 text-[13px] text-foreground';
 const fieldLabel = 'min-w-0 text-[12px] font-semibold text-muted-foreground';
 
 export function RadarFilterForm({

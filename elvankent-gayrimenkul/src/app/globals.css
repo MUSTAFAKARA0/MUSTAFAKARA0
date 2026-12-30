@@ -103,6 +103,8 @@
   --color-serp-title: var(--serp-title);
   --color-serp-muted: var(--serp-muted);
   --color-border-strong: var(--border-strong);
+  /* Form kutusunun kenarı: her palette zeminle en az 3:1 (tests/unit/form-kontrast.test.mjs). Yüzey kendi --field-border'ını verebilir. */
+  --color-field: var(--field-border, color-mix(in srgb, var(--muted-foreground) 80%, var(--surface)));
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
 
@@ -213,6 +215,11 @@
   ::selection {
     background: var(--primary-soft);
     color: var(--primary-ink);
+  }
+  /* Kutu içi ipucu yazısı: her palette en az 4,5:1 */
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
   }
   /* iOS'ta input odağında otomatik yakınlaştırmayı önlemek için 16px taban */
   input,

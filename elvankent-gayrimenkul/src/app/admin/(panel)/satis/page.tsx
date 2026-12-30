@@ -4,11 +4,9 @@ import { KanbanSquare, Settings2 } from 'lucide-react';
 import { PipelineBoard, type BoardCardView } from '@/components/admin/crm/pipeline-board';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
-import { formatNumber, formatPrice } from '@/lib/format';
 import { firstParam } from '@/lib/utils';
 import { getMembers } from '@/modules/crm/admin-queries';
-import { LOST_REASON_LABELS, type LostReason } from '@/modules/crm/constants';
-import { canMoveStages, getBoard, getPipelineSummary, getStages } from '@/modules/crm/pipeline';
+import { canMoveStages, getBoard, getPipelineSummary, getStages, summaryTiles } from '@/modules/crm/pipeline';
 import { requirePagePermission } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Satış panosu' };
@@ -55,9 +53,7 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
     customerName: c.customerName,
     propertyRef: c.propertyRef,
   }));
-  const openCount = summary?.stages.reduce((a, s) => a + s.count, 0) ?? cards.filter((c) => !c.outcome).length;
-  const openValue = summary?.stages.reduce((a, s) => a + s.value, 0) ?? 0;
-  const topLost = Object.entries(summary?.lostReasons ?? {}).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0];
+  const tiles = summaryTiles(summary, cards.filter((c) => !c.outcome).length, truncated);
   const canMove = canMoveStages(ctx);
   const canManageStages = ctx.can('settings.manage') && ctx.hasFeature('crm.stages_custom');
 
@@ -84,27 +80,18 @@ export default async function PipelinePage({ searchParams }: PageProps<'/admin/s
         }
       />
       <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: 'Açık talep', value: formatNumber(openCount) },
-          {
-            label: 'Hattaki tahmini değer',
-            value: openValue > 0 ? formatPrice(openValue) : '—',
-          },
-          {
-            label: 'Kazanılan (90 gün)',
-            value: `${formatNumber(summary?.won.count ?? 0)}${summary?.won.value ? ` · ${formatPrice(summary.won.value)}` : ''}`,
-          },
-          {
-            label: 'Kaybedilen (90 gün)',
-            value: `${formatNumber(summary?.lost.count ?? 0)}${topLost ? ` · en sık: ${LOST_REASON_LABELS[topLost[0] as LostReason]}` : ''}`,
-          },
-        ].map((m) => (
+        {tiles.map((m) => (
           <div key={m.label} className="rounded-2xl border border-border bg-surface px-4 py-3 shadow-xs">
             <dt className="text-[12px] font-semibold text-muted-foreground">{m.label}</dt>
             <dd className="numeric mt-0.5 line-clamp-2 text-[15.5px] font-semibold break-words">{m.value}</dd>
           </div>
         ))}
       </dl>
+      {!summary && (
+        <p className="mb-4 text-[13px] text-muted-foreground">
+          {ctx.canUseFeature('crm.kanban') ? 'Tahmini değer ile 90 günlük sonuçlar şu anda gösterilemiyor.' : 'Tahmini değer ile 90 günlük sonuçlar, paketiniz yenilendiğinde görünür. Talepleriniz aşağıda durur.'}
+        </p>
+      )}
       {truncated && <p className="mb-4 text-[13px] text-muted-foreground">Panoda en çok 500 açık talep gösterilir; diğerleri talep listesindedir.</p>}
       <PipelineBoard stages={stages.map((s) => ({ id: s.id, name: s.name, kind: s.kind }))} cards={view} canMove={canMove} />
     </>

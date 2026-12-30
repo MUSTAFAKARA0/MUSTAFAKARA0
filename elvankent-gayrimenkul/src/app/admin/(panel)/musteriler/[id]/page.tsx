@@ -353,7 +353,9 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       {tab === 'zaman' && (
         <Panel title="Müşteri yolculuğu" description="Talepler, aşama değişiklikleri, görüşme notları, randevular ve paylaşılan seçkiler (en yeni üstte).">
           {timeline === null ? (
-            <p className="text-[13.5px] text-muted-foreground">Zaman çizelgesi, satış aşamaları güncellemesi uygulandığında görünür.</p>
+            <p className="text-[13.5px] text-muted-foreground">
+              {ctx.canUseFeature('crm.timeline') ? 'Zaman çizelgesi, satış aşamaları güncellemesi uygulandığında görünür.' : 'Zaman çizelgesi, paketiniz yenilendiğinde görünür. Müşterinin kayıtları silinmedi.'}
+            </p>
           ) : (
             <CustomerTimeline items={timeline} memberName={memberName} />
           )}
