@@ -144,8 +144,25 @@ GitHub iş akışının yedeği S3 deposundadır: önce `rclone copy dest:BACKUP
 | Ofis sitesinde yanlış yayın (tasarım, marka, SEO, menü) | Panel › Site yönetimi › **Geçmiş** › önceki sürümü "geri al" (veritabanında `site_config_revisions`; yedek gerekmez) |
 | Silinen ilan | İlan silinince çöp kutusuna taşınır (`deleted_at`); ofis panelinden geri yüklenir (yedek gerekmez). Fotoğraf dosyası da silinmişse Storage geri yüklemesi (`--buckets=media,media-originals`) |
 | Yanlışlıkla kaldırılan alan adı | Panel › Alan adı › yeniden ekle → TXT doğrulama → bağla (DNS kayıtları müşteride durduğu için dakikalar içinde aktif olur) |
-| Bir ofisin verisinin (ör. ayarlar, sayfa metinleri, talepler) eski hâli gerekiyor | Yedeği **ayrı, boş** bir veritabanına geri yükleyin (Tam geri yükleme 1–3), ilgili satırları `organization_id` ile seçip kontrollü SQL ile canlıya aktarın. Canlıya toplu `pg_restore` yapılmaz. |
+| Bir ofisin verisinin (ör. ayarlar, sayfa metinleri, talepler) eski hâli gerekiyor | Yedeği **ayrı, boş** bir veritabanına geri yükleyin (Tam geri yükleme 1–3), ilgili satırları `organization_id` ile seçip kontrollü SQL ile canlıya aktarın. Canlıya toplu `pg_restore` yapılmaz. Adımlar aşağıda: "Tek ofisi kurtarma provası". |
 | Tüm platform | Tam geri yükleme + Storage geri yükleme (`--apply --overwrite`; nesne kayıtları veritabanıyla birlikte gelir) + Vercel değişkenleri |
+
+#### Tek ofisi kurtarma provası
+```bash
+DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+DRILL_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres node scripts/ofis-kurtarma-provasi.mjs
+```
+Yalnız yerelde ve kurgusal veriyle çalışır; uzak adresi reddeder. **31.12.2026 yerel sonucu:** iki ofisten birinin 12 müşterisi, 12 talebi ve 8 ilanı silindi, gece yedeğinin betiğiyle alınan yedekten geri geldi; öteki ofisin 68 tablosu (yedekten sonra eklenen kaydı dahil) aynı kaldı. Canlıda denenmedi; süre sözü verilmez.
+
+Gerçek bir olayda izlenecek sıra (her adım ayrı onay ister, hazır canlı komutu yoktur):
+1. Ofisten hangi kayıtların, ne zaman kaybolduğunu yazılı alın. Kaybı hâlâ silen bir işlem varsa önce onu durdurun.
+2. O andan önceki en yeni yedeği **ayrı, boş** bir veritabanına yükleyin ve doğrulayın (Tam geri yükleme 0-4).
+3. Canlının yeni bir yedeğini alın: kurtarma ters giderse dönülecek yer budur.
+4. Yalnız o ofisin, canlıda **bulunmayan** satırlarını birincil anahtarla eşleştirip tek işlemde ekleyin. Var olan satırın üzerine yazmayın; yedekten sonra değişmiş kayıt korunur. Tetikleyiciler kapalı yazılır, yoksa eski kayıtlar için bildirim ve işlem kaydı üretilir.
+5. Tetikleyiciler kapalıyken yabancı anahtar da denetlenmez: kopuk bağ sayısı sıfır olmalı, değilse işlemi geri alın.
+6. Öteki ofislerin satır özetlerini öncesi ve sonrasıyla karşılaştırın; fark olursa geri alın.
+7. **Silinmesi istenmiş kişiler geri gelmesin:** ekledikten hemen sonra "Silmeleri yineleme" adımını uygulayın.
+8. Fotoğraf dosyaları ayrıdır: satır dönse de dosya silinmişse Storage yedeğinden getirilir.
 
 ### Migration geri dönüş stratejisi
 - Her migration tek işlemdir: hata verirse otomatik geri alınır; sonraki dosyaya geçilmez.
