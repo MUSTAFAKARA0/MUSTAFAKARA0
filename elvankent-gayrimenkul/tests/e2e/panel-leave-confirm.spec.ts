@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
  *   - PL-02 temiz formda onay çıkmaz
  *   - PL-03 / PL-04 yeni sekme, sayfa içi çapa ve bulunulan sayfa sorulmaz
  *   - PL-05 telefonda menüden çıkışta da sorulur
+ *   - PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar
  */
 const email = process.env.E2E_ADMIN_EMAIL;
 const password = process.env.E2E_ADMIN_PASSWORD;
@@ -116,5 +117,25 @@ test('PL-05 telefonda menüden çıkışta da sorulur', async ({ page }) => {
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
   await item.click();
   await expect(page).toHaveURL(/\/admin\/medya$/);
+  expect(dialogs.count).toBe(2);
+});
+
+test('PL-07 KARAYS konsolunun "Çıkış" düğmesi de sorar', async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto('/platform/giris');
+  await page.getByLabel('E-posta').fill(email!);
+  await page.getByLabel('Şifre', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  await page.getByRole('navigation', { name: 'Platform menüsü' }).getByRole('link', { name: 'KARAYS ayarları' }).click();
+  const dialogs = answers(page);
+  const company = page.locator('#kp-company_name');
+  await company.fill('Kaydedilmemiş deneme değeri');
+  await page.getByRole('button', { name: 'Çıkış' }).click();
+  await expect.poll(() => dialogs.count).toBe(1);
+  await expect(company).toHaveValue('Kaydedilmemiş deneme değeri');
+  dialogs.accept = true;
+  await page.getByRole('button', { name: 'Çıkış' }).click();
+  await expect(page).toHaveURL(/\/platform\/giris/);
   expect(dialogs.count).toBe(2);
 });
