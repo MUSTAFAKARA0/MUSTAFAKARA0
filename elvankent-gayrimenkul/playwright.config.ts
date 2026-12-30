@@ -19,7 +19,7 @@ if (process.env.CI && supabaseUrl && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?
 }
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
-// P2-F: CI'da iki parça (tests/e2e/parts.mjs); yerelde E2E_PART tanımsız, bütün testler koşar
+// P2-F: CI'da üç parça (tests/e2e/parts.mjs); yerelde E2E_PART tanımsız, bütün testler koşar
 const part = partIgnore();
 // Headless tarayıcı kullanıcı ajanı istatistikte "bot" sayılmasın diye normal Chrome UA kullanılır
 const userAgent =

@@ -17,6 +17,7 @@
   --muted-foreground: var(--pn-ink-2);
   --border: var(--pn-line);
   --border-strong: var(--pn-line-ui);
+  --field-border: var(--pn-line-ui);
   --primary: var(--pn-brand);
   --primary-fg: var(--pn-on-brand);
   --primary-hover: var(--pn-brand-hover);
