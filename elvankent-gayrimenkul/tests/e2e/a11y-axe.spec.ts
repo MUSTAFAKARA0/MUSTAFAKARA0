@@ -93,7 +93,6 @@ test('AXE-03 ilan broşüründe ihlal yok; QR kodu adıyla okunur', async ({ pag
 });
 
 test('AXE-04 ofis sitesinin ana sayfası, listesi, ilanı ve iletişim sayfasında ihlal yok', async ({ page }) => {
-  test.setTimeout(120_000);
   const { slug } = await demo();
   for (const size of SIZES) {
     await page.setViewportSize(size);
@@ -107,7 +106,6 @@ test('AXE-04 ofis sitesinin ana sayfası, listesi, ilanı ve iletişim sayfasın
 });
 
 test('AXE-05 ofis panelinin beş ekranında ihlal yok', async ({ page }) => {
-  test.setTimeout(120_000);
   await login(page, 'admin');
   for (const size of SIZES) {
     await page.setViewportSize(size);
