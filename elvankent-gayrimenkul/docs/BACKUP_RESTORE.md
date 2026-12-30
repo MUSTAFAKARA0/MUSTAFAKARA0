@@ -92,7 +92,7 @@ Bağlantı adresini komut geçmişine yazmamak için değişkeni bir dosyadan ok
 2. `pg_restore --no-owner --single-transaction --dbname "postgresql://…HEDEF…" db-TARIH.dump` — **`--no-privileges` KULLANMAYIN.** Tek işlem: hata olursa hedefte yarım geri yükleme kalmaz.
 3. Son kontrol: `psql "…HEDEF…" -f supabase/ops/postflight_v2.sql` → tüm "durum"lar TAMAM (KARŞILAŞTIRIN satırları hariç). Özellikle 18, 23, 24, 25: yalnızca sunucuya açık fonksiyonların istemciye kapalı olduğunu doğrular.
 4. Parmak izi: `psql "…HEDEF…" -X -q -At -f supabase/ops/backup_fingerprint.sql | diff db-TARIH.fingerprint.txt -` → çıktı boş olmalı. Tablo sayıları: aynı şekilde `backup_table_counts.sql` ile `db-TARIH.tables.txt` (yedeği alan rolün göremediği tablolar listede yoktur; `scripts/restore-drill.sh` bunu kendisi süzer).
-5. **Silmeleri yineleyin** (aşağıdaki "Silmeleri yineleme"): yedekten sonra silinen ya da anonimleştirilen müşteriler geri gelmiştir. Uygulama hedefe bağlanmadan önce yapılır.
+5. **Silmeleri yineleyin** (aşağıdaki "Silmeleri yineleme"): yedekten sonra silinen ya da anonimleştirilen müşteriler ve silinen KARAYS talepleri geri gelmiştir. Uygulama hedefe bağlanmadan önce yapılır.
 6. Uygulamanın ortam değişkenlerini (Vercel) hedef projeye çevirin, `/api/health` ve bir ilan sayfasıyla smoke test yapın.
 
 Sağlayıcı yedeğiyle (Supabase › Database › Backups / PITR › Restore) geri yüklendiğinde de 3–6. adımlar aynen uygulanır. Parmak izi ve tablo sayıları sunucu dilinden ve saat diliminden bağımsızdır (Faz 3); farklı bir sunucuya yüklemede de birebir karşılaştırılır.
@@ -118,9 +118,23 @@ SQL
 ```
 İlk satır kaç müşterinin anonimleştirildiğini ve silindiğini yazar (`{"purged": m, "anonymized": n}`); son satır **0** olmalıdır. Komut ikinci kez çalıştırılırsa bir şey değiştirmez. Bitince `silme-defteri.csv` dosyasını silin.
 
+**Silinen KARAYS talepleri** (konsoldaki "Talebi sil") bu deftere yazılmaz; yalnız işlem kaydı kalır (`platform.lead_deleted`, talebin kimliğiyle). Aynı en yeni kaynaktan alıp hedefte yeniden silin:
+
+```bash
+psql "postgresql://…CANLI…" -X -q -v ON_ERROR_STOP=1 -c "\copy (select distinct a.target_id from public.audit_logs a where a.action = 'platform.lead_deleted' and a.target_id is not null and not exists (select 1 from public.platform_leads p where p.id::text = a.target_id)) to 'silinen-talepler.csv' csv"
+psql "postgresql://…HEDEF…" -X -q -At -v ON_ERROR_STOP=1 --single-transaction <<'SQL'
+create temp table silinen_talep (id uuid);
+\copy silinen_talep from 'silinen-talepler.csv' csv
+with silinen as (delete from public.platform_leads p using silinen_talep s where p.id = s.id returning p.id)
+select 'yeniden silinen talep: ' || count(*) from silinen;
+select 'geri gelen silinmiş talep: ' || count(*) from public.platform_leads p join silinen_talep s on s.id = p.id;
+SQL
+```
+Son satır **0** olmalıdır. Komut yinelenebilir. Bitince `silinen-talepler.csv` dosyasını silin.
+
 Sınırlar:
-- Canlı tamamen kaybolduysa son gece yedeğinden sonraki silmeler (en çok bir günlük; yedek gecikmişse daha uzun) defterden bulunamaz. O aralıktaki silme isteklerini yazışmalardan bulup panelde yeniden yapın.
-- Defter yalnız müşteri anonimleştirme ve kalıcı silmelerini tutar. Silinen ofisler için: [ofis-teslim-silme.md](operations/ofis-teslim-silme.md) › "Yedekten geri dönülürse".
+- Canlı tamamen kaybolduysa son gece yedeğinden sonraki silmeler (en çok bir günlük; yedek gecikmişse daha uzun) defterden ve işlem kaydından bulunamaz. O aralıktaki silme isteklerini yazışmalardan bulup panelde yeniden yapın.
+- Defter yalnız müşteri anonimleştirme ve kalıcı silmelerini tutar; KARAYS talepleri için yukarıdaki ayrı adım gerekir. Silinen ofisler için: [ofis-teslim-silme.md](operations/ofis-teslim-silme.md) › "Yedekten geri dönülürse".
 - Yedek, talep notu kuralından önce alınmışsa ek adım gerekir: `supabase/ops/lead_note_anonymize/README.md` › "Yedekten geri yükleme sonrası".
 
 ### Neden `--no-privileges` YOK
