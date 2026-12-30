@@ -36,6 +36,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# yerel Supabase (npm run yerel:kur)
+/supabase/config.toml
+/supabase/.gitignore
+/supabase/.temp
+/supabase/.branches
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

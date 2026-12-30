@@ -1,17 +1,52 @@
 # Veritabanı değişikliklerinin yayın süreci
 
-**Son güncelleme:** 16.12.2026
-**Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops` ve `scripts/rehearse-runbooks.sh` dosyalarının bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
+**Son güncelleme:** 30.12.2026
+**Kapsam:** `supabase/migrations`, `supabase/pending`, `supabase/ops`, `scripts/rehearse-runbooks.sh` ve kurulum betiklerinin bu dalda okunmasıyla yazıldı. Canlı veritabanının o anki durumu bu belgede doğrulanmadı.
 
-## Üç yer, üç anlam
+> **Dosya numarası kuralı:** yeni dosyanın numarası `supabase/pending/` klasöründeki **son dosyadan büyük** olur; bugünün tarihi yazılmaz. Dosyalar ad sırasıyla uygulanır ve var olan numaralar ileri tarihlidir: bugünün tarihiyle yazılan dosya sıranın ortasına düşer. Son numara: `ls supabase/pending | tail -1`. İki dalda aynı anda dosya yazıldıysa ikinci birleşen numarasını yeniler.
+
+> **"pending" adı tarihseldir.** Klasörde temel şemadan sonraki bütün ek paketler durur; bir dosyanın orada olması canlıya alınmadığı anlamına gelmez. Klasör adı ve dosya adları değiştirilmez: uygulanmış geçişlerin kaydı bu adlarla tutulur.
+
+> **Yeni tablo açan dosya yetkisini kendi yazar.** Supabase 30.10.2026'dan beri kurulu projelerde de yeni tabloya API yetkisini kendiliğinden vermiyor. Dosya, gereken her rol için (`service_role` dahil) açık `grant` satırı taşır. Eski dosyaların çoğu varsayılan yetkiye dayanır: böyle bir paketi kurulu bir veritabanına almadan önce varsayılan yetkinin açık olduğuna bakın:
+> ```sql
+> select r.rol, coalesce(bool_or(a.privilege_type = 'SELECT'), false) as acik
+>   from (values ('anon'), ('authenticated'), ('service_role')) r(rol)
+>   left join pg_default_acl d on d.defaclnamespace = 'public'::regnamespace and d.defaclrole = 'postgres'::regrole and d.defaclobjtype = 'r'
+>   left join lateral aclexplode(d.defaclacl) a on a.grantee = r.rol::regrole
+>  group by 1 order by 1;
+> ```
+> `service_role` satırı `f` (false) ise yetki kapalıdır. Eksik `grant` satırlarını taşıyan dosya hazır ve onaylı olmadan paketi uygulamayın; hazır olunca paketten **hemen sonra** çalıştırın.
+
+## Dört yer, dört anlam
 
 | Yer | Ne içerir | Nasıl uygulanır |
 | --- | --- | --- |
-| `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda sırayla (`supabase db push` veya SQL Editor; bkz. [SETUP.md](../SETUP.md)). Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
-| `supabase/pending/` | Henüz canlıya alınmamış değişiklikler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
+| `supabase/migrations/` | Temel şema (`20260922…` ile `20261018…` arası; güncel sayı için `ls supabase/migrations`) | Yeni kurulumda `scripts/bos-kurulum.sh`; elle uygulanacaksa önce [SETUP.md](../SETUP.md) B.2'deki tablo erişimi adımı. Canlıya yükseltme için [PRODUCTION_MIGRATION.md](./PRODUCTION_MIGRATION.md) |
+| `supabase/pending/` | Temel şemadan sonraki ek paketler (güncel liste için `ls supabase/pending`; canlıdaki durum `canli_sema_tespiti.sql` ile görülür) | Canlıya **kendiliğinden uygulanmaz**. CI bunları test veritabanına uygular. Canlıda yalnızca runbook ile, sahibin yazılı onayıyla |
 | `supabase/ops/<modül>/` | Her pending dosyasının runbook'u | Sırayla `01` → `05` (aşağıda). Her klasörde bir `README.md` |
+| `supabase/schema/bugunku_sema.sql` | Bütün dosyalar uygulandıktan sonraki tam şema, tek parça. Bir işlevin geçerli tanımı burada aranır | **Uygulanmaz ve elle değiştirilmez.** `migrations` ya da `pending` değişince yeniden üretilir (aşağıda) |
 
 `supabase/ops/canli_sema_tespiti.sql` tek bir `SELECT`'tir; hiçbir şeye yazmaz. Her migration ve her pending dosyası için, dosyanın oluşturduğu bir nesnenin (tablo, fonksiyon, sütun, kova) var olup olmadığını VAR / YOK olarak gösterir. Pending dosyaları kümesi ile betikteki satırlar birebir aynıdır (doğrulandı). Hangi değişikliğin canlıda olduğunu görmek için ilk adım budur.
+
+## Tek parça şema dökümü
+
+Aynı işlev birden çok dosyada yeniden tanımlanabilir; geçerli olan son tanımdır. Dosyaları sırayla okumak yerine `supabase/schema/bugunku_sema.sql` içinde `CREATE FUNCTION public.<ad>` aranır. Döküm taze bir kurulumdan üretilir, veri içermez:
+
+```bash
+npm run yerel:durdur && npm run yerel:kur -- --yalniz-veritabani   # taze yerel veritabanı
+npm run db:sema                                                    # dökümü ve son kontrol listesini yeniden yazar
+```
+
+Yeni bir dosya ekleyip dökümü yenilemezseniz `tests/unit/sema-dokumu.test.mjs` (SD-01) düşer. Yeni dosyayla kurulumun son adımı bu yüzden bir kez "Son kontrol TAMAM değil" der; `db:sema` listeyi yeniler.
+
+## Hangi son kontrol?
+
+| Durum | Bakılacak dosya |
+| --- | --- |
+| Bütün paketler kurulu (yeni kurulum) | `supabase/ops/kurulum_son_kontrol.sql`: tek sorgu, yalnız okur. 1. satır `TAMAM` olmalı; değilse farkı adıyla yazar |
+| Kurulu bir veritabanına tek paket alındı | O paketin `04_postflight.sql` dosyası, paket uygulandıktan **hemen sonra** |
+
+Bir paketin `04` dosyası kendi gününü sınar. Sonraki bir paket aynı işlevi ya da kuralı değiştirdiyse eski `04` sonradan çalıştırıldığında `HATA` yazabilir; bu bir bozukluk değildir, yerini yukarıdaki tam kontrol alır.
 
 ## Runbook dosyaları
 
@@ -40,6 +75,10 @@ Bazı klasörlerde ek dosyalar vardır (`feature_matrix` için `06_activate.sql`
    - `04_postflight.sql`: 1. satır `TAMAM`
 6. **Kod yayınını SQL ile eşleştirin.** Kod ile SQL'in hangi sırada yayınlanacağı modüle göre değişir ve her README'de yazılıdır. Örneğin görevler modülünde README, yeni kodun tablo yokken de güvenle çalıştığını ve bu yüzden önce birleştirme, sonra `01–04` adımlarının güvenli olduğunu belirtir. Bu bilgi yoksa sahipten yazılı sıra alın.
 7. **Duman testi.** Canlıda ilgili ekranı açıp etkilenen akışı deneyin.
+
+## Boş veritabanına ilk kurulum
+
+Yukarıdaki sıra **kurulu** bir veritabanı içindir. Yeni ve boş bir veritabanında paketler tek tek alınmaz: `scripts/bos-kurulum.sh` temel ve ek dosyaların hepsini sırayla uygular, sonunda tam kontrolü çalıştırır. Veritabanında tek bir nesne bile varsa hiçbir şey yapmadan durur. Komutlar: [SETUP.md](../SETUP.md) › B ve D.
 
 ## Geri alma
 

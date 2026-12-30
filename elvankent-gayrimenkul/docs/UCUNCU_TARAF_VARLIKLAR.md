@@ -30,10 +30,13 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 ## 3. sharp / libvips (LGPL-3.0-or-later)
 - `sharp` ve `@img/sharp-linux-x64`: Apache-2.0.
 - `@img/sharp-libvips-linux-x64`: LGPL-3.0-or-later (libvips ve bağımlılıkları; sürümler paketin `versions.json` dosyasında). Kaynak: `github.com/lovell/sharp-libvips`.
-- KARAYS kütüphaneyi değiştirmeden, ayrı paylaşılan kütüphane olarak (dinamik bağlantı) ve yalnız sunucuda kullanır. Yazılım hizmet olarak sunulduğu sürece ikili müşteriye dağıtılmaz. Kurulum paketi olarak dağıtılırsa LGPL metni, telif bildirimleri ve kaynak bağlantısı pakete eklenmelidir.
+- KARAYS kütüphaneyi değiştirmeden, ayrı paylaşılan kütüphane olarak (dinamik bağlantı) ve yalnız sunucuda kullanır. Yazılım hizmet olarak sunulduğu sürece ikili müşteriye dağıtılmaz. Kurulum paketi olarak dağıtılırsa LGPL metni, telif bildirimleri ve kaynak bağlantısı pakete eklenmelidir. Metinler pakette yoktur; resmî kaynak: https://www.gnu.org/licenses/lgpl-3.0.txt ve https://www.gnu.org/licenses/gpl-3.0.txt (LGPL-3.0 metni GPL-3.0'a gönderme yaptığı için ikisi birlikte verilir).
 
 ## 4. Lisans alanı boş paket
-`combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor.
+`combine-errors@3.0.3` (`tus-js-client` üzerinden): `package.json` içinde lisans alanı ve pakette lisans dosyası yok; paketin `Readme.md` dosyasında "License: MIT" yazıyor. Telif satırı pakette ve resmî deposunda **bulunamadı**.
+
+## 4a. Next.js içindeki derlenmiş parçalar
+`next` paketi başka yazılımların derlenmiş kopyalarını taşır (`node_modules/next/dist/compiled`). Bu sürümde (16.4.6) 131 lisans dosyası aynı klasörlerdedir; 23 parçada ayrı lisans dosyası yoktur, lisans adı varsa kendi `package.json` dosyasındadır. Kaynak kod `node_modules` olmadan verildiğinde bunlar pakete girmez; derlenmiş kurulum paketi verilirse metinleri de eklenmelidir.
 
 ## 4b. GSAP (animasyon kütüphanesi)
 - Paketler: `gsap` ve `@gsap/react` (sürümler `package.json` ve `package-lock.json` içinde). Kullanım: kaydırmaya bağlı sahneler; yalnız istemcide (bkz. `docs/ui2/KARAYS_DESIGN_SYSTEM.md`).

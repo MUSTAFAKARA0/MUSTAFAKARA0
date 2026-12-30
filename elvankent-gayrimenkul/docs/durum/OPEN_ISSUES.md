@@ -1,6 +1,8 @@
 # KARAYS · OPEN ISSUES
 
-> Kapatılmamış işler. Son güncelleme: **23.12.2026** (`45f53ec`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
+> **TARİHÎ KAYIT (23.12.2026, `45f53ec`).** Güncel durum: [MASTER_STATUS.md](MASTER_STATUS.md). Aşağısı o günün hâlidir, güncellenmez.
+>
+> O gün kapatılmamış işler. Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
 > yazılmaz**; sahibin depo dışındaki kayıtlarındadır. Güvenlik bildirimi için depo sahibine özel kanaldan ulaşın, issue açmayın.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük).
 
