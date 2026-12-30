@@ -43,8 +43,9 @@ Aşağıdaki çerezler yalnızca yönetim paneline giriş yapan yetkililer için
 | eg:favorites | Favori ilanlarınızı hatırlamak | Siz silene kadar |
 | eg:compare | Karşılaştırma listeniz | Siz silene kadar |
 | eg:consent | Çerez tercihiniz | 12 ay |
+| ky:admin-theme | Yönetim panelinin açık ya da koyu görünümü (yalnızca panel kullanıcıları) | Siz silene kadar |
 ${qrRow}
-Bu kayıtlar yalnızca tarayıcınızda tutulur ve sitenin istediğiniz işlevleri yerine getirmesi için gereklidir.
+Bu kayıtlar tarayıcınızda tutulur ve sitenin istediğiniz işlevleri yerine getirmesi için gereklidir. Favori ya da karşılaştırma listenizi açtığınızda ilan numaraları, ilanları gösterebilmek için sunucumuza gönderilir ve orada kaydedilmez.
 
 ## İstatistik
 
@@ -166,27 +167,32 @@ Alım-satım ve kiralama işlemlerinde gerekli belgeler ve resmi adımlar konusu
 
 - Kimlik bilgisi: ad, soyad
 - İletişim bilgisi: telefon numarası, e-posta adresi
-- Talep bilgisi: form mesajı, ilgilendiğiniz ilan, randevu tercihi, değerleme talebinde paylaştığınız mülk bilgileri (adres/konum, mülk özellikleri)
+- Talep bilgisi: form mesajı, ilgilendiğiniz ilan, randevu tercihi, değerleme talebinde paylaştığınız mülk bilgileri (adres/konum, mülk özellikleri), arama talebinde belirttiğiniz bölge, bütçe, büyüklük, oda ve özellik tercihleri
+- İzin bilgisi: bu metni okuduğunuzu belirttiğiniz an; verdiyseniz yeni ilan ve kampanyalar için iletişim izniniz
+- Sunum bilgisi: size gönderilen ilan sunumunu açmanız, baktığınız ilanlar, beğendiğiniz ya da ilgilenmediğiniz ilanlar ve randevu isteğiniz
+- Kullanım bilgisi: ilanların görüntülenmesi ve iletişim düğmelerine basılması
 - WhatsApp veya telefonla iletişimde: mesaj içeriği, telefon numarası
-- İşlem güvenliği bilgisi: IP adresinin geri döndürülemez özeti (hash), tarayıcı bilgisi
+- İşlem güvenliği bilgisi: IP adresinden gizli bir anahtarla üretilen özet (IP adresinin kendisi saklanmaz), tarayıcı bilgisi
 
 ## 3. İşleme amaçları
 
 - Bilgi, randevu ve değerleme taleplerinizin yanıtlanması
-- İlgilendiğiniz gayrimenkule ilişkin bilgilendirme ve gösterim süreçlerinin yürütülmesi
+- İlgilendiğiniz gayrimenkule ilişkin bilgilendirme ve gösterim süreçlerinin yürütülmesi, size gönderilen sunuma verdiğiniz yanıtların danışmanınıza iletilmesi
+- Yalnız ayrıca izin verdiyseniz yeni ilan ve kampanyaların bildirilmesi
+- İlanların ne kadar ilgi gördüğünün sayılması
 - Web sitesinin güvenliğinin sağlanması, kötüye kullanım ve spam girişimlerinin önlenmesi
 - Hukuki yükümlülüklerin yerine getirilmesi
 
 ## 4. Hukuki sebepler
 
-Kişisel verileriniz KVKK'nın 5. maddesinin 2. fıkrasında yer alan "bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması", "veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi" ve "ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri" ve olası uyuşmazlıklar bakımından "bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması" hukuki sebeplerine dayanılarak işlenir. Talebinizin yanıtlanması için açık rızanız gerekmez; formdaki kutu yalnızca bu metni okuduğunuzu belirtir.
+Kişisel verileriniz KVKK'nın 5. maddesinin 2. fıkrasında yer alan "bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması", "veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi" ve "ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri" ve olası uyuşmazlıklar bakımından "bir hakkın tesisi, kullanılması veya korunması için veri işlemenin zorunlu olması" hukuki sebeplerine dayanılarak işlenir. Talebinizin yanıtlanması için açık rızanız gerekmez; formdaki kutu yalnızca bu metni okuduğunuzu belirtir. Yeni ilan ve kampanya iletileri yalnızca ayrıca verdiğiniz izne dayanır; talebiniz için bu izin gerekmez.
 
 ## 5. Aktarım
 
 Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere aşağıdaki alıcılara aktarılabilir:
 
 - Talebinizle ilgilenen ofis çalışanlarımız ve danışmanlarımız
-- Web sitesi ve yönetim yazılımı hizmet sağlayıcımız **KARAYS** (ticaret unvanı ve iletişim bilgileri KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
+- Web sitesi ve yönetim yazılımı hizmet sağlayıcımız **KARAYS** (iletişim e-postası KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
 - KARAYS'ın hizmeti sunarken kullandığı alt veri işleyenler: Supabase (veritabanı ve dosya depolama; sunucu konumu AB, Frankfurt / eu-central-1), Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel), Resend (yeni talep bildirim e-postalarının iletilmesi; gönderim AB/İrlanda, kayıtlar ABD'de saklanır), Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir), Cloudflare R2 (yedeklerin saklanması; depolanırken sağlayıcı tarafından şifrelenir) ve GitHub Actions (yedekleme işleminin çalıştırılması)
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
@@ -198,7 +204,7 @@ Kişisel verileriniz web sitesindeki formlar, telefon ve WhatsApp üzerinden ele
 
 ## 7. Saklama süresi
 
-Sözleşmeye dönüşmeyen talepler son iletişimden itibaren [2 yıl]; sözleşmeye dönüşen işlemlere ait kayıtlar ilgili mevzuat (TTK md.82, VUK md.253) gereği [10 yıl]; spam olarak işaretlenen kayıtlar [90 gün] saklanır; sürenin sonunda silinir, yok edilir veya anonim hâle getirilir.
+Sözleşmeye dönüşmeyen talepler son iletişimden itibaren [2 yıl]; sözleşmeye dönüşen işlemlere ait kayıtlar ilgili mevzuat (TTK md.82, VUK md.253) gereği [10 yıl]; ofisimizin istenmeyen ileti saydığı talepler [90 gün] saklanır. Bu kayıtlar süresi dolunca kendiliğinden silinmez; ofisimiz onları siler, yok eder veya anonim hâle getirir.
 
 ${HAKLAR}`,
     siteOnly: `## 1. Veri sorumlusu
@@ -230,7 +236,7 @@ Kişisel verileriniz KVKK'nın 5. maddesinin 2. fıkrasında yer alan "bir sözl
 
 Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere aşağıdaki alıcılara ulaşabilir:
 
-- Web sitesi hizmet sağlayıcımız **KARAYS** (ticaret unvanı ve iletişim bilgileri KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
+- Web sitesi hizmet sağlayıcımız **KARAYS** (iletişim e-postası KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
 - KARAYS'ın siteyi sunarken kullandığı alt veri işleyenler: Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel; onay verirseniz ziyaret ve hız ölçümü), Supabase (ilan bilgileri ve fotoğraflarının sunulması; sunucu konumu AB, Frankfurt / eu-central-1) ve Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir)
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
@@ -256,13 +262,14 @@ ${HAKLAR}`,
 
 ## Topladığımız bilgiler
 
-- Formlarla gönüllü olarak paylaştığınız ad, telefon, e-posta ve mesaj bilgileri
-- İlan görüntüleme ve iletişim tıklamaları gibi kullanım istatistikleri (çerez kullanılmadan). Sayım, IP adresi ve tarayıcı bilgisinin günlük değişen, geri döndürülemez özetiyle yapılır; bu özet kimliğinizi doğrudan belirlemez, ancak anonim değil **takma adlı** (pseudonymous) veridir ve kişisel veri olarak korunur.
-- Güvenlik amacıyla IP adresinizin geri döndürülemez özeti (ham IP adresi saklanmaz)
+- Formlarla gönüllü olarak paylaştığınız ad, telefon, e-posta ve mesaj bilgileri; arama talebinde bölge, bütçe ve mülk tercihleri; verdiyseniz kampanya iletişim izni
+- Size gönderilen ilan sunumunu açmanız, baktığınız ve beğendiğiniz ilanlar
+- İlan görüntüleme ve iletişim tıklamaları gibi kullanım istatistikleri (çerez kullanılmadan). Sayım, IP adresi ve tarayıcı bilgisinin gizli bir anahtarla üretilen ve her gün değişen özetiyle yapılır; bu özet kimliğinizi doğrudan belirlemez, ancak anonim değil **takma adlı** (pseudonymous) veridir ve kişisel veri olarak korunur.
+- Güvenlik amacıyla IP adresinizden gizli bir anahtarla üretilen özet (IP adresinin kendisi saklanmaz; özet de kişisel veri olarak korunur)
 
 ## Favoriler ve karşılaştırma listesi
 
-Favorilerinize ve karşılaştırma listenize eklediğiniz ilanlar yalnızca kendi tarayıcınızda tutulur. Tarayıcı verilerinizi temizlediğinizde bu listeler de silinir.
+Favorilerinize ve karşılaştırma listenize eklediğiniz ilanlar kendi tarayıcınızda tutulur. Listeyi açtığınızda ilanları gösterebilmek için ilan numaraları sunucumuza gönderilir, orada kaydedilmez. Tarayıcı verilerinizi temizlediğinizde bu listeler de silinir.
 
 ## Üçüncü taraf hizmetler
 
@@ -296,7 +303,7 @@ Bu sitede kişisel bilgi gireceğiniz bir alan yoktur; bize telefon, WhatsApp ya
 
 ## Favoriler ve karşılaştırma listesi
 
-Favorilerinize ve karşılaştırma listenize eklediğiniz ilanlar yalnızca kendi tarayıcınızda tutulur. Tarayıcı verilerinizi temizlediğinizde bu listeler de silinir.
+Favorilerinize ve karşılaştırma listenize eklediğiniz ilanlar kendi tarayıcınızda tutulur. Listeyi açtığınızda ilanları gösterebilmek için ilan numaraları sunucumuza gönderilir, orada kaydedilmez. Tarayıcı verilerinizi temizlediğinizde bu listeler de silinir.
 
 ## Üçüncü taraf hizmetler
 
@@ -324,7 +331,7 @@ Yurt dışına aktarım ve KVKK kapsamındaki haklarınızla ilgili ayrıntılar
     title: 'Çerez Politikası',
     description: 'Web sitemizde kullanılan çerezler ve tarayıcı depolaması hakkında bilgilendirme.',
     legal: true,
-    template: cookiePage('| eg:qr-source (oturum depolaması) | Talebin QR kod ile açılan sayfadan geldiğini belirtmek | Sekme kapanana kadar |\n', 'İlan görüntülenme ve iletişim tıklamaları çerez kullanılmadan, IP adresi ve tarayıcı bilgisinin günlük değişen, geri döndürülemez özeti ile sayılır. Bu özet kimliğinizi belirlemek için kullanılmaz.'),
+    template: cookiePage('| eg:qr-source (oturum depolaması) | Talebin QR kod ile açılan sayfadan geldiğini belirtmek | Sekme kapanana kadar |\n', 'İlan görüntülenme ve iletişim tıklamaları çerez kullanılmadan, IP adresi ve tarayıcı bilgisinden gizli bir anahtarla üretilen ve her gün değişen özetle sayılır. Bu özet kimliğinizi belirlemek için kullanılmaz.'),
     siteOnly: cookiePage('', 'Bu sitede kişisel bilgi gireceğiniz bir alan yoktur. İlanların görüntülenmesi, telefon ve WhatsApp düğmelerine basılması sayılmaz.'),
   },
   terms: {

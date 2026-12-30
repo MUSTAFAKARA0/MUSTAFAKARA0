@@ -7,9 +7,9 @@
 | # | Nokta | Veri | Amaç | Saklama yeri | Hukuki not |
 | --- | --- | --- | --- | --- | --- |
 | 1 | İletişim / ilan bilgi / randevu / değerleme formları | ad soyad, telefon ve/veya e-posta, mesaj; randevu zamanı; değerlemede mülk bilgileri | talebe dönüş | Supabase (`customers`, `leads`, `appointments`) | Onay kutusu **aydınlatma metnini okudum** beyanıdır (açık rıza değildir; ayrı tutulmuştur). Onay zamanı `customers.kvkk_consent_at` alanında. |
-| 2 | Form güvenliği | IP adresinin tuzlu özeti (geri döndürülemez), tarayıcı bilgisi (user-agent) | spam / hız sınırı | `leads.ip_hash`, `leads.user_agent` | Ham IP saklanmaz. |
-| 3 | Etkileşim sayaçları | günlük değişen anonim oturum özeti; ilan görüntüleme, tıklama | istatistik | `property_events` | Kişiyi tanımlamaz. |
-| 4 | Çerez tercihi, favoriler, karşılaştırma | tercih ve ilan kimlikleri | kullanıcı deneyimi | yalnızca ziyaretçinin tarayıcısı (localStorage) | Sunucuya gönderilmez. |
+| 2 | Form güvenliği | IP adresinden gizli tuzla üretilen özet (takma adlı veri), tarayıcı bilgisi (user-agent) | spam / hız sınırı | `leads.ip_hash`, `leads.user_agent` | Ham IP saklanmaz. |
+| 3 | Etkileşim sayaçları | günlük değişen oturum özeti (takma adlı veri); ilan görüntüleme, tıklama | istatistik | `property_events` | Kişiyi doğrudan tanımlamaz; kişisel veri sayılır. |
+| 4 | Çerez tercihi, favoriler, karşılaştırma | tercih ve ilan kimlikleri | kullanıcı deneyimi | yalnızca ziyaretçinin tarayıcısı (localStorage) | Liste açılınca ilan numaraları kartları okumak için sunucuya gider, kaydedilmez. Panelin görünüm tercihi (`ky:admin-theme`) de tarayıcıdadır. |
 | 5 | Vercel Web Analytics | sayfa görüntüleme (çerezsiz, kimlik yok) | istatistik | Vercel (ABD/AB) | Yalnızca "analitik" çerez tercihi onaylanırsa yüklenir. |
 | 6 | Vercel Speed Insights | sayfa performans ölçümleri (çerezsiz) | performans | Vercel | Web Analytics ile aynı: yalnızca "analitik" çerez tercihi onaylanırsa yüklenir (kiracı siteleri ve KARAYS sayfası). |
 | 7 | Hata izleme (isteğe bağlı Sentry / webhook) | hata mesajı, sayfa yolu; e-posta/telefon maskelenir | hata giderme | Sentry (yurt dışı) | Kişisel veri gönderilmemesi için maskeleme var. |

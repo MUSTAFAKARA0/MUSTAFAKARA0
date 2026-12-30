@@ -9,6 +9,7 @@
  *  YM-07  canlıya çıkış denetimi onaylı metindeki boş yeri de bildirir
  *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
  *  YM-09  gizlilik metni, iki kipte de, basılınca Google Haritalar'a gidildiğini söyler
+ *  YM-10  hazır metin ile kod aynı şeyi söyler: künye, silme, sayılan veriler, favoriler, panel tercihi, IP özeti
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -16,6 +17,9 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { modeMismatch, openBlanks, visitorText, SITE_ONLY_STATEMENT } from '../../src/modules/content/blanks.ts';
 import { PAGE_DEFINITIONS, PAGE_KEYS, pageTemplate } from '../../src/modules/content/default-pages.ts';
+import { LEAD_STATUSES } from '../../src/modules/crm/constants.ts';
+import { ADMIN_THEME_KEY } from '../../src/lib/admin-theme.ts';
+import { findKarayPublicLegal } from '../../src/modules/karay/legal-public.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, 'utf8');
@@ -59,6 +63,35 @@ describe('YM yasal sayfalar', () => {
   test('YM-09 Google Haritalar bağlantısı', () => {
     assert.match(read('src/modules/properties/location-display.ts'), /https:\/\/www\.google\.com\/maps\//, 'bağlantı kalktıysa cümle de kalkar');
     for (const siteOnly of [false, true]) assert.match(pageTemplate('privacy', siteOnly), /Google Haritalar bağlantıları yalnızca bastığınızda açılır\. Bastığınızda sitemizden ayrılıp Google'a gidersiniz/);
+  });
+
+  test('YM-10 metin ile kod', () => {
+    const [kvkk, privacy, cookies] = ['kvkk', 'privacy', 'cookies'].map((k) => pageTemplate(k, false));
+    // Künyede unvan yok, e-posta var: metin yalnız e-postaya söz verir
+    const kunye = findKarayPublicLegal('kunye').sections.map((s) => s.body).join(' ');
+    assert.ok(kunye.includes('@'));
+    for (const siteOnly of [false, true]) {
+      assert.match(pageTemplate('kvkk', siteOnly), /iletişim e-postası KARAYS internet sitesindeki künye sayfasında yer alır/);
+      assert.doesNotMatch(pageTemplate('kvkk', siteOnly), /ticaret unvanı/);
+    }
+    // Talebin "spam" durumu ve süre dolunca silen iş yok
+    assert.equal(LEAD_STATUSES.includes('spam'), false);
+    assert.doesNotMatch(kvkk, /spam olarak işaretlenen/);
+    assert.match(kvkk, /Bu kayıtlar süresi dolunca kendiliğinden silinmez; ofisimiz onları siler/);
+    // Formda ve sunumda toplananlar sayılır
+    assert.match(read('src/app/actions/public.ts'), /budget_max: d\.budget_max[\s\S]*p_marketing_consent/);
+    for (const re of [/bölge, bütçe, büyüklük, oda ve özellik tercihleri/, /yeni ilan ve kampanyalar için iletişim izniniz/, /sunumunu açmanız, baktığınız ilanlar, beğendiğiniz/]) assert.match(kvkk, re);
+    for (const re of [/bölge, bütçe ve mülk tercihleri/, /kampanya iletişim izni/, /ilan sunumunu açmanız/]) assert.match(privacy, re);
+    // Favori kartları sunucudan numarayla okunur
+    assert.match(read('src/app/actions/public.ts'), /export async function getPublicCards\(ids/);
+    for (const siteOnly of [false, true]) {
+      assert.match(pageTemplate('privacy', siteOnly), /ilan numaraları sunucumuza gönderilir, orada kaydedilmez/);
+      const c = pageTemplate('cookies', siteOnly);
+      assert.match(c, /ilan numaraları, ilanları gösterebilmek için sunucumuza gönderilir ve orada kaydedilmez/);
+      assert.ok(c.includes(`| ${ADMIN_THEME_KEY} |`));
+    }
+    assert.ok(findKarayPublicLegal('cerez-politikasi').sections.some((s) => s.body.includes(ADMIN_THEME_KEY)));
+    for (const t of [kvkk, privacy, cookies]) assert.doesNotMatch(t, /geri döndürülemez/);
   });
 
   test('YM-02 boş yerler', () => {
