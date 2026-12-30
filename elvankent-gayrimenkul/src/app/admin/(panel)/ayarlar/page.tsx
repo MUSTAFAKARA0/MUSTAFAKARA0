@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { trashDemoListings, removeBrandingImage } from '@/app/actions/admin-settings';
 import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { readOrThrow } from '@/lib/supabase/read';
 import { DEFAULT_HERO_SUBTITLE } from '@/modules/content/hero-subtitle';
 import { brandingUrl } from '@/modules/media/variants';
 import { isEmailConfigured } from '@/modules/notifications/email';
@@ -41,7 +42,7 @@ const SUBSCRIPTION_LABELS: Record<string, { label: string; tone: 'success' | 'in
 };
 
 const FEATURES: { key: keyof Usage['features']; label: string }[] = [
-  { key: 'crm', label: 'CRM (müşteri, randevu, koleksiyon)' },
+  { key: 'crm', label: 'CRM (müşteri, randevu, sunum)' },
   { key: 'analytics', label: 'Etkileşim analitiği' },
   { key: 'pdf', label: 'PDF broşür' },
   { key: 'custom_domain', label: 'Özel alan adı' },
@@ -73,20 +74,23 @@ export default async function SettingsPage() {
   const [site, { data: usageRaw }, { data: sub }, { data: plan }, { count: demoCount }] = await Promise.all([
     // P0.2: ana sayfa metinleri ve görseli taslaktan okunur (canlı + bekleyen değişiklikler)
     getSiteAdmin(ctx, ctx.org.id),
-    ctx.supabase.rpc('org_usage', { p_org: ctx.org.id }),
-    ctx.supabase.from('subscriptions').select('status, trial_ends_at, renewal_at, started_at').eq('organization_id', ctx.org.id).in('status', ['trialing', 'active', 'past_due']).maybeSingle(),
-    ctx.plan.id ? ctx.supabase.from('plans').select('name').eq('id', ctx.plan.id).maybeSingle() : Promise.resolve({ data: null }),
-    ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('is_demo', true).is('deleted_at', null),
+    readOrThrow('Kullanım bilgisi', ctx.supabase.rpc('org_usage', { p_org: ctx.org.id })),
+    readOrThrow('Abonelik', ctx.supabase.from('subscriptions').select('status, trial_ends_at, renewal_at, started_at').eq('organization_id', ctx.org.id).in('status', ['trialing', 'active', 'past_due']).maybeSingle()),
+    ctx.plan.id ? readOrThrow('Paketler', ctx.supabase.from('plans').select('name').eq('id', ctx.plan.id).maybeSingle()) : Promise.resolve({ data: null }),
+    readOrThrow('İlanlar', ctx.supabase.from('properties').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('is_demo', true).is('deleted_at', null)),
   ]);
   const [{ data: notify }, { data: company }, { data: deliveries }] = await Promise.all([
-    ctx.supabase.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase.from('organization_settings').select('email').eq('organization_id', ctx.org.id).maybeSingle(),
-    ctx.supabase
-      .from('notification_deliveries')
-      .select('id, event, status, recipients, error, created_at')
-      .eq('organization_id', ctx.org.id)
-      .order('created_at', { ascending: false })
-      .limit(8),
+    readOrThrow('Bildirim ayarları', ctx.supabase.from('organization_notification_settings').select('notify_new_lead, emails').eq('organization_id', ctx.org.id).maybeSingle()),
+    readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('email').eq('organization_id', ctx.org.id).maybeSingle()),
+    readOrThrow(
+      'Bildirim kayıtları',
+      ctx.supabase
+        .from('notification_deliveries')
+        .select('id, event, status, recipients, error, created_at')
+        .eq('organization_id', ctx.org.id)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ),
   ]);
   const s = site?.brand ?? null;
   const pendingHero = site ? ['hero_title', 'hero_subtitle', 'hero_image_url'].some((k) => k in site.draft.brand) : false;
@@ -98,7 +102,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <AdminPageHeader title="Ayarlar" breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Ayarlar' }]} description="Ana sayfa, ilan varsayılanları, plan kullanımı ve veri dışa aktarma. Marka ve iletişim bilgileri Şirket Ayarları'ndadır." />
+      <AdminPageHeader title="Ayarlar" breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'Ayarlar' }]} description="Ana sayfa, ilan varsayılanları, plan kullanımı ve veri dışa aktarma. Marka ve iletişim bilgileri Marka ve Görünüm sayfasındadır." />
       {/* Plan özeti sayfanın başında (xl altı): telefonda/tablette en altta kalan plan kartına inmeden kullanım görünür;
           geniş ekranda plan kartı zaten yan sütunun başında olduğu için gizlenir (tekrar yok) */}
       {usage && (
@@ -288,7 +292,7 @@ export default async function SettingsPage() {
           <Panel title="Diğer ayarlar" bodyClassName="p-0 sm:p-0">
             <ul className="divide-y divide-border">
               {[
-                { href: '/admin/sirket', label: 'Şirket ayarları', hint: 'Logo, renkler, iletişim', icon: Building, show: true },
+                { href: '/admin/sirket', label: 'Marka ve Görünüm', hint: 'Logo, renkler, iletişim', icon: Building, show: true },
                 { href: '/admin/seo', label: 'SEO', hint: 'Arama ve paylaşım görünümü', icon: Search, show: ctx.can('seo.manage') },
                 { href: '/admin/kullanicilar', label: 'Kullanıcılar', hint: 'Ekip ve roller', icon: UserCog, show: ctx.can('users.manage') },
               ]

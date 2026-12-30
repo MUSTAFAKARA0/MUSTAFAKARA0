@@ -47,6 +47,24 @@ describe('MN-01 maskeleme', () => {
     assert.equal(scrub(undefined), undefined);
     assert.equal(scrub('Sıradan hata: ilan bulunamadı'), 'Sıradan hata: ilan bulunamadı');
   });
+  test('veritabanı hatasındaki satır içeriği girmez; hata kodu, kural adı ve kod yeri kalır', () => {
+    const stack = '\n    at saveCustomer (src/app/actions/admin-crm.ts:88:5)\n    at run (src/platform/actions.ts:9:1)';
+    const cases = [
+      ['Müşteriler okunamadı (23514): new row for relation "customers" violates check constraint "customers_name_check". Failing row contains (7f3, Ayşe Yılmaz (Vekil), Çankaya\nikinci satır, null).' + stack, /23514.*customers_name_check/s],
+      ['duplicate key value violates unique constraint "customers_name_key" Key (organization_id, full_name)=(7f3, Ayşe Yılmaz (Vekil)) already exists.' + stack, /customers_name_key.*Key \(organization_id, full_name\)=\(\[değer\]\) already exists/s],
+      ['insert violates foreign key constraint "x_fkey" Key (city)=(Çankaya) is not present in table "cities".' + stack, /x_fkey.*is not present in table "cities"/s],
+      ['invalid input syntax for type integer: "Ayşe Yılmaz" (code=22P02)' + stack, /for type integer: "\[değer\]" \(code=22P02\)/],
+      ['Failing row contains (7f3, Ayşe Yılmaz, Çankaya) (code=23502)' + stack, /\(code=23502\)/],
+      ['Failing row contains (7f3, Ayşe Yılmaz, Çankaya kesilmiş' + stack, /\[satır\]/],
+    ];
+    for (const [text, kept] of cases) {
+      const out = scrub(text, 4000);
+      for (const leaked of ['Ayşe', 'Yılmaz', 'Çankaya', 'ikinci satır', 'Vekil']) assert.ok(!out.includes(leaked), `${leaked}: ${out}`);
+      assert.match(out, kept);
+      assert.match(out, /at saveCustomer \(src\/app\/actions\/admin-crm\.ts:88:5\)\n\s+at run/);
+    }
+    assert.equal(scrub('Sayfa açılamadı: "ilan" değeri yok'), 'Sayfa açılamadı: "ilan" değeri yok');
+  });
   test('yol: sorgu parametreleri ve # parçası atılır (şifre sıfırlama kodu, davet anahtarı)', () => {
     assert.equal(cleanPath('/auth/reset?code=gizli-kod&email=a@b.co'), '/auth/reset');
     assert.equal(cleanPath('/davet/kabul#access_token=abc'), '/davet/kabul');

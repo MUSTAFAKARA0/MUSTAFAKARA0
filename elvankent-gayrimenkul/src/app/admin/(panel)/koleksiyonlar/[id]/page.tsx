@@ -12,7 +12,7 @@ import { officeSiteHref, presentationAddressMissing } from '@/modules/properties
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
-export const metadata: Metadata = { title: 'Seçki' };
+export const metadata: Metadata = { title: 'Sunum' };
 
 export default async function CollectionDetailPage({ params }: PageProps<'/admin/koleksiyonlar/[id]'>) {
   const ctx = await requirePagePermission('collections.manage');
@@ -31,7 +31,7 @@ export default async function CollectionDetailPage({ params }: PageProps<'/admin
     <>
       <AdminPageHeader
         title={collection.title}
-        back={{ href: '/admin/koleksiyonlar', label: 'Koleksiyonlar' }}
+        back={{ href: '/admin/koleksiyonlar', label: 'Sunumlar' }}
         description={`${collection.view_count} açılma · oluşturma ${formatDate(collection.created_at)}${collection.expires_at ? ` · bitiş ${formatDate(collection.expires_at)}` : ''}${collection.revoked_at ? ` · iptal ${formatRelativeDate(collection.revoked_at)}` : ''}`}
         actions={
           !collection.revoked_at &&

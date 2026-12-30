@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'plaza-ofis',
   name: 'Plaza Ofis',
   description:
-    'Portal düzeni: marka bantlı sekmeli arama kartı, gerçek sayı şeridi, ızgaralı header, sıkı satır ilan kartları ve künye öncelikli detay.',
+    'Portal düzeni: marka bantlı sekmeli arama kartı, gerçek sayı şeridi, ızgaralı üst bölüm, sıkı satır ilan kartları ve künye öncelikli detay.',
   audience: 'Ticari gayrimenkul: ofis, dükkan ve depo portföyleri',
   theme: 'plaza',
   palette: 'steel-glass',

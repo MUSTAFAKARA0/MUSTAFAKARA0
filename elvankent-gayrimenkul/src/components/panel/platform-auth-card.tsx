@@ -8,7 +8,7 @@ import { platformFont } from '@/platform/branding/platform-font';
 
 /** Konsolun gerçek bölümleri (platform-nav ile aynı yollar): pafta parselleri; sayı/yorum yok */
 const PARCELS: Array<{ label: string; path: string; span: 's2' | 's3' | 's4'; hi?: boolean }> = [
-  { label: 'Organizasyonlar', path: '/organizasyonlar', span: 's3', hi: true },
+  { label: 'Ofisler', path: '/organizasyonlar', span: 's3', hi: true },
   { label: 'Web Siteleri', path: '/siteler', span: 's3' },
   { label: 'Tüm kullanıcılar', path: '/kullanicilar', span: 's2' },
   { label: 'Planlar ve abonelikler', path: '/planlar', span: 's2' },

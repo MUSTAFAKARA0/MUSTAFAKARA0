@@ -7,6 +7,7 @@ import type { DB } from '@/lib/supabase/server';
 import { siteReader } from '@/site-config/site-reader';
 import { isUuid, one, toNumber } from '@/lib/utils';
 import { turkishMatch } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import {
   NEW_LISTING_DAYS,
   PAGE_SIZE,
@@ -298,12 +299,13 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   if (f.minPrice) query = query.gte('price', f.minPrice);
   if (f.maxPrice) query = query.lte('price', f.maxPrice);
 
+  // Kur çevrilmez: iki yönde de önce ₺, sonra $ ve € (veritabanındaki tür sırası); her grup kendi içinde fiyat sırasında
   switch (f.sort) {
     case 'fiyat-artan':
-      query = query.order('price', { ascending: true, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: true, nullsFirst: false });
       break;
     case 'fiyat-azalan':
-      query = query.order('price', { ascending: false, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: false, nullsFirst: false });
       break;
     case 'm2-azalan':
       query = query.order('gross_m2', { ascending: false, nullsFirst: false });
@@ -571,14 +573,17 @@ export interface ListingMapPoint {
 export async function getMapPoints(orgId: string, ids: string[]): Promise<ListingMapPoint[]> {
   const valid = ids.filter(isUuid).slice(0, 60);
   if (!valid.length || !isSupabaseConfigured()) return [];
-  const { data, error } = await (await client(orgId))
-    .from('properties')
-    .select('id, public_latitude, public_longitude, location_precision, city:cities(latitude, longitude), district:districts(latitude, longitude), neighborhood:neighborhoods(latitude, longitude)')
-    .eq('organization_id', orgId)
-    .in('id', valid)
-    .eq('status', 'published')
-    .is('deleted_at', null);
-  if (error) return [];
+  const db = await client(orgId);
+  const { data } = await readOrThrow(
+    'Harita konumları',
+    db
+      .from('properties')
+      .select('id, public_latitude, public_longitude, location_precision, city:cities(latitude, longitude), district:districts(latitude, longitude), neighborhood:neighborhoods(latitude, longitude)')
+      .eq('organization_id', orgId)
+      .in('id', valid)
+      .eq('status', 'published')
+      .is('deleted_at', null),
+  );
   return (data ?? []).flatMap((r) => {
     const place = listingPlace({ latitude: r.public_latitude, longitude: r.public_longitude, precision: r.location_precision, neighborhood: one(r.neighborhood), district: one(r.district), city: one(r.city) });
     if (!place) return [];
@@ -596,6 +601,8 @@ export async function getSimilarProperties(orgId: string, propertyId: string, li
     { p_property_id: propertyId, p_limit: limit },
     { get: true },
   );
+  // Yardımcı bölüm: okunamazsa ilan sayfası bölümsüz açılır, "benzer ilan yok" yazmaz
+  if (error) console.error('[ilan] benzer ilanlar okunamadı', error.code);
   if (error || !data?.length) return [];
   return getPropertiesByIds(
     orgId,
@@ -616,7 +623,7 @@ export interface RegionCount {
 export async function getRegionCounts(orgId: string): Promise<RegionCount[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await (await client(orgId)).rpc('region_listing_counts', { p_org: orgId }, { get: true });
-  if (error) return [];
+  if (error) throw new Error(`Bölge ilan sayıları yüklenemedi: ${error.message}`);
   return (data ?? []).map((r) => ({
     citySlug: r.city_slug,
     cityName: r.city_name,
@@ -650,7 +657,7 @@ export async function getInventoryCounts(orgId: string): Promise<{
       .order('id')
       .range(from, to),
   );
-  if (error) return empty;
+  if (error) throw new Error(`İlan sayıları yüklenemedi: ${error.message}`);
   const result = {
     total: data.length,
     byListingType: { sale: 0, rent: 0 },
@@ -692,13 +699,13 @@ export async function getRegionPriceStats(
   neighborhoodId?: number | null,
 ): Promise<RegionPriceStat[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await (await client(orgId)).rpc(
-    'region_price_stats',
-    { p_org: orgId, p_city: cityId, p_district: districtId ?? undefined, p_neighborhood: neighborhoodId ?? undefined },
-    { get: true },
+  const db = await client(orgId);
+  const { data } = await readOrThrow(
+    'Bölge fiyatları',
+    db.rpc('region_price_stats', { p_org: orgId, p_city: cityId, p_district: districtId ?? undefined, p_neighborhood: neighborhoodId ?? undefined }, { get: true }),
+    { pendingSchema: true },
   );
-  if (error || !data) return [];
-  return data.map((r) => ({
+  return (data ?? []).map((r) => ({
     listingType: r.listing_type,
     currency: r.currency,
     count: Number(r.listing_count),
@@ -725,17 +732,21 @@ export async function getSitemapProperties(orgId: string): Promise<{ slug: strin
       .order('id')
       .range(from, to),
   );
-  return error ? [] : data;
+  if (error) throw new Error(`Site haritası ilanları yüklenemedi: ${error.message}`);
+  return data;
 }
 
 /** Eski/değişmiş adresler için yönlendirme (slug değişimi, silinen ilan) */
 export async function findRedirect(orgId: string, path: string): Promise<{ to_path: string; status_code: number } | null> {
   if (!isSupabaseConfigured()) return null;
-  const { data } = await (await siteReader(orgId, [cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)).db
-    .from('redirects')
-    .select('to_path, status_code')
-    .eq('organization_id', orgId)
-    .eq('from_path', path)
-    .maybeSingle();
+  const { data } = await readOrThrow(
+    'Yönlendirmeler',
+    (await siteReader(orgId, [cacheTags.redirects(orgId), cacheTags.properties(orgId)], 3600)).db
+      .from('redirects')
+      .select('to_path, status_code')
+      .eq('organization_id', orgId)
+      .eq('from_path', path)
+      .maybeSingle(),
+  );
   return data ?? null;
 }

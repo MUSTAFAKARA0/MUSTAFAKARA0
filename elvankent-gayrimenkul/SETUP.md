@@ -108,7 +108,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
    - Bu adım yalnız temel şemayı kurar. Eşleşmeler, Akıllı Sunum, Talep Radar, görevler, satış panosu ve paket özellikleri `supabase/pending/` dosyalarındadır; uygulanana kadar bu ekranlar kapalı kalır. Bunlar yeni bir canlı projede de toplu uygulanmaz: bazıları sahip kararı bekler. Her paket `supabase/ops/<modül>/` runbook'uyla ve sahibin onayıyla, dosya adı sırasıyla alınır ([docs/VERITABANI_YAYIN_SURECI.md](./docs/VERITABANI_YAYIN_SURECI.md)). Yeni bir barındırılan projede bu yol uçtan uca denenmedi.
    - **Paket matrisini açın:** `supabase/ops/feature_matrix/06_activate.sql`. Açılana kadar paket hakları eski dört sütundan okunur: Başlangıç ve Profesyonel ofis kendi alan adını ekleyemez, tanıtım sayfasındaki paket tablosu ise matrisi gösterir. Durum: `/platform/planlar` ekranında kutular yerine özellik listesi görünüyorsa matris açıktır.
 3. İsteğe bağlı: `supabase/seed.sql` ile **DEMO** olarak işaretli örnek ilanları ekleyin (gerçek mülk değildir; tekrar çalıştırılabilir).
-   - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Şirket Ayarları**'ndan değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
+   - Geçişler varsayılan ofisi eski adıyla kurar; demo verisi bu adı "Örnek Gayrimenkul" yapar. Demo verisi yüklemezseniz ofis adını panelde **Marka ve Görünüm** sayfasından değiştirin; `/platform` listesindeki ad için ekran yoktur, SQL Editor'de `update public.organizations set name = 'OFİS ADI' where is_default;` çalıştırın.
 4. `.env.example` → `.env.local` kopyalayıp doldurun; aynı değerleri Vercel'e girin.
 5. Vercel'e bağlayıp yayınlayın; A.4–A.7 adımlarını uygulayın.
 
@@ -117,7 +117,7 @@ Uygulama sürümünü Vercel'de önceki dağıtıma "Promote" ederek geri alabil
 1. Süper admin hesabıyla `/platform` › **Yeni organizasyon**: ad, kısa ad (alt alan adı), ilan no öneki, plan, sahip e-postası. Sahip hesabı yoksa şifresiz açılır; davet e-postası kendiliğinden gider ve sahip şifresini o bağlantıdan belirler (`EMAIL_PROVIDER=resend` gerekir). E-posta gidemezse organizasyon sayfasındaki **Davet gönder** düğmesini kullanın.
 2. Özel alan adı kullanılacaksa: organizasyon sayfasında alan adını ekleyin (birincil işaretleyin), **Vercel › Domains** bölümüne aynı alan adını ekleyin ve DNS kaydını (CNAME/A) sağlayıcınızda tanımlayın. Supabase Auth › Redirect URLs listesine `https://ALANADI/admin/auth/callback` ekleyin.
 3. Alt alan adı kullanılacaksa `PLATFORM_ROOT_DOMAIN` tanımlı olmalı ve Vercel'e joker alan adı (`*.platform.com`) eklenmelidir.
-4. Ofis sahibi giriş yapıp **Şirket Ayarları**'ndan logo, renk ve iletişim bilgilerini girer.
+4. Ofis sahibi giriş yapıp **Marka ve Görünüm** sayfasından logo, renk ve iletişim bilgilerini girer.
 
 ## D. Yerel geliştirme
 
@@ -175,7 +175,7 @@ npm run test:e2e     # Playwright (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD gerekir)
 npm run build        # Production build
 npm run check        # typecheck + lint + build
 npm run prelaunch    # canlıya çıkış kontrolü (-- --production ile canlı değerlerde)
-npm run db:types     # Veritabanı şemasından TypeScript tipleri (DATABASE_URL gerekir)
+npm run db:types     # Tip dosyası şemayla uyumlu mu (DATABASE_URL gerekir)
 ```
 
 > `test:rls` ve `test:e2e` gerçek veritabanına yazar. **Canlı veritabanında çalıştırılmaz**; yalnız yerel ya da ayrı bir test projesinde kullanın.

@@ -65,7 +65,7 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<'/adm
     <>
       <AdminPageHeader
         title="Medya kütüphanesi"
-        description="Organizasyonunuza ait tüm görseller. Orijinal dosyalar özel depoda saklanır; sitede yalnızca sunucuda üretilen WebP boyutları (320–2880 px) gösterilir."
+        description="Ofisinize ait tüm görseller. Orijinal dosyalar özel depoda saklanır; sitede yalnızca sunucuda üretilen WebP boyutları (320–2880 px) gösterilir."
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">

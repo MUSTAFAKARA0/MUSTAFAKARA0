@@ -24,15 +24,15 @@ test('PKE-1: konsol kabuğu: üst çubuk (logo), yan menü gerçek etiketlerle, 
   await expect(page.locator('html')).toHaveAttribute('data-surface', 'platform');
   await expect(page.getByRole('banner').getByRole('img', { name: 'KARAYS' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Platform menüsü' });
-  const labels = ['Genel bakış', 'Organizasyonlar', 'Web Siteleri', 'KARAYS talepleri', 'Planlar ve abonelikler', 'Tüm kullanıcılar', 'Sistem kayıtları', 'KARAYS ayarları'];
+  const labels = ['Genel bakış', 'Ofisler', 'Web Siteleri', 'KARAYS talepleri', 'Planlar ve abonelikler', 'Tüm kullanıcılar', 'Sistem kayıtları', 'KARAYS ayarları'];
   await expect(nav.getByRole('link')).toHaveText(labels);
   await expect(nav.getByRole('link', { name: 'Genel bakış' })).toHaveAttribute('aria-current', 'page');
   // yan menü yapışkan: kaydırınca görünür kalır
   await page.evaluate(() => window.scrollTo(0, 600));
-  await expect(nav.getByRole('link', { name: 'Organizasyonlar' })).toBeInViewport();
-  await nav.getByRole('link', { name: 'Organizasyonlar' }).click();
+  await expect(nav.getByRole('link', { name: 'Ofisler' })).toBeInViewport();
+  await nav.getByRole('link', { name: 'Ofisler' }).click();
   await expect(page).toHaveURL(/\/platform\/organizasyonlar$/);
-  await expect(nav.getByRole('link', { name: 'Organizasyonlar' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Ofisler' })).toHaveAttribute('aria-current', 'page');
   // KARAYS stilleri yalnız konsol alt ağacında; belge kökü (body) platform temasında kalır
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.konsol')!).getPropertyValue('--primary').trim().toLowerCase())).toBe('#004cfa');
   expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--primary').trim().toLowerCase())).toBe('#0b1b3a');
@@ -88,7 +88,7 @@ test('PKE-4: 390 px: yatay taşma yok, menü çekmecesi açılıp kapanır, tabl
   await expect(side).toBeHidden();
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
   await expect(side).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Platform menüsü' }).getByRole('link', { name: 'Organizasyonlar' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Platform menüsü' }).getByRole('link', { name: 'Ofisler' })).toBeVisible();
   // odak çekmecede: ilk menü bağlantısı odakta; Tab çekmece + düğme dışına çıkmaz; Esc odağı düğmeye döndürür
   await expect(side.getByRole('link').first()).toBeFocused();
   for (let i = 0; i < 12; i++) {
@@ -99,7 +99,7 @@ test('PKE-4: 390 px: yatay taşma yok, menü çekmecesi açılıp kapanır, tabl
   await expect(side).toBeHidden();
   await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeFocused();
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
-  await page.getByRole('navigation', { name: 'Platform menüsü' }).getByRole('link', { name: 'Organizasyonlar' }).click();
+  await page.getByRole('navigation', { name: 'Platform menüsü' }).getByRole('link', { name: 'Ofisler' }).click();
   await expect(page).toHaveURL(/organizasyonlar$/);
   await expect(page.locator('#k-side')).toBeHidden();
   // kart kipi: başlık satırı yalnız ekran okuyucuya (1 px kırpılmış), satırlar blok

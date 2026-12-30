@@ -71,5 +71,7 @@ export function createBaseMap(L: Leaflet, el: HTMLElement, o: BaseMapOptions): {
   tiles.on('load', () => check(true));
   tiles.addTo(map);
   if (!o.wheel && !o.passive) map.once('focus click', () => map.scrollWheelZoom.enable());
+  // Yeniden denemeyle açılan haritada odak, Leaflet kurulmadan kutuya geçmiştir; ok ve +/− tuşlarını odak olayı açar
+  if (document.activeElement === el) el.dispatchEvent(new FocusEvent('focus'));
   return { map, tiles };
 }

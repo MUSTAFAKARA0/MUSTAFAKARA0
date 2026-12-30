@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { emailField, phoneField } from '@/modules/crm/validation';
 import { ActionError, assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
 import { requireFeatureKey, requirePermission, type OrgContext } from '@/platform/auth/session';
@@ -36,7 +37,7 @@ async function assertOwned(ctx: OrgContext, table: 'leads' | 'customers' | 'appo
 
 async function assertMember(ctx: OrgContext, userId: string | null | undefined) {
   if (!userId) return;
-  const { data } = await ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id });
+  const { data } = await readOrThrow('Ekip listesi', ctx.supabase.rpc('list_org_members', { p_org: ctx.org.id }));
   if (!(data ?? []).some((m) => m.user_id === userId && m.status === 'active')) {
     throw new ActionError('Seçilen kişi bu ofisin aktif bir üyesi değil.');
   }
@@ -44,7 +45,7 @@ async function assertMember(ctx: OrgContext, userId: string | null | undefined) 
 
 async function assertProperty(ctx: OrgContext, propertyId: string | null | undefined) {
   if (!propertyId) return;
-  const { data } = await ctx.supabase.from('properties').select('organization_id').eq('id', propertyId).maybeSingle();
+  const { data } = await readOrThrow('İlanlar', ctx.supabase.from('properties').select('organization_id').eq('id', propertyId).maybeSingle());
   if (!data || data.organization_id !== ctx.org.id) throw new ActionError('Seçilen ilan bu ofise ait değil.');
 }
 
@@ -66,11 +67,11 @@ export type CustomerInput = z.input<typeof customerSchema>;
 async function findCustomer(ctx: OrgContext, phone: string | null | undefined, email: string | null | undefined) {
   const digits = (phone ?? '').replace(/\D/g, '').slice(-10);
   if (digits.length === 10) {
-    const { data } = await ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).eq('phone_key', digits).is('deleted_at', null).maybeSingle();
+    const { data } = await readOrThrow('Müşteriler', ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).eq('phone_key', digits).is('deleted_at', null).maybeSingle());
     if (data) return data.id;
   }
   if (email) {
-    const { data } = await ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).ilike('email', email.replace(/[\\%_]/g, (c) => `\\${c}`)).is('deleted_at', null).limit(1).maybeSingle();
+    const { data } = await readOrThrow('Müşteriler', ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).ilike('email', email.replace(/[\\%_]/g, (c) => `\\${c}`)).is('deleted_at', null).limit(1).maybeSingle());
     if (data) return data.id;
   }
   return null;
@@ -351,13 +352,13 @@ const collectionSchema = z.object({
   items: z
     .array(z.object({ property_id: z.uuid(), note: optionalText(500) }))
     .min(1, { error: 'En az bir ilan seçin.' })
-    .max(30, { error: 'Bir seçkiye en fazla 30 ilan eklenebilir.' }),
+    .max(30, { error: 'Bir sunuma en fazla 30 ilan eklenebilir.' }),
 });
 
 export type CollectionInput = z.input<typeof collectionSchema>;
 
 async function assertProperties(ctx: OrgContext, ids: string[]) {
-  const { data } = await ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).in('id', ids);
+  const { data } = await readOrThrow('İlanlar', ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).in('id', ids));
   if ((data ?? []).length !== new Set(ids).size) throw new ActionError('Seçilen ilanlardan bazıları bu ofise ait değil.');
 }
 
@@ -413,7 +414,7 @@ export async function saveCollection(id: string | null, input: CollectionInput):
       assertNoDbError(error);
       collectionId = created?.id ?? null;
     }
-    if (!collectionId) throw new ActionError('Seçki kaydedilemedi.');
+    if (!collectionId) throw new ActionError('Sunum kaydedilemedi.');
     const { error: itemsError } = await ctx.supabase.from('collection_items').insert(
       data.items.map((item, index) => ({
         collection_id: collectionId as string,
@@ -426,7 +427,7 @@ export async function saveCollection(id: string | null, input: CollectionInput):
     assertNoDbError(itemsError);
     refresh('/admin/koleksiyonlar');
     return { id: collectionId, token };
-  }, 'Seçki kaydedildi.');
+  }, 'Sunum kaydedildi.');
 }
 
 /** Yeni bağlantı üretir; önceki bağlantı aynı anda geçersiz olur. Yeni bağlantı yalnız bu yanıtta döner. */
@@ -438,7 +439,7 @@ export async function regenerateCollectionLink(id: string): Promise<ActionResult
     const token = newCollectionToken();
     const { data, error } = await ctx.supabase.from('collections').update({ token }).eq('id', id).select('id').maybeSingle();
     assertNoDbError(error);
-    if (!data) throw new ActionError('Seçki bulunamadı.');
+    if (!data) throw new ActionError('Sunum bulunamadı.');
     refresh('/admin/koleksiyonlar');
     return { token };
   }, 'Yeni bağlantı üretildi.');
@@ -463,5 +464,5 @@ export async function deleteCollection(id: string): Promise<ActionResult<null>> 
     assertNoDbError(error);
     refresh('/admin/koleksiyonlar');
     return null;
-  }, 'Seçki silindi.');
+  }, 'Sunum silindi.');
 }

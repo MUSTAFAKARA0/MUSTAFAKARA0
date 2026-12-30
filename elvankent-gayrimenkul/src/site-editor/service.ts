@@ -2,6 +2,7 @@ import 'server-only';
 import type { z } from 'zod';
 import { safeExternalHref, SOCIAL_URL_FIELDS, SOCIAL_URL_LABELS } from '@/lib/safe-url';
 import { isUuid } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { SessionUser } from '@/platform/auth/session';
 import { BRAND_FIELDS, SECTION_SCHEMAS, brandDraftSchema, seoSchema, parseSiteConfig, type BrandDraft, type BrandField, type BrandValue, type SiteSection } from '@/site-config/schema';
@@ -77,8 +78,8 @@ export async function saveBrandFields(db: Db, orgId: string, values: BrandDraft,
   const checked = brandDraftSchema.safeParse(values);
   if (!checked.success) throw new ActionError(firstIssue(checked.error));
   const [settings, site] = await Promise.all([
-    db.from('organization_settings').select('*').eq('organization_id', orgId).maybeSingle(),
-    db.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle(),
+    readOrThrow('Ofis ayarları', db.from('organization_settings').select('*').eq('organization_id', orgId).maybeSingle()),
+    readOrThrow('Site ayarları', db.from('site_configs').select('draft').eq('organization_id', orgId).maybeSingle()),
   ]);
   if (!settings.data) throw new ActionError('Site bulunamadı.');
   const live = settings.data as unknown as Record<string, unknown>;
@@ -238,6 +239,6 @@ export interface SiteRevision {
 
 /** Yayın sürümleri (RLS: süper admin veya o ofiste settings.manage) */
 export async function listRevisions(db: Db, orgId: string): Promise<SiteRevision[]> {
-  const { data } = await db.from('site_config_revisions').select('version, note, created_at').eq('organization_id', orgId).order('version', { ascending: false }).limit(50);
+  const { data } = await readOrThrow('Sürüm geçmişi', db.from('site_config_revisions').select('version, note, created_at').eq('organization_id', orgId).order('version', { ascending: false }).limit(50));
   return data ?? [];
 }

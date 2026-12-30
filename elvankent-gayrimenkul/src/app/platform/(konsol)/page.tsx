@@ -15,6 +15,7 @@ import { AuditList } from '@/components/panel/audit-list';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import { cn } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 
 export const metadata: Metadata = { title: 'Genel bakış' };
 
@@ -27,7 +28,7 @@ export default function PlatformOverviewPage() {
         actions={
           <Button asChild>
             <Link href="/platform/organizasyonlar/yeni">
-              <Plus /> Yeni organizasyon
+              <Plus /> Yeni ofis
             </Link>
           </Button>
         }
@@ -45,9 +46,9 @@ async function OverviewBody() {
   const [orgs, plans, { data: users }, sites, leadsRes, logs] = await Promise.all([
     listCustomers(session),
     listPlans(session),
-    session.supabase.rpc('platform_users', { p_limit: 500 }),
+    readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_limit: 500 })),
     listPlatformSites(session),
-    session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    readOrThrow('KARAYS talepleri', session.supabase.from('platform_leads').select('id', { count: 'exact', head: true }).eq('status', 'new'), { pendingSchema: true }),
     listAuditLogs(session.supabase, { viewer: 'platform', page: 1 }),
   ]);
   const liveSites = sites.filter((x) => x.org_status === 'active' && x.site_status === 'active').length;
@@ -177,7 +178,7 @@ async function OverviewBody() {
           </div>
         </Panel>
       </div>
-      <Panel className="mt-6" title="Müşteri ofisleri (organizasyonlar)" bodyClassName="p-0 sm:p-0">
+      <Panel className="mt-6" title="Müşteri ofisleri" bodyClassName="p-0 sm:p-0">
         <OrgTable orgs={orgs} plans={planNames} firstId={firstCustomerId(orgs)} />
       </Panel>
     </>

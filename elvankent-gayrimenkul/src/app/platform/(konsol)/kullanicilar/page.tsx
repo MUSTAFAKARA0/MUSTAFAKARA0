@@ -21,7 +21,7 @@ export default async function PlatformUsersPage({ searchParams }: PageProps<'/pl
 
   return (
     <>
-      <AdminPageHeader title="Kullanıcılar" description="Platformdaki tüm hesaplar ve organizasyon üyelikleri. Şifreler hiçbir zaman görüntülenmez." />
+      <AdminPageHeader title="Kullanıcılar" description="Platformdaki tüm hesaplar ve ofis üyelikleri. Şifreler hiçbir zaman görüntülenmez." />
       <Panel bodyClassName="p-0 sm:p-0">
         <form action="/platform/kullanicilar" role="search" className="relative border-b border-border p-4 sm:px-6">
           <Search className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-muted-foreground sm:left-9" aria-hidden />

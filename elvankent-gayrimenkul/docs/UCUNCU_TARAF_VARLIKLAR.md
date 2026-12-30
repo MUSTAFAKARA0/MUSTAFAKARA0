@@ -8,18 +8,17 @@ Lisans metinleri: `assets/fonts/OFL-<Aile>.txt`. Site yazı tiplerinde lisans ay
 
 | Aile | Kullanım | Telif bildirimi |
 |---|---|---|
-| Manrope | panel, site | The Manrope Project Authors |
-| Fraunces | panel, site | The Fraunces Project Authors |
-| Inter | site | The Inter Project Authors |
+| Manrope | panel, site, KARAYS | The Manrope Project Authors |
+| Fraunces | site | The Fraunces Project Authors |
+| Inter | panel, site, KARAYS | The Inter Project Authors |
 | Playfair Display | site | The Playfair Display Project Authors — ayrılmış ad "Playfair Display" |
-| DM Sans | site, KARAYS | The DM Sans Project Authors |
+| DM Sans | site | The DM Sans Project Authors |
 | Lora | site | The Lora Project Authors — ayrılmış ad "Lora" |
 | Cormorant Garamond | site | the Cormorant Project Authors |
 | Space Grotesk | site | The Space Grotesk Project Authors |
 | Outfit | site | The Outfit Project Authors |
 | Newsreader | site | The Newsreader Project Authors |
 | Poppins | KARAYS | The Poppins Project Authors |
-| Plus Jakarta Sans | KARAYS | The Plus Jakarta Sans Project Authors |
 | Geist Mono | KARAYS | The Geist Project Authors |
 | DM Serif Display | paylaşım görseli üretimi | Adobe (Source), Google LLC |
 
@@ -47,7 +46,7 @@ OFL'nin özeti: ticari kullanım, gömme ve yeniden dağıtım serbesttir; lisan
 |---|---|---|
 | Demo ilan görselleri (13 sahne, 65 dosya) | `public/demo` | `scripts/generate-assets.mjs` kodla çizer; betik aynı dosyaları bayt bayt yeniden üretir |
 | karays.com örnek görselleri | `src/app/karay/_images/ornek` | demo görsellerinin kopyası |
-| Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri (`scripts/capture-family-shots.mjs`) |
+| Tasarım ailesi ve panel ekran görüntüleri | `src/app/karay/_images` | ürünün kendi ekran görüntüleri |
 | Tanıtım videosu (v2; MP4, kapak, altyazı) | `public/brand/karays/video` | dosyalar ürün sahibinden hazır geldi; ekranlar uygulamanın yerel gösterim ofisinden, kişi ve ilan verileri kurgusaldır. İçindeki varlıklar aşağıdaki tablolarda |
 
 Tanıtım videosunun (v2) içindeki varlıklar (kaynak: ürün sahibinin 23.12.2026 tarihli lisans listesi):

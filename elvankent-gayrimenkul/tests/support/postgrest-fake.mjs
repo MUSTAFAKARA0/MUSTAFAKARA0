@@ -8,8 +8,17 @@
 import { register } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
 
-// Sunucu modülleri 'next/headers' gibi uzantısız adları içe aktarır; Node ESM çözümlemesinde next/headers.js'e eşlenir (yalnız test)
-register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { return n(/^next\\/(server|headers|cache|navigation)$/.test(s) ? s + '.js' : s, c); }"), import.meta.url);
+// Yalnız test: sunucu modülleri 'next/headers' gibi uzantısız adları içe aktarır; Node ESM çözümlemesinde next/headers.js'e eşlenir.
+// next/navigation tarayıcı React'ini ister ve react-server koşulunda yüklenmez: yerine fırlatan notFound / redirect konur
+const NAVIGATION = 'data:text/javascript,' + encodeURIComponent("export const notFound = () => { throw new Error('NEXT_NOT_FOUND'); }; export const redirect = (url) => { throw new Error('NEXT_REDIRECT ' + url); };");
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`export async function resolve(s, c, n) {
+  if (s === 'next/navigation') return { url: ${JSON.stringify(NAVIGATION)}, shortCircuit: true };
+  return n(/^next\\/(server|headers|cache)$/.test(s) ? s + '.js' : s, c);
+}`),
+  import.meta.url,
+);
 
 export const MAX_ROWS = 1000;
 export const MAX_REQUEST_LINE = 8192;

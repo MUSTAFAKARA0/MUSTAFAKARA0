@@ -35,18 +35,18 @@ const PLATFORM_SITE_TABS = [
   { slug: 'tema', label: 'Tema' },
   { slug: 'renkler', label: 'Renkler' },
   { slug: 'tipografi', label: 'Tipografi' },
-  { slug: 'header', label: 'Header' },
+  { slug: 'header', label: 'Üst bölüm' },
   { slug: 'ana-sayfa', label: 'Ana Sayfa' },
   { slug: 'sayfalar', label: 'Sayfalar' },
   { slug: 'menu', label: 'Menü' },
-  { slug: 'footer', label: 'Footer' },
+  { slug: 'footer', label: 'Alt bölüm' },
   { slug: 'seo', label: 'SEO' },
   { slug: 'alan-adi', label: 'Domain' },
   { slug: 'ozellikler', label: 'Özellikler' },
   { slug: 'gecmis', label: 'Geçmiş' },
 ];
 
-const TAB_LABEL: Record<string, string> = { marka: 'Marka', tema: 'Tema', renkler: 'Renkler', tipografi: 'Tipografi', header: 'Header', menu: 'Menü', 'ana-sayfa': 'Ana Sayfa', footer: 'Footer', sayfalar: 'Sayfalar', seo: 'SEO' };
+const TAB_LABEL: Record<string, string> = { marka: 'Marka', tema: 'Tema', renkler: 'Renkler', tipografi: 'Tipografi', header: 'Üst bölüm', menu: 'Menü', 'ana-sayfa': 'Ana Sayfa', footer: 'Alt bölüm', sayfalar: 'Sayfalar', seo: 'SEO' };
 
 /**
  * Site Kontrol Merkezi: bir müşterinin (kiracı) web sitesi. Üstte kimlik ve yayın durumu,

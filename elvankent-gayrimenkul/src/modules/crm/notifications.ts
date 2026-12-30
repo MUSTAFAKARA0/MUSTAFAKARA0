@@ -2,6 +2,7 @@ import 'server-only';
 import { formatTime } from '@/lib/format';
 import { one } from '@/lib/utils';
 import { turkishMatch, turkishPattern } from '@/lib/turkish-search';
+import { readOrThrow } from '@/lib/supabase/read';
 import type { OrgContext } from '@/platform/auth/session';
 import { canWriteTasks } from './tasks';
 import { isTaskNotificationLive, TIMED_TASK_KINDS, type LiveTaskRow } from './task-notification-live';
@@ -74,6 +75,8 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
     // Sunum: başlık serbest metindir (müşteri adı içerebilir) → bildirimde GÖSTERİLMEZ; yalnız erişim (RLS) doğrulanır
     ids('collection_').length ? ctx.supabase.from('collections').select('id').in('id', ids('collection_')) : null,
   ]);
+  // Okunamayan kayıt "artık erişilebilir değil" diye gösterilmez
+  if ([tasks, leads, appts, matches, shows].some((r) => r?.error)) return { ok: false, unread: 0, items: [] };
   const taskTitle = new Map((tasks?.data ?? []).map((t) => [t.id, t.title]));
   const leadName = new Map((leads?.data ?? []).map((l) => [l.id, one(l.customer)?.full_name ?? 'Talep']));
   const matchRef = new Map((matches?.data ?? []).map((m) => [m.id, one(m.property)?.reference_no ?? 'İlan']));
@@ -94,7 +97,7 @@ export async function loadNotifications(ctx: OrgContext): Promise<{ ok: boolean;
       href = ref ? '/admin/eslesmeler' : null;
     } else if (r.kind === 'collection_opened' || r.kind === 'collection_appointment') {
       const visible = showIds.has(r.entity_id);
-      detail = visible ? (r.kind === 'collection_opened' ? 'Müşteriniz paylaştığınız seçkiyi açtı' : 'Talep ayrıntısı Talepler ekranında') : null;
+      detail = visible ? (r.kind === 'collection_opened' ? 'Müşteriniz paylaştığınız sunumu açtı' : 'Talep ayrıntısı Talepler ekranında') : null;
       href = visible ? `/admin/koleksiyonlar/${r.entity_id}` : null;
     } else if (r.kind === 'appointment_assigned') {
       detail = appt.get(r.entity_id) ?? null;
@@ -132,6 +135,7 @@ export async function unreadCount(ctx: OrgContext): Promise<number> {
       .order('created_at', { ascending: false })
       .limit(TIMED_SCAN_LIMIT),
   ]);
+  if (others.error) console.warn(JSON.stringify({ event: 'unread_count_failed', code: others.error.code ?? null }));
   const base = others.count ?? 0;
   const rows = (timed.error ? null : timed.data) ?? [];
   if (rows.length === 0) return base;
@@ -162,25 +166,31 @@ export async function searchTaskTargets(ctx: OrgContext, kind: 'customer' | 'pro
     .slice(0, 40);
   if (term.length < 2) return [];
   if (kind === 'customer') {
-    const { data } = await ctx.supabase
-      .from('customers')
-      .select('id, full_name')
-      .eq('organization_id', ctx.org.id)
-      .is('deleted_at', null)
-      .is('anonymized_at', null)
-      .filter('full_name', 'imatch', turkishPattern(term))
-      .order('full_name')
-      .limit(8);
+    const { data } = await readOrThrow(
+      'Müşteriler',
+      ctx.supabase
+        .from('customers')
+        .select('id, full_name')
+        .eq('organization_id', ctx.org.id)
+        .is('deleted_at', null)
+        .is('anonymized_at', null)
+        .filter('full_name', 'imatch', turkishPattern(term))
+        .order('full_name')
+        .limit(8),
+    );
     return (data ?? []).map((c) => ({ id: c.id, label: c.full_name }));
   }
   if (!ctx.can('properties.read')) return [];
-  const { data } = await ctx.supabase
-    .from('properties')
-    .select('id, reference_no, title')
-    .eq('organization_id', ctx.org.id)
-    .is('deleted_at', null)
-    .or(`${turkishMatch('title', term)},${turkishMatch('reference_no', term)}`)
-    .order('created_at', { ascending: false })
-    .limit(8);
+  const { data } = await readOrThrow(
+    'İlanlar',
+    ctx.supabase
+      .from('properties')
+      .select('id, reference_no, title')
+      .eq('organization_id', ctx.org.id)
+      .is('deleted_at', null)
+      .or(`${turkishMatch('title', term)},${turkishMatch('reference_no', term)}`)
+      .order('created_at', { ascending: false })
+      .limit(8),
+  );
   return (data ?? []).map((p) => ({ id: p.id, label: `${p.reference_no} · ${p.title}` }));
 }

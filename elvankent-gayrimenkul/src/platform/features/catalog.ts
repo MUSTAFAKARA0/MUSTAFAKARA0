@@ -50,7 +50,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   'crm.stages_standard': 'Standart satış aşamaları',
   'crm.requests': 'Yapılandırılmış müşteri talep kriterleri',
   'crm.stats_basic': 'Temel CRM istatistikleri',
-  'crm.collections': 'Seçki (müşteriye ilan listesi)',
+  'crm.collections': 'Sunumlar (müşteriye ilan listesi)',
   'crm.kanban': 'Kanban CRM',
   'crm.stages_custom': 'Özelleştirilebilir satış aşamaları',
   'crm.timeline': 'Müşteri zaman çizelgesi',

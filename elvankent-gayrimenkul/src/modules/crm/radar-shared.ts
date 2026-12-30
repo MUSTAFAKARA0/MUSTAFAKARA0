@@ -10,6 +10,9 @@ export const RADAR_K = 5;
 /** Eğilim penceresi kova sınırlarına genişletildikten sonra en az bu kadar gün olmalı (fark alma koruması) */
 export const RADAR_TREND_MIN_DAYS = 28;
 export const RADAR_SUPPRESSED_TEXT = `<${RADAR_K} · yetersiz veri`;
+/** Tabloda dar hücreye sığan kısa metin; açıklaması tablonun altındadır (RADAR_SUPPRESSED_NOTE) */
+export const RADAR_SUPPRESSED_SHORT = `<${RADAR_K}`;
+export const RADAR_SUPPRESSED_NOTE = `<${RADAR_K}: yetersiz veri. 1–${RADAR_K - 1} müşteri varsa sayı gösterilmez.`;
 export const RADAR_NO_SUPPLY_TEXT = 'Portföyde ilan yok';
 export const RADAR_OTHER_CURRENCIES_TEXT = 'Diğer para birimleri: yetersiz veri';
 

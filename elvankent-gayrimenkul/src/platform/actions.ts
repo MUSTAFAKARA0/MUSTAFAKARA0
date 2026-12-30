@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import '@/lib/zod-tr';
+import { ReadError } from '@/lib/supabase/read';
 
 /**
  * Sunucu işlemlerinin (server action) standart dönüş tipi. Kullanıcıya her
@@ -7,7 +8,8 @@ import '@/lib/zod-tr';
  * denenebilir olup olmadığını anlatan Türkçe bir mesaj döner.
  */
 export type ActionResult<T = null> =
-  | { ok: true; data: T; message?: string }
+  /** warning: işlem yapıldı ama bir parçası eksik kaldı; başarı iletisi yerine gösterilir */
+  | { ok: true; data: T; message?: string; warning?: string }
   | { ok: false; error: string; code?: string; fieldErrors?: Record<string, string[]> };
 
 export class ActionError extends Error {
@@ -61,16 +63,16 @@ const DB_MESSAGES: Record<string, string> = {
   plan_limit_storage: 'Depolama alanı kotanız doldu. Kullanılmayan görselleri silin veya planınızı yükseltin.',
   subscription_restricted: 'Aboneliğiniz kısıtlı modda: yeni ilan, kullanıcı, medya ve müşteri kaydı oluşturulamaz, ilan yayına alınamaz. Kayıtlarınızı görüntüleyebilir, yayından kaldırabilir ve indirebilirsiniz; düzenleme ayrıca kapatılmadıysa açıktır. Aboneliği yenileyince haklar hemen geri gelir.',
   site_only_mode: 'Ofisiniz yalnız site ve ilan için açık: bu kayıt türü kapalıdır.',
-  plan_feature_crm: 'Bu kayıt türü (randevu / seçki) planınızda bulunmuyor.',
+  plan_feature_crm: 'Bu kayıt türü (randevu / sunum) planınızda bulunmuyor.',
   publish_forbidden: 'Bu ilanın yayın durumunu değiştirme yetkiniz yok. "Onaya gönder" seçeneğini kullanabilirsiniz.',
   delete_forbidden: 'Silme / geri yükleme yetkiniz yok.',
-  settings_forbidden: 'Şirket ayarlarını değiştirme yetkiniz yok.',
+  settings_forbidden: 'Ofis ayarlarını değiştirme yetkiniz yok.',
   owner_required: 'Sahip (owner) rolüyle ilgili işlemleri yalnızca bir sahip yapabilir.',
-  last_owner: 'Organizasyonun en az bir aktif sahibi olmalıdır.',
+  last_owner: 'Ofisin en az bir aktif sahibi olmalıdır.',
   cannot_modify_self: 'Kendi rolünüzü veya üyeliğinizi değiştiremezsiniz.',
-  cross_tenant_reference: 'Seçilen kayıt bu organizasyona ait değil.',
+  cross_tenant_reference: 'Seçilen kayıt bu ofise ait değil.',
   assignee_not_member: 'Seçilen kişi bu ofisin aktif bir üyesi değil.',
-  organization_immutable: 'Kaydın organizasyonu değiştirilemez.',
+  organization_immutable: 'Kaydın ofisi değiştirilemez.',
   rate_limited: 'Kısa sürede çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.',
   property_deleted: 'Bu ilan çöp kutusunda. Düzenlemek için önce geri yükleyin.',
   invalid_initial_status: 'Yeni ilan taslak olarak oluşturulur.',
@@ -99,10 +101,10 @@ const DB_MESSAGES: Record<string, string> = {
   forbidden: 'Bu işlem için yetkiniz yok.',
   family_not_allowed: 'Bu tasarım ailesi siteniz için açık değil.',
   stale_draft: 'Bu taslak siz açtıktan sonra değiştirildi. Önce sayfayı yenileyip güncel taslağı inceleyin.',
-  invalid_organization: 'Organizasyon bulunamadı veya aktif değil.',
+  invalid_organization: 'Ofis bulunamadı veya aktif değil.',
   account_active: 'Sahip hesabı zaten etkin (şifresi belirlenmiş); davete gerek yok. Sahip mevcut şifresiyle veya "Şifremi unuttum" ile giriş yapabilir.',
   invitation_accepted: 'Davet zaten kabul edildi; sahip hesabı etkin.',
-  owner_not_found: 'Bu organizasyonun aktif bir sahibi yok.',
+  owner_not_found: 'Bu ofisin aktif bir sahibi yok.',
   invalid_invitation: 'Davet bilgileri geçersiz.',
   media_conflict: 'Fotoğraf başka bir işlemde güncellendi; sayfayı yenileyin.',
   media_not_uploaded: 'Dosya yüklemesi tamamlanmamış görünüyor. "Tekrar dene" ile yeniden yükleyin.',
@@ -134,6 +136,8 @@ export function mapDbError(error: DbErrorLike): string {
   if (key === 'subscription_restricted' && error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
   if (key === 'site_only_mode' && error.hint) return error.hint;
   if (DB_MESSAGES[key]) return DB_MESSAGES[key];
+  // Okuma süre sınırı (lib/supabase/read-deadline.ts)
+  if (key.startsWith('AbortError:')) return 'Veritabanı zamanında yanıt vermedi. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.';
   // Talep bütçe aralığı kuralı (leads_budget_range): genel "geçersiz değer" yerine nedenini söyler
   if (error.code === '23514' && key.includes('leads_budget_range')) return 'En fazla bütçe, en az bütçeden küçük olamaz.';
   if (error.hint && /[ğüşıöçĞÜŞİÖÇ]/.test(error.hint)) return error.hint;
@@ -168,6 +172,10 @@ export function toActionFailure(error: unknown): { ok: false; error: string; cod
     }
     return { ok: false, error: 'Lütfen işaretli alanları kontrol edin.', code: 'validation', fieldErrors };
   }
+  if (error instanceof ReadError) {
+    console.warn('[action] read error', { code: error.code, message: error.message });
+    return { ok: false, error: 'Kayıtlar şu anda okunamadı. İşleminizin tamamlanıp tamamlanmadığını kontrol edip tekrar deneyin.', code: 'read_failed' };
+  }
   if (error && typeof error === 'object' && 'message' in error && ('code' in error || 'details' in error)) {
     const e = error as DbErrorLike;
     console.warn('[action] db error', { code: e.code, message: e.message });
@@ -190,10 +198,21 @@ export function assertNoDbError(error: DbErrorLike | null | undefined): void {
   if (error) throw Object.assign(new ActionError(mapDbError(error), error.message), { cause: error });
 }
 
-export async function runAction<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {
+/** runAction içindeki işlev, eksik kalan parça varsa sonucunu bununla döndürür */
+export class PartialSuccess<T> {
+  readonly data: T;
+  readonly warning: string;
+  constructor(data: T, warning: string) {
+    this.data = data;
+    this.warning = warning;
+  }
+}
+
+export async function runAction<T>(fn: () => Promise<T | PartialSuccess<T>>, message?: string): Promise<ActionResult<T>> {
   try {
-    const data = await fn();
-    return { ok: true, data, message };
+    const result = await fn();
+    if (result instanceof PartialSuccess) return { ok: true, data: result.data, warning: result.warning };
+    return { ok: true, data: result, message };
   } catch (error) {
     return toActionFailure(error);
   }

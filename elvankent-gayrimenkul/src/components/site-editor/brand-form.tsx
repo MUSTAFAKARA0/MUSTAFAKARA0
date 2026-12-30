@@ -49,7 +49,7 @@ const GROUPS: {
       {
         key: "legal_name",
         label: "Ticari unvan",
-        hint: "Footer telif satırında ve yasal sayfalarda gösterilir.",
+        hint: "Alt bölümdeki telif satırında ve yasal sayfalarda gösterilir.",
         max: 160,
       },
       { key: "tagline", label: "Slogan", max: 160 },

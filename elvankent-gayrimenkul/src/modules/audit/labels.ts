@@ -168,8 +168,8 @@ const money = (v: unknown, currency: unknown) =>
   v === null || v === undefined ? '—' : `${Number(v).toLocaleString('tr-TR')} ${currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '₺'}`;
 
 const SITE_SECTION_LABELS: Record<string, string> = {
-  theme: 'Tema', colors: 'Renkler', typography: 'Tipografi', header: 'Header', navigation: 'Menü', home: 'Ana sayfa',
-  footer: 'Footer', pages: 'Sayfalar', seo: 'SEO', brand: 'Marka', style: 'Bileşen stilleri',
+  theme: 'Tema', colors: 'Renkler', typography: 'Tipografi', header: 'Üst bölüm', navigation: 'Menü', home: 'Ana sayfa',
+  footer: 'Alt bölüm', pages: 'Sayfalar', seo: 'SEO', brand: 'Marka', style: 'Bileşen stilleri',
 };
 const SITE_STATUS_LABELS: Record<string, string> = { active: 'Yayında', maintenance: 'Bakımda', draft: 'Yayında değil' };
 const SITE_FEATURE_LABELS: Record<string, string> = {
@@ -318,7 +318,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'user.reset_denied':
       return { text: `${target || 'Bir kullanıcı'} için şifre / doğrulama sıfırlama girişimi reddedildi`, detail: null, tone: 'danger' };
     case 'settings.updated':
-      return { text: 'Şirket / site ayarlarını güncelledi', detail: fieldList(m.fields), tone: 'neutral' };
+      return { text: 'Ofis / site ayarlarını güncelledi', detail: fieldList(m.fields), tone: 'neutral' };
     case 'site.draft_saved':
       return {
         text: `Web sitesi taslağını düzenledi${target ? ` (${SITE_SECTION_LABELS[String(row.target_label)] ?? row.target_label})` : ''}`,
@@ -389,17 +389,17 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'content.deleted':
       return { text: `${target} içeriğini sildi`, detail: null, tone: 'warning' };
     case 'collection.created':
-      return { text: `${target} seçkisini oluşturdu`, detail: null, tone: 'neutral' };
+      return { text: `${target} sunumunu oluşturdu`, detail: null, tone: 'neutral' };
     case 'collection.revoked':
-      return { text: `${target} seçkisinin bağlantısını iptal etti`, detail: null, tone: 'neutral' };
+      return { text: `${target} sunumunun bağlantısını iptal etti`, detail: null, tone: 'neutral' };
     case 'collection.deleted':
-      return { text: `${target} seçkisini sildi`, detail: null, tone: 'warning' };
+      return { text: `${target} sunumunu sildi`, detail: null, tone: 'warning' };
     case 'customer.deleted':
       return { text: `${target} müşteri kaydını sildi`, detail: null, tone: 'warning' };
     case 'customer.merged':
       return {
         text: 'İki müşteri kaydını birleştirdi',
-        detail: `Taşınan kayıtlar: ${Number(m.leads ?? 0)} talep, ${Number(m.appointments ?? 0)} randevu, ${Number(m.collections ?? 0)} seçki`,
+        detail: `Taşınan kayıtlar: ${Number(m.leads ?? 0)} talep, ${Number(m.appointments ?? 0)} randevu, ${Number(m.collections ?? 0)} sunum`,
         tone: 'warning',
       };
     case 'customer.anonymized':
@@ -425,9 +425,9 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'data.exported':
       return { text: `Veri dışa aktardı${row.target_type ? `: ${pick(EXPORT_LABELS, row.target_type)}` : ''}`, detail: row.target_label, tone: 'warning' };
     case 'organization.created':
-      return { text: `${target} organizasyonunu oluşturdu`, detail: null, tone: 'neutral' };
+      return { text: `${target} ofisini oluşturdu`, detail: null, tone: 'neutral' };
     case 'organization.status_changed':
-      return { text: `${target} organizasyonunun durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
+      return { text: `${target} ofisinin durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
     case 'organization.site_only_enabled':
       return { text: 'Ofisi yalnız site ve ilan kipine aldı', detail: 'Müşteri bölümleri ve ziyaretçi formları kapandı', tone: 'warning' };
     case 'organization.site_only_disabled':
@@ -437,7 +437,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
     case 'platform.lead_updated':
       return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${pick(PLATFORM_LEAD_STATUS, m.old_status)} → ${pick(PLATFORM_LEAD_STATUS, m.new_status)}` : null, tone: 'neutral' };
     case 'platform.settings_updated':
-      return { text: 'KARAYS şirket ayarlarını güncelledi', detail: null, tone: 'neutral' };
+      return { text: 'KARAYS ayarlarını güncelledi', detail: null, tone: 'neutral' };
     case 'subscription.changed':
       // Tetikleyici her abonelik satırı değişikliğinde yazar (uzatma, durum, plan): yalnız plan değişti denmez
       return {

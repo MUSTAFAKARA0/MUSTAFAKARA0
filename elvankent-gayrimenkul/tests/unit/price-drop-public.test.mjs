@@ -58,8 +58,8 @@ describe('Fiyat düştü yalnız yayındaki düşüşte', () => {
     assert.equal(src.match(/toCard\(r, now\)/g).length, src.match(/withDropCurrency\(orgId, \(data \?\? \[\]\) as unknown as CardRow\[\], now\)/g).length, 'her kart listesi');
   });
   test('FDY-04 önceki fiyat ve m² fiyatı ilanın para birimiyle yazılır', () => {
-    for (const f of ['property/property-detail-view', 'patterns/property-detail/parts', 'property/compare-view']) {
-      const src = readFileSync(new URL(`../../src/components/${f}.tsx`, import.meta.url), 'utf8');
+    for (const f of ['components/property/property-detail-view.tsx', 'components/patterns/property-detail/parts.tsx', 'modules/properties/compare.ts']) {
+      const src = readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
       assert.match(src, /formatPrice\(Math\.round\(p\.price \/ p\.grossM2\), p\.currency\)/, f);
       assert.doesNotMatch(src, /formatNumber\((?:p\.pricePrevious|Math\.round\(p\.price)/, f);
     }

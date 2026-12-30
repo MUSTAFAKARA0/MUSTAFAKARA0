@@ -5,6 +5,7 @@ import { ArrowLeft, Lock, Monitor, Smartphone } from 'lucide-react';
 import { AdminPageHeader } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { readOrThrow } from '@/lib/supabase/read';
 import { selectableFamilies } from '@/modules/platform/design-access';
 import { requirePagePermission } from '@/platform/auth/session';
 import { parseSiteConfig } from '@/site-config/schema';
@@ -38,7 +39,7 @@ export default async function OfficeDesignPreviewPage({ searchParams }: PageProp
   const sp = await searchParams;
   const [access, site] = await Promise.all([
     selectableFamilies(ctx.supabase, ctx.org.id),
-    ctx.supabase.from('site_configs').select('published').eq('organization_id', ctx.org.id).maybeSingle(),
+    readOrThrow('Site ayarları', ctx.supabase.from('site_configs').select('published').eq('organization_id', ctx.org.id).maybeSingle()),
   ]);
   const families = DESIGN_FAMILIES.filter((f) => access.families.includes(f.id));
   const currentId = parseSiteConfig(site.data?.published).style.origin?.family ?? null;

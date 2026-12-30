@@ -110,7 +110,7 @@ test('SC-01/02: sihirbaz → önizleme → oluştur; manifest kaydedilir, önizl
   await page.getByRole('button', { name: 'Devam' }).click();
 
   // 4 · Tasarım seçenekleri: header ve ana sayfa kompozisyonu değiştirilir
-  await page.getByRole('group', { name: 'Header' }).getByRole('button', { name: /Ortalı logo/ }).click();
+  await page.getByRole('group', { name: 'Üst bölüm' }).getByRole('button', { name: /Ortalı logo/ }).click();
   await page.getByRole('group', { name: 'Ana sayfa kompozisyonu' }).getByRole('button', { name: /Öne çıkan ilan önce/ }).click();
   await page.getByRole('button', { name: 'Önizle', exact: true }).click();
 

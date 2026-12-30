@@ -179,7 +179,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               type="button"
               onClick={(e) => openAt(i, e.currentTarget)}
               className={cn('group su-tile-zoom relative overflow-hidden bg-surface-muted focus-visible:outline-3 focus-visible:outline-offset-[-4px]', hero && 'col-span-2 row-span-2')}
-              aria-label={last ? `Tüm fotoğrafları gör (+${hidden})` : `Fotoğraf ${i + 1} – tam ekran aç`}
+              aria-label={last ? `+${hidden} fotoğraf: tümünü gör` : `Fotoğraf ${i + 1} – tam ekran aç`}
             >
               <MediaImage
                 media={img}
@@ -193,7 +193,7 @@ export function PropertyGallery({ images, title, overlay }: { images: PropertyIm
               {last && (
                 <span className="absolute inset-0 flex items-center justify-center bg-black/65 text-white transition group-hover:bg-black/75">
                   <span className="text-center">
-                    <span className="numeric block font-display text-[2rem] leading-none">+{hidden}</span>
+                    <span className="numeric block font-display text-[2rem] leading-none">+{hidden}</span>{' '}
                     <span className="mt-1 block text-sm font-semibold">fotoğraf</span>
                   </span>
                 </span>

@@ -83,7 +83,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
             hint="Yayındaki bir ilanın adresi değişirse eski adres otomatik olarak yeni adrese yönlendirilir."
           >
             <div className="flex gap-2">
-              <div className="flex min-w-0 flex-1 items-center rounded-xl border border-border bg-surface-muted pl-3.5 text-sm text-muted-foreground">
+              <div className="flex min-w-0 flex-1 items-center rounded-xl border border-field bg-surface-muted pl-3.5 text-sm text-muted-foreground">
                 <span className="shrink-0">/ilan/</span>
                 <Input
                   id="slug"
@@ -95,7 +95,7 @@ export function StepSeo({ siteHost }: { siteHost: string }) {
                     if (clean && clean !== values.slug) set('slug', clean);
                   }}
                   disabled={readOnly}
-                  className="min-w-0 rounded-l-none border-0 bg-surface pl-1 focus:ring-0"
+                  className="min-w-0 rounded-l-none border-0 bg-surface pl-1"
                 />
               </div>
               <Button

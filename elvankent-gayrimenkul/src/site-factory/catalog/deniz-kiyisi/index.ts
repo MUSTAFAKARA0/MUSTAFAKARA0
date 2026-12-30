@@ -5,7 +5,7 @@ export default defineFamily({
   id: 'deniz-kiyisi',
   name: 'Deniz Kıyısı',
   description:
-    'Ferah sahil dili: gerçek ilan kapaklarından üçlü fotoğraf mozaiği, yüzen header, yumuşak köşeli gölgeli kartlar ve keşif odaklı açık footer.',
+    'Ferah sahil dili: gerçek ilan kapaklarından üçlü fotoğraf mozaiği, yüzen üst bölüm, yumuşak köşeli gölgeli kartlar ve keşif odaklı açık alt bölüm.',
   audience: 'Yazlık, sahil ve tatil evi portföyü sunan ofisler',
   theme: 'deniz',
   palette: 'aegean-sand',

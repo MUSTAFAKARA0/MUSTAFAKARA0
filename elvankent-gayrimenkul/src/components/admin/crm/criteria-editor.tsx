@@ -226,7 +226,8 @@ export function CriteriaEditor({
           <Field label="Not" htmlFor={`${uid}-notes`} optional hint="Ekip içi not. Sağlık, din gibi özel nitelikli kişisel veri yazmayın.">
             <Textarea id={`${uid}-notes`} rows={3} maxLength={1000} value={value.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
           </Field>
-          <div className="sticky bottom-0 -mx-6 flex flex-col-reverse gap-2 border-t border-border bg-surface px-6 py-3 sm:flex-row sm:justify-end">
+          {/* Pencerenin iç boşluğu kadar aşağıda: kaydırılan yazı düğmelerin altından görünmez */}
+          <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-border bg-surface px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
             <Button type="button" variant="outline" onClick={onClose}>
               Vazgeç
             </Button>

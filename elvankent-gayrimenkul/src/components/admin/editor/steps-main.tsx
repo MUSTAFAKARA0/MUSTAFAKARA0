@@ -10,6 +10,7 @@ import { useDistrictNeighborhoods } from '@/components/admin/use-neighborhoods';
 import { neighborhoodOptions, pinDistanceWarning } from '@/modules/properties/location-search';
 import { DISTRICT_SCALE, listingPlace, placeTitle } from '@/modules/properties/location-display';
 import { initialMapCity } from '@/modules/properties/map-city';
+import { LISTING_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { cn } from '@/lib/utils';
 import {
   CATEGORY_LABELS,
@@ -520,12 +521,11 @@ export function StepDescription() {
       title="Açıklama"
       description="Mülkü dürüst ve anlaşılır biçimde anlatın: öne çıkan özellikler, çevre, ulaşım, kullanım durumu. Abartılı veya doğrulanamayan ifadelerden kaçının."
     >
-      {perms.siteOnly && (
-        <p role="note" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13px] leading-relaxed text-warning">
-          {SITE_ONLY_LISTING_HINT}
-        </p>
-      )}
+      <p id="aciklama-uyari" role="note" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13px] leading-relaxed text-warning">
+        {perms.siteOnly ? SITE_ONLY_LISTING_HINT : LISTING_SENSITIVE_HINT}
+      </p>
       <TextAreaField
+        describedBy="aciklama-uyari"
         label="İlan açıklaması"
         name="description"
         value={values.description}

@@ -4,7 +4,7 @@ import { defineFamily } from '@/site-factory/types';
 export default defineFamily({
   id: 'editoryal-luks',
   name: 'Editoryal Lüks',
-  description: 'Dergi düzeni: asimetrik hero, ortalı logolu header, kutusuz editoryal kartlar, seçilmiş ilan sayfası ve sade footer.',
+  description: 'Dergi düzeni: asimetrik karşılama alanı, ortalı logolu üst bölüm, kutusuz editoryal kartlar, seçilmiş ilan sayfası ve sade alt bölüm.',
   audience: 'Butik ve lüks konut markaları',
   theme: 'prestij',
   palette: 'luxury-estate',

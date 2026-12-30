@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { SaveBar } from '@/components/site-editor/site-actions';
+import { STAFF_SENSITIVE_HINT } from '@/lib/sensitive-data-hint';
 import { firstFieldErrors, focusFirstInvalid } from '@/lib/field-errors';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
 import { addOrgNote, updateKarayLead, updateKarayProfile } from '@/app/actions/karay-admin';
@@ -185,8 +186,8 @@ export function OrgNoteForm({ orgId }: { orgId: string }) {
         startTransition(() => router.refresh());
       }}
     >
-      <Field label="Yeni not" htmlFor="org-note">
-        <Textarea id="org-note" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Görüşme, destek talebi, teslim notu… Yalnızca KARAYS ekibi görür." />
+      <Field label="Yeni not" htmlFor="org-note" hint={STAFF_SENSITIVE_HINT}>
+        <Textarea id="org-note" aria-describedby="org-note-hint" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Görüşme, destek talebi, teslim notu… Yalnızca KARAYS ekibi görür." />
       </Field>
       <div>
         <Button type="submit" size="sm" loading={pending} disabled={!text.trim()}>

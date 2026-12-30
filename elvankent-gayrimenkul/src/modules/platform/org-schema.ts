@@ -20,7 +20,7 @@ export const orgSchema = z.object({
     .string()
     .max(200)
     .transform((v) => v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(2, { error: 'Organizasyon adı en az 2 karakter olmalıdır.' }).max(80, { error: 'Organizasyon adı en fazla 80 karakter olabilir.' })),
+    .pipe(z.string().min(2, { error: 'Ofis adı en az 2 karakter olmalıdır.' }).max(80, { error: 'Ofis adı en fazla 80 karakter olabilir.' })),
   slug: z
     .string()
     .max(60)

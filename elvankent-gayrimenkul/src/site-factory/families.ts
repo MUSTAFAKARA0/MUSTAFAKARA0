@@ -27,17 +27,17 @@ export function findDesignFamily(id: string): DesignFamily | null {
 }
 
 const PART_LABELS: Record<string, Record<string, string>> = {
-  hero: { overlay: 'Fotoğraf üstü hero', centered: 'Ortalı hero', split: 'Bölünmüş hero', cinematic: 'Sinematik hero', editorial: 'Editoryal hero', showcase: 'Vitrin hero', immersive: 'Kenardan kenara hero', blueprint: 'Izgaralı dizin hero', 'map-search': 'Arama + bölge hero', tabbed: 'Sekmeli arama hero', mosaic: 'Mozaik hero', poster: 'Afiş hero' },
-  headerLayout: { classic: 'Klasik header', centered: 'Ortalı logo', floating: 'Yüzen header', transparent: 'Saydam header', structured: 'Izgaralı header', 'search-bar': 'Arama çubuklu header', utility: 'Üst şeritli header' },
+  hero: { overlay: 'Fotoğraf üstü karşılama alanı', centered: 'Ortalı karşılama alanı', split: 'Bölünmüş karşılama alanı', cinematic: 'Sinematik karşılama alanı', editorial: 'Editoryal karşılama alanı', showcase: 'Vitrin karşılama alanı', immersive: 'Kenardan kenara karşılama alanı', blueprint: 'Izgaralı dizin karşılama alanı', 'map-search': 'Arama + bölge karşılama alanı', tabbed: 'Sekmeli arama karşılama alanı', mosaic: 'Mozaik karşılama alanı', poster: 'Afiş karşılama alanı' },
+  headerLayout: { classic: 'Klasik üst bölüm', centered: 'Ortalı logo', floating: 'Yüzen üst bölüm', transparent: 'Saydam üst bölüm', structured: 'Izgaralı üst bölüm', 'search-bar': 'Arama çubuklu üst bölüm', utility: 'Şeritli üst bölüm' },
   cardLayout: { standard: 'Standart kart', overlay: 'Görsel üstü kart', editorial: 'Editoryal kart', horizontal: 'Yatay kart', compact: 'Sıkı satır kartı' },
-  footerLayout: { classic: 'Sütunlu footer', contact: 'İletişim öncelikli footer', minimal: 'Minimal footer', editorial: 'Editoryal footer', structured: 'Izgaralı footer', discovery: 'Keşif footer', band: 'Çağrı bantlı footer' },
+  footerLayout: { classic: 'Sütunlu alt bölüm', contact: 'İletişim öncelikli alt bölüm', minimal: 'Minimal alt bölüm', editorial: 'Editoryal alt bölüm', structured: 'Izgaralı alt bölüm', discovery: 'Keşif odaklı alt bölüm', band: 'Çağrı bantlı alt bölüm' },
   motion: { none: 'Hareketsiz', subtle: 'Ölçülü hareket', expressive: 'Belirgin hareket' },
 };
 
 /** D7.3 yüzey desenlerinin kısa adları (style.slots; standart → listelenmez) */
 export const SURFACE_PART_LABELS: Record<string, Record<string, string>> = {
   search: { 'map-first': 'Bölge kısayollu arama' },
-  grid: { 'gallery-wide': 'Geniş görselli seçki', 'ruled-index': 'Numaralı ilan dizini', 'map-results': 'Liste ↔ harita', 'feature-first': 'Büyük ilk ilanlı seçki' },
+  grid: { 'gallery-wide': 'Geniş görselli liste', 'ruled-index': 'Numaralı ilan dizini', 'map-results': 'Liste ↔ harita', 'feature-first': 'Büyük ilk ilanlı liste' },
   listingDetail: { immersive: 'Editoryal ilan detayı', 'information-first': 'Künye öncelikli detay', 'map-first': 'Konum öncelikli detay' },
   gallery: { grid: 'Numaralı galeri', carousel: 'Kaydırmalı galeri', fullscreen: 'Tam genişlik galeri' },
   mapList: { 'map-first': 'Bölge bağlamlı harita' },

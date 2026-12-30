@@ -111,8 +111,8 @@ describe('FU merkezi özellik matrisi', () => {
     assert.doesNotMatch(hesap, /Hesabınız ele geçirilse bile/);
     // Müşteriler sayfasının bölge süzgeci vardır
     const radar = src('components/admin/radar/radar-sections.tsx');
-    assert.doesNotMatch(radar, /bölge süzgeci desteklemediği/);
-    assert.match(radar, /Müşteriler sayfasındaki il, ilçe ve mahalle süzgecini/);
+    assert.doesNotMatch(radar, /bölge filtresi desteklemediği/);
+    assert.match(radar, /Müşteriler sayfasındaki il, ilçe ve mahalle filtresini/);
     for (const ad of ['il', 'ilce', 'mahalle']) assert.match(src('components/admin/region-filter-fields.tsx'), new RegExp(`name(: |=)['"]${ad}['"]`), ad);
     // Konsolun kutusunda olmayan seçenek adı yazılmaz
     const acilis = src('modules/platform/provisioning.ts');

@@ -1,5 +1,5 @@
 /**
- * D "Gün Işığı" yazı tipleri (Plus Jakarta Sans, DM Sans, Geist Mono): depodaki OFL woff2 dosyaları, next/font/local modülleri,
+ * KARAYS tasarım sistemi yazı tipleri (Geist Mono, Manrope, Inter): depodaki OFL woff2 dosyaları, next/font/local modülleri,
  * Türkçe glifler (ğ Ğ ş Ş ı İ ç Ç ö Ö ü Ü) ve yüzey izolasyonu. Dosyalar scripts/fonts/build-ui2-fonts.mjs ile üretilir.
  * Çalıştırma: npm run test:unit
  */
@@ -17,8 +17,6 @@ const require = createRequire(import.meta.url);
 const { getFallbackFontOverrideMetrics } = require('next/dist/compiled/@next/font/dist/google/get-fallback-font-override-metrics.js');
 
 const FAMILIES = [
-  { id: 'jakarta', family: 'PlusJakartaSans', label: 'Plus Jakarta Sans', variable: '--font-jakarta', ofl: 'PlusJakartaSans', author: 'Plus Jakarta Sans' },
-  { id: 'dmsans', family: 'DMSans', label: 'DM Sans', variable: '--font-dmsans', ofl: 'DMSans', author: 'DM Sans' },
   { id: 'geistmono', family: 'GeistMono', label: 'Geist Mono', variable: '--font-geistmono', ofl: 'GeistMono', author: 'Geist', noLira: true },
   // APEX + SIGNATURE (2027): başlık Manrope, gövde Inter (src/platform/branding/system-fonts.ts)
   { id: 'manrope', family: 'ApexManrope', label: 'Manrope', variable: '--font-apex-manrope', ofl: 'Manrope', author: 'Manrope' },
@@ -217,12 +215,12 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     for (const file of walk(path.join(ROOT, 'src'))) {
       if (file.startsWith(FONTS + path.sep) && !file.endsWith('karay-fonts.ts')) continue;
       const src = readFileSync(file, 'utf8');
-      if (/branding\/fonts\/(jakarta|dmsans|geistmono)|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
+      if (/branding\/fonts\/geistmono|karay-fonts/.test(src)) importers.push(path.relative(ROOT, file));
     }
     // PR-3 (UI-08): ofis paneli yazı tiplerini panel-fonts.ts üzerinden yükler (yalnızca admin kök layout'u). APEX + SIGNATURE
-    // (2027): panel-fonts.ts artık eski Jakarta/DM Sans dosyalarını değil tasarım sisteminin system-fonts.ts'ini kullanır
+    // (2027): panel-fonts.ts tasarım sisteminin system-fonts.ts'ini kullanır
     // (Manrope + Inter + Geist Mono); system-fonts.ts Geist Mono'yu aynı yerel modülden alır
-    // 17.12.2026: karays.com Manrope + Inter'e geçti (system-fonts.ts); karay-fonts.ts (Plus Jakarta Sans + DM Sans) kaldırıldı
+    // 17.12.2026: karays.com Manrope + Inter'e geçti (system-fonts.ts); karay-fonts.ts ve yalnız onun kullandığı aileler kaldırıldı
     assert.deepEqual(importers.sort(), ['src/platform/branding/system-fonts.ts']);
     const panelUsers = walk(path.join(ROOT, 'src'))
       .filter((f) => /branding\/panel-fonts/.test(readFileSync(f, 'utf8')))
@@ -239,7 +237,7 @@ describe('UI2 yazı tipleri: yüzey izolasyonu', () => {
     assert.deepEqual(users.filter((f) => !ALLOWED.has(f)), []);
   });
   test('UF-07 yeni modüllerde next/font/google, Google adresi ve dış adres yok', () => {
-    for (const f of readdirSync(FONTS).filter((n) => /^(jakarta|dmsans|geistmono|manrope|inter)/.test(n))) {
+    for (const f of readdirSync(FONTS).filter((n) => /^(geistmono|manrope|inter)/.test(n))) {
       const text = readFileSync(path.join(FONTS, f), 'utf8');
       assert.doesNotMatch(text, /next\/font\/google|fonts\.googleapis|fonts\.gstatic|https?:\/\//, f);
     }

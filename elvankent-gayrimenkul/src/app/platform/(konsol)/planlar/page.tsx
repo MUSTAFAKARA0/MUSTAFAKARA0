@@ -24,7 +24,7 @@ export default async function PlatformPlansPage() {
       />
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
-          <Panel key={p.id} title={p.name} description={`${p.id} · ${orgs.filter((o) => o.plan_id === p.id).length} organizasyon`}>
+          <Panel key={p.id} title={p.name} description={`${p.id} · ${orgs.filter((o) => o.plan_id === p.id).length} ofis`}>
             <PlanForm
               plan={{ ...p, price_monthly: p.price_monthly === null ? null : Number(p.price_monthly) }}
               features={matrix ? (matrix.get(p.id) ?? []).map((k) => FEATURE_LABELS[k]) : undefined}
