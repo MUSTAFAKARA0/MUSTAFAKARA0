@@ -1,6 +1,8 @@
 # KARAYS · Yeni sohbet başlangıç bağlamı
 
-> Tek başına okunur. Son güncelleme: **23.12.2026** (`45f53ec`). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
+> **TARİHÎ KAYIT (23.12.2026, `45f53ec`).** Güncel durum: [MASTER_STATUS.md](MASTER_STATUS.md). Aşağısı o günün hâlidir, güncellenmez.
+>
+> Yeni yazılımcı için: [YENI_YAZILIMCI.md](../YENI_YAZILIMCI.md). Ayrıntı: [MASTER_STATUS.md](MASTER_STATUS.md), [OPEN_ISSUES.md](OPEN_ISSUES.md),
 > [DECISIONS.md](DECISIONS.md), [CHANGELOG.md](CHANGELOG.md). Depo herkese açıktır: buraya sır, kişisel veri, canlı durum ayrıntısı yazılmaz.
 
 ## KARAYS nedir

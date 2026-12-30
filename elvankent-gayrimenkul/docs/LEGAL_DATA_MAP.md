@@ -8,8 +8,8 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | İletişim / ilan bilgi / randevu / değerleme formları | ad soyad, telefon ve/veya e-posta, mesaj; randevu zamanı; değerlemede mülk bilgileri | talebe dönüş | Supabase (`customers`, `leads`, `appointments`) | Onay kutusu **aydınlatma metnini okudum** beyanıdır (açık rıza değildir; ayrı tutulmuştur). Onay zamanı `customers.kvkk_consent_at` alanında. |
 | 2 | Form güvenliği | IP adresinin tuzlu özeti (geri döndürülemez), tarayıcı bilgisi (user-agent) | spam / hız sınırı | `leads.ip_hash`, `leads.user_agent` | Ham IP saklanmaz. |
-| 3 | Etkileşim sayaçları | günlük değişen anonim oturum özeti; ilan görüntüleme, tıklama | istatistik | `property_events` | Kişiyi tanımlamaz. |
-| 4 | Çerez tercihi, favoriler, karşılaştırma | tercih ve ilan kimlikleri | kullanıcı deneyimi | yalnızca ziyaretçinin tarayıcısı (localStorage) | Sunucuya gönderilmez. |
+| 3 | Etkileşim sayaçları | IP ve tarayıcı bilgisinin günlük değişen özeti; ilan görüntüleme, telefon ve WhatsApp tıklaması, favoriye ve karşılaştırmaya ekleme, paylaşma, QR ile geliş | istatistik | `property_events` | Kimliği doğrudan belirlemez ama anonim değildir: **takma adlı kişisel veri**dir (sitedeki gizlilik metniyle aynı). |
+| 4 | Çerez tercihi, favoriler, karşılaştırma | tercih ve ilan kimlikleri | kullanıcı deneyimi | liste yalnızca ziyaretçinin tarayıcısında durur (localStorage) | Çerez tercihi sunucuya gönderilmez. Favoriye ya da karşılaştırmaya **ekleme** olayı ilan kimliğiyle sayaca gider (3. satır); favoriler ve karşılaştırma sayfası açılınca ilanları getirmek için kimlikler sunucudan istenir, liste sunucuda saklanmaz. |
 | 5 | Vercel Web Analytics | sayfa görüntüleme (çerezsiz, kimlik yok) | istatistik | Vercel (ABD/AB) | Yalnızca "analitik" çerez tercihi onaylanırsa yüklenir. |
 | 6 | Vercel Speed Insights | sayfa performans ölçümleri (çerezsiz) | performans | Vercel | Web Analytics ile aynı: yalnızca "analitik" çerez tercihi onaylanırsa yüklenir (kiracı siteleri ve KARAYS sayfası). |
 | 7 | Hata izleme (isteğe bağlı Sentry / webhook) | hata mesajı, sayfa yolu; e-posta/telefon maskelenir | hata giderme | Sentry (yurt dışı) | Kişisel veri gönderilmemesi için maskeleme var. |
@@ -22,7 +22,7 @@
 
 ## Açık rıza gerektirebilecek (şu an YAPILMAYAN) işlemler
 
-- Pazarlama / bülten iletişimi → ayrı, önceden işaretlenmemiş açık rıza kutusu gerekir (şu an yok).
+- Toplu pazarlama / bülten gönderimi (üründe toplu gönderim yoktur). İzin kutusu "Bana uygun ilan bul" formunda **vardır**: isteğe bağlı, önceden işaretlenmemiş, KVKK beyanından ayrı; işaretlenme zamanı saklanır (`src/components/forms/search-request-form.tsx`).
 - Yurt dışına aktarımın açık rızaya dayandırılması.
 
 ## Teknik altyapı (hazır)
