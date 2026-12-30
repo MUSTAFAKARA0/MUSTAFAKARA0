@@ -4,7 +4,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +12,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, 'utf8');
+
+/** İş akışındaki adımın run betiği (girintisiz) */
+function stepRun(name) {
+  const wf = read('../.github/workflows/elvankent-backup.yml');
+  const start = wf.indexOf(`- name: ${name}`);
+  assert.ok(start > 0, `${name} adımı var`);
+  const block = wf.slice(start).match(/\n( +)run: \|\n([\s\S]*?)(?=\n {6}- |\n*$)/);
+  const indent = block[2].match(/^ */)[0].length;
+  return block[2].split('\n').map((l) => l.slice(indent)).join('\n');
+}
 
 describe('BK-02 yedek iş akışı', () => {
   const wf = read('../.github/workflows/elvankent-backup.yml');
@@ -36,19 +46,13 @@ describe('BK-02 yedek iş akışı', () => {
   test('log: kayıt sayısı / boyut yazılmaz; en az yetki', () => {
     assert.doesNotMatch(wf, /cut -d'\|'|ls -lh|cat "db-/);
     assert.match(wf, /permissions:\n\s+contents: read/);
+    assert.equal(wf.match(/uses: actions\/checkout@/g).length, wf.match(/persist-credentials: false/g)?.length, 'geçici kimlik sonraki adımlara kalmaz');
   });
 });
 
 
 describe('BK-02b PostgreSQL 17 istemcisi (Backup #39: pg_dump 16.15 ↔ sunucu 17.6)', () => {
   const wf = read('../.github/workflows/elvankent-backup.yml');
-  const stepRun = (name) => {
-    const start = wf.indexOf(`- name: ${name}`);
-    assert.ok(start > 0, `${name} adımı var`);
-    const block = wf.slice(start).match(/\n( +)run: \|\n([\s\S]*?)(?=\n {6}- |\n*$)/);
-    const indent = block[2].match(/^ */)[0].length;
-    return block[2].split('\n').map((l) => l.slice(indent)).join('\n');
-  };
   test('PG 17 ikilileri kurulumdan sonra sonraki adımların PATH\'ine eklenir; sabitler iş düzeyinde', () => {
     assert.match(wf, /\n {6}PG_MAJOR: '17'\n {6}PG_BIN: \/usr\/lib\/postgresql\/17\/bin\n/);
     const install = stepRun('Araçları kur (pg_dump 17, rclone sabit sürüm)');
@@ -215,3 +219,172 @@ describe('BK-02c herkese açık günlükte müşteri yolu yok (Backup #43)', () 
   });
 });
 
+/**
+ * Storage adımları gerçek betikle, klasörlere çalışan sahte rclone ile koşar. Sahte araç gerçek davranışı taklit eder:
+ * eşitleme silinen dosyayı --backup-dir'e taşır ve dosyanın ESKİ tarihini korur (rclone v1.75.2 ile S3 üzerinde denendi).
+ */
+const SAHTE_RCLONE = `#!/usr/bin/env bash
+set -euo pipefail
+yol() { case "$1" in supa:*) echo "$KOK/supa/\${1#supa:}" ;; dest:*) echo "$KOK/dest/\${1#dest:}" ;; *) echo "$1" ;; esac; }
+komut=$1; shift
+echo "$komut $*" >> "$KOK/komutlar"
+konum=(); eski=""; yas=""; ozyineli=""; klasor=""
+while [ $# -gt 0 ]; do case "$1" in
+  --backup-dir) eski=$(yol "$2"); shift 2 ;;
+  --min-age) yas=\${2%d}; shift 2 ;;
+  --log-file|--log-level|--transfers|--checkers) shift 2 ;;
+  -R) ozyineli=1; shift ;;
+  --dirs-only) klasor=1; shift ;;
+  -*) shift ;;
+  *) konum+=("$(yol "$1")"); shift ;;
+esac; done
+d=\${konum[0]}
+case "$komut" in
+  lsf)
+    if [ -n "\${LSF_HATA:-}" ] && [[ "$d" == *"$LSF_HATA" ]]; then echo "listeleme hatası" >&2; exit 5; fi
+    [ -d "$d" ] || exit 0
+    if [ -n "$klasor" ]; then find "$d" -mindepth 1 -maxdepth 1 -type d -printf '%f/\\n'; else find "$d" -type f -printf '%P\\n'; fi ;;
+  sync)
+    h=\${konum[1]}; mkdir -p "$h"
+    (cd "$h" && find . -type f) | while read -r f; do
+      [ -e "$d/$f" ] || { mkdir -p "$(dirname "$eski/$f")"; mv "$h/$f" "$eski/$f"; }
+    done
+    cp -rp "$d/." "$h/" ;;
+  delete) [ ! -d "$d" ] || find "$d" -type f -mtime "+$((yas - 1))" -delete ;;
+  purge) [ -d "$d" ] || exit 3; rm -r "$d" ;;
+  rmdirs) [ ! -d "$d" ] || find "$d" -mindepth 1 -type d -empty -delete ;;
+esac
+`;
+const KOVALAR = ['media-originals', 'media', 'branding', 'property-images'];
+const GUN = 86_400_000;
+const damga = (gunOnce, saat = 'T0123Z') => new Date(Date.now() - gunOnce * GUN).toISOString().slice(0, 10) + saat;
+function yedekOrtami(t) {
+  const kok = mkdtempSync(path.join(tmpdir(), 'karay-storage-'));
+  t.after(() => rmSync(kok, { recursive: true, force: true }));
+  mkdirSync(path.join(kok, 'bin'));
+  writeFileSync(path.join(kok, 'bin/rclone'), SAHTE_RCLONE, { mode: 0o755 });
+  for (const b of KOVALAR) mkdirSync(path.join(kok, 'supa', b), { recursive: true });
+  const yaz = (yol, gunOnce = 0) => {
+    const f = path.join(kok, yol);
+    mkdirSync(path.dirname(f), { recursive: true });
+    writeFileSync(f, yol);
+    const z = new Date(Date.now() - gunOnce * GUN);
+    utimesSync(f, z, z);
+  };
+  const kos = (adim, env = {}) =>
+    spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', stepRun(adim)], {
+      cwd: path.join(root, '..'),
+      env: { PATH: `${kok}/bin:/usr/bin:/bin`, KOK: kok, BUCKET: 'yedek', RUNNER_TEMP: kok, STAMP: damga(0), RETENTION_DAYS: '30', ...env },
+      encoding: 'utf8',
+    });
+  const var_ = (yol) => existsSync(path.join(kok, yol));
+  return { kok, yaz, kos, var_ };
+}
+const ESITLE = 'Fotoğraf ve marka dosyaları (Storage)';
+const SAKLAMA = 'Saklama süresi';
+const DENETIM = 'Toplu silme denetimi (Storage)';
+
+describe('BK-03 silinen dosyanın kopyası silindiği günden sayılarak 90 gün durur', () => {
+  test('100 gün önce yüklenip bugün silinen dosyanın kopyası temizlikten sonra durur', (t) => {
+    const o = yedekOrtami(t);
+    o.yaz('supa/media/kalan.webp', 100);
+    o.yaz('dest/yedek/storage/current/media/kalan.webp', 100);
+    o.yaz('dest/yedek/storage/current/media/silinen.webp', 100);
+    for (const adim of [ESITLE, SAKLAMA]) {
+      const r = o.kos(adim);
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    }
+    assert.ok(o.var_(`dest/yedek/storage/deleted/${damga(0)}/media/silinen.webp`), 'kopya duruyor');
+    assert.ok(o.var_('dest/yedek/storage/current/media/kalan.webp'));
+  });
+  test('90 günü dolan klasör dosya tarihinden bağımsız gider; 89 günlük klasör ve adı tarih olmayan klasör durur', (t) => {
+    const o = yedekOrtami(t);
+    const d = (ad) => `dest/yedek/storage/deleted/${ad}/media/a.webp`;
+    // 90 günlük klasör günün geç saatinde açılmış olsa da o gün gider (iş her gece aynı dakikada başlamaz)
+    for (const ad of [damga(120), damga(90, 'T2359Z')]) o.yaz(d(ad), 1);
+    for (const ad of [damga(89), 'elle-kopya', '2020-01-01']) o.yaz(d(ad), 400);
+    const r = o.kos(SAKLAMA);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual([damga(120), damga(90, 'T2359Z')].filter((ad) => o.var_(`dest/yedek/storage/deleted/${ad}`)), []);
+    for (const ad of [damga(89), 'elle-kopya', '2020-01-01']) assert.ok(o.var_(d(ad)), ad);
+  });
+  test('silinen klasörü hiç yoksa temizlik hatasız biter; listelenemezse iş kırmızı olur', (t) => {
+    const o = yedekOrtami(t);
+    assert.equal(o.kos(SAKLAMA).status, 0);
+    assert.notEqual(o.kos(SAKLAMA, { LSF_HATA: 'storage/deleted' }).status, 0);
+  });
+});
+
+describe('BK-04 toplu dosya kaybında eşitleme başlamaz', () => {
+  const doldur = (o, kova, sayi, silinen) => {
+    for (let i = 0; i < sayi; i += 1) {
+      const ad = `organizations/kurum/${kova}-${i}.webp`;
+      o.yaz(`dest/yedek/storage/current/${kova}/${ad}`);
+      if (i >= silinen) o.yaz(`supa/${kova}/${ad}`);
+    }
+  };
+  const denetle = (t, hazirla, env) => {
+    const o = yedekOrtami(t);
+    hazirla(o);
+    const r = o.kos(DENETIM, env);
+    const komutlar = readFileSync(path.join(o.kok, 'komutlar'), 'utf8').trim().split('\n');
+    assert.deepEqual(komutlar.filter((k) => !k.startsWith('lsf ')), [], 'denetim yalnız listeler');
+    return r;
+  };
+  test('sıra: denetim eşitlemeden önce; eşitleme ve temizlik hatadan sonra koşmaz; iki adım aynı kovalara bakar', () => {
+    const wf = read('../.github/workflows/elvankent-backup.yml');
+    const sira = ['Veritabanı yedeği', DENETIM, ESITLE, SAKLAMA].map((n) => wf.indexOf(`- name: ${n}\n`));
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira);
+    assert.ok(sira[0] > 0);
+    assert.doesNotMatch(wf.slice(sira[1]), /\n {8}if:|always\(\)|failure\(\)/);
+    for (const adim of [DENETIM, ESITLE]) assert.match(stepRun(adim), new RegExp(`for b in ${KOVALAR.join(' ')}; do`), adim);
+  });
+  test('olağan gece: yeni dosyalar ve az silme geçer; ilk yedek (depo boş) geçer', (t) => {
+    const r = denetle(t, (o) => { doldur(o, 'media', 60, 20); o.yaz('supa/branding/yeni.svg'); });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const ilk = denetle(t, (o) => o.yaz('supa/media/ilk.webp'));
+    assert.equal(ilk.status, 0, ilk.stdout + ilk.stderr);
+  });
+  test('küçük kova tümüyle boşalsa da 20 dosyaya kadar geçer; 21 dosyada durur', (t) => {
+    assert.equal(denetle(t, (o) => doldur(o, 'branding', 20, 20)).status, 0);
+    assert.equal(denetle(t, (o) => doldur(o, 'branding', 21, 21)).status, 1);
+  });
+  test('kovanın yarısından çoğu silinmişse durur; günlükte sayı ve yol yazmaz', (t) => {
+    const r = denetle(t, (o) => doldur(o, 'media', 60, 31));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::media .*hiçbir dosya taşınmadı/);
+    assert.doesNotMatch(r.stdout + r.stderr, /organizations|\.webp|\b(31|60)\b/);
+    assert.equal(denetle(t, (o) => doldur(o, 'media', 60, 30)).status, 0, 'yarısı geçer');
+  });
+  test('bütün kovalarda toplam 500 silme geçer, 501 durur', (t) => {
+    const kur = (ek) => (o) => { doldur(o, 'media', 600, 300); doldur(o, 'media-originals', 600, 200 + ek); };
+    assert.equal(denetle(t, kur(0)).status, 0);
+    const r = denetle(t, kur(1));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::/);
+  });
+  test('birkaç ilanın kalıcı silinmesi geçer: 500 sınırı yedekteki dosyaların beşte biri aşılınca uygulanır', (t) => {
+    // Bir fotoğraf 7 dosyadır (özgün + 6 boyut). 40 ilan × 20 fotoğraf = 5600 dosya
+    const ilanlar = (silinenFoto, ek = 0) => (o) => { doldur(o, 'media-originals', 800, silinenFoto); doldur(o, 'media', 4800, silinenFoto * 6 + ek); };
+    const dort = denetle(t, ilanlar(80));
+    assert.equal(dort.status, 0, dort.stdout + dort.stderr);
+    assert.equal(denetle(t, ilanlar(160)).status, 0, 'tam beşte biri geçer');
+    const r = denetle(t, ilanlar(160, 1));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /::error title=Toplu silme::toplam /);
+  });
+  test('kaynak ya da yedek listelenemezse durur', (t) => {
+    for (const LSF_HATA of ['supa/media', 'current/media']) {
+      assert.notEqual(denetle(t, (o) => doldur(o, 'media', 3, 0), { LSF_HATA }).status, 0, LSF_HATA);
+    }
+  });
+  test('elle başlatmada onay verilirse o koşu geçer; onay yalnız elle başlatmada ve varsayılan kapalı', (t) => {
+    const r = denetle(t, (o) => doldur(o, 'media', 60, 60), { TOPLU_SILME_ONAYI: 'true' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /::warning title=Toplu silme onaylandı::/);
+    assert.equal(denetle(t, (o) => doldur(o, 'media', 60, 60), { TOPLU_SILME_ONAYI: 'false' }).status, 1);
+    const wf = read('../.github/workflows/elvankent-backup.yml');
+    assert.match(wf, /\n {2}workflow_dispatch:\n {4}inputs:\n {6}toplu_silme_onayi:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: false\n/);
+    assert.match(wf, /\n {10}TOPLU_SILME_ONAYI: \$\{\{ inputs\.toplu_silme_onayi \}\}\n/);
+  });
+});
