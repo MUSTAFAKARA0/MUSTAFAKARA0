@@ -142,6 +142,8 @@ const nextConfig: NextConfig = {
   // Doğrulama: CI "Vercel düzeni" adımı (tests/build/vercel-duzeni-adaptoru.mjs, Vercel'in modifyConfig mantığı).
   supportsImmutableAssets: false,
   experimental: {
+    // `next dev` AGENTS.md'ye yükseltme yönergesi eklemesin; sürüm yükseltme kararı depoda verilir
+    agentUpgrade: false,
     optimizePackageImports: ['lucide-react'],
     // Yüzey başına ayrı kök layout (kiracı sitesi, ofis paneli, KARAY platformu, KARAY sayfası)
     // olduğundan hiçbir rotayla eşleşmeyen adreslerin 404'ü app/global-not-found.tsx'tir.
