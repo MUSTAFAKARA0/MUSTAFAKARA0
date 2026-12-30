@@ -298,12 +298,13 @@ export async function searchProperties(orgId: string, f: ListingQuery, pageSize 
   if (f.minPrice) query = query.gte('price', f.minPrice);
   if (f.maxPrice) query = query.lte('price', f.maxPrice);
 
+  // Kur çevrilmez: iki yönde de önce ₺, sonra $ ve € (veritabanındaki tür sırası); her grup kendi içinde fiyat sırasında
   switch (f.sort) {
     case 'fiyat-artan':
-      query = query.order('price', { ascending: true, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: true, nullsFirst: false });
       break;
     case 'fiyat-azalan':
-      query = query.order('price', { ascending: false, nullsFirst: false });
+      query = query.order('currency', { ascending: true }).order('price', { ascending: false, nullsFirst: false });
       break;
     case 'm2-azalan':
       query = query.order('gross_m2', { ascending: false, nullsFirst: false });
