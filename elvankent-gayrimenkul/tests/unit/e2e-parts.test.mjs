@@ -42,6 +42,7 @@ describe('E2E parçaları', () => {
     assert.match(wf, /E2E_PART: \$\{\{ matrix\.part \}\}/);
     assert.match(wf, /needs: \[changes, quality, database, database-legacy-schema\]/);
     assert.match(wf, /push:\n\s+branches: \[claude\/elvankent-real-estate-platform-vxq9dj\]/);
+    assert.match(wf, /Veritabanı tip dosyası[^\n]*\n\s+if: \$\{\{ matrix\.part == 3 \}\}/);
     // Birim + güvenlik testleri ve provalar atlanmaz, yalnız parçalara dağıtılır
     assert.match(wf, /Birim \+ güvenlik testleri[^\n]*\n\s+if: \$\{\{ matrix\.part == 1 \}\}\n\s+run: npm test/);
     assert.match(wf, /KI-24 sentetik[^\n]*\n\s+if: \$\{\{ matrix\.part == 2 \}\}/);

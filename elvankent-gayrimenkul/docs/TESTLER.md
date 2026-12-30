@@ -53,6 +53,7 @@
 3. `scripts/rehearse-runbooks.sh` ile runbook provasını çalıştırır.
 4. `supabase/pending/*.sql` dosyalarının hepsini test veritabanına uygular.
 5. Birim, güvenlik ve E2E testlerini çalıştırır.
+6. `npm run db:types` ile tip dosyasını (`src/types/supabase.ts`) kurulan şemayla karşılaştırır. Yeni sütun ya da işlev eklenince ya tip dosyasına yazılır ya da `scripts/db-types-disarida.json` listesine eklenir.
 
 Bu adımlar yalnızca CI'daki geçici veritabanında çalışır; canlıya bir etkisi yoktur. Pending dosyaları canlıya bu iş üzerinden alınmaz (bkz. [VERITABANI_YAYIN_SURECI.md](./VERITABANI_YAYIN_SURECI.md)).
 

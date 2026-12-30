@@ -304,6 +304,12 @@ jobs:
           export PATH=/usr/lib/postgresql/17/bin:$PATH
           trap 'bash scripts/live-like-stack.sh stop' EXIT
           DRILL_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres bash scripts/canli-denetim-prova.sh
+      - name: Veritabanı tip dosyası şemayla uyumlu mu (src/types/supabase.ts)
+        if: ${{ matrix.part == 3 }}
+        run: |
+          set -euo pipefail
+          set -a; . ./.env.local; set +a
+          DATABASE_URL="$DB_URL" npm run db:types
       - name: E2E hazırlık (yönetici hesabı, build, sunucu)
         run: |
           set -euo pipefail
