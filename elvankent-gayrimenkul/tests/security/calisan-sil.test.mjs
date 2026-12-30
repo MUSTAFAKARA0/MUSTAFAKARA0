@@ -8,6 +8,7 @@
  *   CS-03  yedek beyanı ya da tutanak olmadan silinmez
  *   CS-04  silme: hesap, ad, e-posta ve davet gider; ofisin ilanı, müşterisi, talebi, görevi, yazısı ve geçmişi durur; öteki ofisin hiçbir
  *          satırı değişmez; tutanakta ad ve e-posta yoktur; ikinci çalıştırma "hesap yok" der
+ *   CS-06  ad tek sözcük ya da kısaysa metinlerde aranmadığını söyler; ad aranmışsa bu uyarı çıkmaz
  *   CS-05  silme öteki ofisin kaydına dokunacaksa bütün işlem geri alınır
  */
 import { after, before, describe, test } from 'node:test';
@@ -123,6 +124,7 @@ describe('CS ayrılan çalışanı silme', { skip }, () => {
     const { kod, cikti } = await kos([...kimlikli(A, A.u.giden), ...beyan(), `--tutanak=${path.join(klasor, 'kuru.json')}`]);
     assert.equal(kod, 0, cikti);
     for (const re of [/KURU ÇALIŞMA/, /organization_member_invites: 1/, /properties\.created_by: 2/, /customers\.assigned_to: 1/, /Üzerinde duran iş var/, /metnin içinde geçen[\s\S]*lead_activities: 1/, /Engel yok/]) assert.match(cikti, re);
+    assert.doesNotMatch(cikti, /metinlerde aranmadı/);
     assert.equal(cikti.includes(A.u.giden.email), false);
     assert.equal(existsSync(path.join(klasor, 'kuru.json')), false);
     assert.deepEqual([ofisOzeti(A), ofisOzeti(B)], once);
@@ -133,6 +135,21 @@ describe('CS ayrılan çalışanı silme', { skip }, () => {
     await reddet(kos([...kimlikli(A, A.u.giden), `--tutanak=${tutanak()}`, '--gercekten-sil']), /--yedek-no ve --yedek-tarihi gerekli/);
     await reddet(kos([...kimlikli(A, A.u.giden), ...beyan(), '--gercekten-sil']), /--tutanak=.* verilmedi/);
     assert.ok(hesapVar(A.u.giden));
+  });
+
+  test('CS-06 aranmayan ad bildirilir', async () => {
+    const g = A.u.giden;
+    const adYaz = (ad) => psql(`update public.profiles set full_name = '${ad}' where id = '${g.id}'`);
+    try {
+      for (const ad of ['Ayrılan', 'A B', '']) {
+        adYaz(ad);
+        const { kod, cikti } = await kos(kimlikli(A, g));
+        assert.equal(kod, 0, cikti);
+        assert.match(cikti, /metinlerde aranmadı; elle bakın/, `ad: "${ad}"`);
+      }
+    } finally {
+      adYaz(AD);
+    }
   });
 
   test('CS-05 öteki ofisin kaydı değişecekse işlem geri alınır', async () => {

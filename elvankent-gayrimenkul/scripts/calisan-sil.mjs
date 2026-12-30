@@ -63,13 +63,18 @@ const hesapSutunlari = (katalog, kapsam) =>
 /** Satırları kişiyle birlikte silinen tablolar */
 const silinenTablolar = (katalog, kapsam) => new Set([...davetTablolari(kapsam), ...hesapSutunlari(katalog, kapsam).filter((s) => s.giden).map((s) => s.tablo)]);
 
+/** Serbest metinde aranacak ad; kısa ya da tek sözcüklü ad başka kişiyi de bulacağından aranmaz (null) */
+const arananAd = (kisi) => {
+  const isim = kisi.ad?.trim() ?? '';
+  return isim.length >= 5 && isim.includes(' ') ? isim : null;
+};
+
 async function durumOku({ katalog, kapsam, kimlik, calisan, eposta, kisi }) {
   const davetler = davetTablolari(kapsam);
   const sutunlar = hesapSutunlari(katalog, kapsam);
   const silinen = silinenTablolar(katalog, kapsam);
-  // Kısa ya da tek sözcüklü ad serbest metinde başka kişiyi de bulur; aranmaz
-  const isim = kisi.ad?.trim() ?? '';
-  const aranan = [eposta, ...(isim.length >= 5 && isim.includes(' ') ? [isim] : [])];
+  const isim = arananAd(kisi);
+  const aranan = [eposta, ...(isim ? [isim] : [])];
   const gecen = kapsam.kapsam
     .filter((t) => !silinen.has(t.ad))
     .map((t) => {
@@ -176,6 +181,7 @@ await calistir(async () => {
   const sorumlu = d.sutunlar.filter((s) => s.sutun === 'assigned_to');
   if (sorumlu.length) console.info(`! Üzerinde duran iş var (${sorumlu.map((s) => `${s.tablo} ${s.n}`).join(', ')}). Silinince sorumlusuz kalır; önce panelden devretmek daha iyidir.`);
   yaz('! Adı ya da e-postası metnin içinde geçen kayıtlar. Betik metne dokunmaz; bakıp elle düzeltin:', d.gecen.map((s) => `${s.tablo}: ${s.n}`));
+  if (!arananAd(kisi)) console.info('! Ad kısa, tek sözcük ya da boş olduğu için metinlerde aranmadı; elle bakın. Adı silmeden önce not edin.');
 
   const engeller = [];
   if (d.neden) engeller.push(d.neden);

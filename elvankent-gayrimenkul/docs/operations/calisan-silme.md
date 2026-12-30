@@ -19,6 +19,7 @@ Hazırlık (ortam değişkenleri, `psql`, `--canli-onay`) [ofis-teslim-silme.md]
 6. Yeni yedek alın ve bittiğini görün.
 7. Aynı komuta ekleyin: `--yedek-no=<numara> --yedek-tarihi=<ISO 8601> --tutanak=/guvenli/klasor/<yeni dosya>.json --gercekten-sil`
 8. Kuru çalışma "metnin içinde geçen kayıtlar" yazdıysa (görüşme notu, görev açıklaması, site ayarı) onları bakıp elle düzeltin.
+   Kişinin adı kısa (5 karakterden az), tek sözcük ya da boşsa betik adı metinlerde aramaz ve bunu yazar; adı silmeden önce not edip elle arayın.
 
 ## Ne silinir, ne kalır
 
@@ -28,7 +29,7 @@ Hazırlık (ortam değişkenleri, `psql`, `--canli-onay`) [ofis-teslim-silme.md]
 | Kişinin bildirimleri, favorileri, sabah özeti ayarları, davet kayıtları | Silinir |
 | İlan, müşteri, talep, görev, randevu, yazı, görüşme notu ve geçmişleri | **Kalır**; "oluşturan / sorumlu" alanı boşalır |
 | İşlem kaydı | **Kalır**; adın yerine "Ayrılan çalışan" yazar |
-| Serbest metinde geçen ad ya da e-posta | **Kalır**; betik sayısını söyler, metne dokunmaz |
+| Serbest metinde geçen ad ya da e-posta | **Kalır**; betik sayısını söyler (kısa ya da tek sözcüklü adı aramaz, bunu yazar), metne dokunmaz |
 | Supabase'in kendi giriş günlükleri (e-posta orada kalır), Vercel ve e-posta sağlayıcısının kayıtları | Betiğin kapsamı dışında |
 | Yedekler | Kendi sürelerini bekler ([BACKUP_RESTORE.md](../BACKUP_RESTORE.md)) |
 
