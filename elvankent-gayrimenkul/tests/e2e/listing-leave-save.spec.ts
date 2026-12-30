@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -11,6 +12,7 @@ import { createClient } from '@supabase/supabase-js';
  *   - LS-07 başka oturumun kaydı çıkışta ezilmez
  *   - LS-08 durum değişikliği sürerken yazılan (çıkılsa da çıkılmasa da) kaydedilir
  *   - LS-09 / LS-10 "Çıkış yap" önce bekleyen kaydı gönderir; gönderilemiyorsa sorar
+ *   - LS-11 / LS-12 fotoğraf yüklemesi adım değişince sürer, menüyle çıkışta sorulur
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -255,4 +257,45 @@ test('LS-10 gönderilemeyen değer varken "Çıkış yap" sorar; vazgeçince for
   accept = true;
   await signOut(page);
   await expect(page).toHaveURL(/\/admin\/giris/);
+});
+
+/** Üç fotoğraf seçilir (aynı anda ikisi yüklenir, biri sırada bekler); depolamaya yükleme `release` çağrılana dek bekletilir */
+async function queuePhotos(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(/\/storage\/v1\/object\/upload\/sign\//, async (route) => {
+    await held;
+    await route.continue().catch(() => undefined); // sayfadan çıkılmış olabilir
+  });
+  const buffer = await sharp({ create: { width: 900, height: 600, channels: 3, background: '#2f7c6e' } }).jpeg().toBuffer();
+  await step(page, 'Fotoğraflar');
+  await page.locator('input[type=file][multiple]').setInputFiles([1, 2, 3].map((n) => ({ name: `foto-${n}.jpg`, mimeType: 'image/jpeg', buffer })));
+  await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' }).getByRole('listitem')).toHaveCount(3);
+  return release;
+}
+
+test('LS-11 fotoğraf kuyruğu adım değişince sürer', async ({ page }) => {
+  test.setTimeout(120_000);
+  const release = await queuePhotos(page);
+  await step(page, 'Temel bilgiler');
+  await expect(title(page)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' })).toHaveCount(0);
+  release();
+  const ready = async () => (await db!.from('media_assets').select('id').eq('property_id', id).eq('status', 'ready')).data?.length;
+  await expect.poll(ready, { timeout: 60_000 }).toBe(3);
+  await step(page, 'Fotoğraflar');
+  await expect(page.locator('li[draggable="true"]')).toHaveCount(3);
+});
+
+test('LS-12 yükleme sürerken menüyle çıkışta sorulur; vazgeçince kuyruk durur', async ({ page }) => {
+  const release = await queuePhotos(page);
+  const asked = page.waitForEvent('dialog');
+  const click = page.locator('nav a[href="/admin/ilanlar"]:visible').first().click();
+  await (await asked).dismiss();
+  await click;
+  await expect(page.getByRole('list', { name: 'Yüklenen dosyalar' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page).toHaveURL(new RegExp(`/admin/ilanlar/${id}$`));
+  page.once('dialog', (d) => void d.accept());
+  await leave(page);
+  release();
 });

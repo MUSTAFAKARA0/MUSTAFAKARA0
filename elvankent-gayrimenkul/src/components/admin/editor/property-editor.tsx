@@ -87,6 +87,8 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
   const [media, setMedia] = useState<AdminMedia[]>(data.media);
   const [loadedPrice] = useState({ price: data.property.price, currency: data.property.currency, listingType: data.property.listing_type });
   const [step, setStep] = useState<EditorStepId>(initialStep);
+  // Fotoğraflar adımı açıldıktan sonra bağlı kalır (gizlenir): adım değişince yükleme kuyruğu kaybolmaz
+  const [photosOpened, setPhotosOpened] = useState(initialStep === 'fotograflar');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const [conflict, setConflict] = useState(false);
@@ -286,6 +288,7 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
 
   function goTo(next: EditorStepId) {
     setStep(next);
+    if (next === 'fotograflar') setPhotosOpened(true);
     // Adres çubuğu değiştirilmez: ?adim= değişince Next.js sayfayı başka bir sayfa sayıyor, süren
     // otomatik kayıttan sonraki yenilemede düzenleyici sıfırdan kurulup henüz kaydedilmemiş
     // yazılar (ör. açıklama) kayboluyordu. ?adim= yalnızca bağlantıyla ilk açılışta okunur.
@@ -476,8 +479,10 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
             {step === 'temel' && <StepBasics />}
             {step === 'konum' && <StepLocation />}
             {step === 'ozellikler' && <StepDetails />}
-            {step === 'fotograflar' && (
-              <MediaManager propertyId={values.id} propertyTitle={values.title} initialMedia={media} canManage={perms.media && !values.deleted_at} onMediaChange={setMedia} />
+            {photosOpened && (
+              <div hidden={step !== 'fotograflar'}>
+                <MediaManager propertyId={values.id} propertyTitle={values.title} initialMedia={media} canManage={perms.media && !values.deleted_at} onMediaChange={setMedia} />
+              </div>
             )}
             {step === 'aciklama' && <StepDescription />}
             {step === 'seo' && <StepSeo siteHost={siteHost} />}

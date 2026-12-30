@@ -20,6 +20,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { MediaImage } from '@/components/common/media-image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -101,16 +102,8 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
     onMediaChange?.(media);
   }, [media, onMediaChange]);
 
-  // Yükleme sürerken sayfadan ayrılma uyarısı
-  useEffect(() => {
-    const active = queue.some((q) => q.status === 'uploading' || q.status === 'processing' || q.status === 'queued');
-    if (!active) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [queue]);
+  // Hazırlanan, sıradaki ya da yüklenen fotoğraf varken sayfadan ayrılma uyarısı
+  useDirtyGuard(queue.some((q) => q.status !== 'error'));
 
   const patch = useCallback((key: string, changes: Partial<QueueItem>) => {
     setQueue((q) => q.map((item) => (item.key === key ? { ...item, ...changes } : item)));
