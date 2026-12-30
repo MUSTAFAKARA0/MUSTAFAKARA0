@@ -31,7 +31,7 @@ Aşağıdaki çerezler yalnızca yönetim paneline giriş yapan yetkililer için
 
 | Çerez | Amaç | Süre |
 | --- | --- | --- |
-| sb-…-auth-token | Yönetici oturumu (Supabase kimlik doğrulama; büyük oturumlarda .0, .1 gibi parçalara bölünebilir) | Oturum kapatılana veya süresi dolana kadar |
+| sb-…-auth-token | Yönetici oturumu (Supabase kimlik doğrulama; büyük oturumlarda .0, .1 gibi parçalara bölünebilir) | Oturum kapatılana kadar; panel 30 gün kullanılmazsa kendiliğinden biter |
 | eg_scope | Oturumun hangi panel için açıldığını işaretler (güvenlik) | Tarayıcı oturumu |
 | eg_active_org | Yöneticinin seçtiği ofis | 180 gün |
 | eg_site_preview | Yöneticinin kaydedilmemiş site değişikliklerini önizlemesi | 1 saat |

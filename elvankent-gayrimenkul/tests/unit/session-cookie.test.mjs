@@ -5,6 +5,7 @@
  *    giriş yapıldığında (ağ yok) yazılan her oturum çerezi httpOnly, sameSite=lax, path=/ taşır.
  *    Aynı istemci seçeneksiz kurulduğunda kütüphane varsayılanının httpOnly:false olduğu da sabitlenir:
  *    kütüphane sürümü varsayılanı değiştirirse ya da düzeltme geri alınırsa test bunu gösterir.
+ *  - Süre: oturum çerezi son yenilemeden 30 gün sonra biter (kütüphane kendi 400 gününü yazar, seçenekle değişmez); silme çerezi değişmez.
  *  - Bağlantı: iki `createServerClient` çağrısı (sunucu istemcisi ve proxy yenilemesi) bu sabiti verir.
  *  - Tarayıcı: istemci bileşenlerinde Supabase oturumunu okuyan kod yoktur (HttpOnly bunu bozardı).
  */
@@ -13,7 +14,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServerClient } from '@supabase/ssr';
-import { SESSION_COOKIE_OPTIONS, sessionCookieOptions } from '../../src/lib/supabase/cookie-options.ts';
+import { PAGE_DEFINITIONS } from '../../src/modules/content/default-pages.ts';
+import { SESSION_COOKIE_OPTIONS, SESSION_MAX_AGE_SECONDS, sessionCookieOptions, sessionCookieWrite } from '../../src/lib/supabase/cookie-options.ts';
 
 const SRC = new URL('../../src/', import.meta.url).pathname;
 const read = (rel) => readFileSync(join(SRC, rel), 'utf8');
@@ -106,12 +108,24 @@ describe('Supabase oturum çerezi (G-SEC-09b)', () => {
     assert.ok(cookies.every((c) => c.options.httpOnly === false));
   });
 
+  test('süre: yazılan oturum çerezi 30 gün; silinen çerez silinmiş kalır', async () => {
+    assert.equal(SESSION_MAX_AGE_SECONDS, 30 * 24 * 60 * 60);
+    for (const c of await signInAndCollectCookies(SESSION_COOKIE_OPTIONS)) {
+      const written = sessionCookieWrite(c.options);
+      assert.deepEqual(written, { ...c.options, maxAge: SESSION_MAX_AGE_SECONDS }, c.name);
+    }
+    assert.equal(sessionCookieWrite({ ...SESSION_COOKIE_OPTIONS, maxAge: 0 }).maxAge, 0);
+    assert.match(PAGE_DEFINITIONS.cookies.template, /\| sb-…-auth-token \|[^\n]*\| Oturum kapatılana kadar; panel 30 gün kullanılmazsa kendiliğinden biter \|/);
+  });
+
   for (const file of ['lib/supabase/server.ts', 'proxy.ts']) {
     test(`${file}: createServerClient çağrısı SESSION_COOKIE_OPTIONS verir`, () => {
       const src = read(file);
       const calls = src.split('createServerClient').length - 2; // içe aktarma satırı hariç çağrı sayısı
       assert.equal(calls, 1, `${file} içinde beklenmeyen createServerClient sayısı`);
       assert.match(src, /createServerClient(<[^>]+>)?\([^)]*?\{\s*cookieOptions: SESSION_COOKIE_OPTIONS,/s);
+      assert.match(src, /setAll\(cookiesToSet\) \{[\s\S]*?\.set\(name, value, sessionCookieWrite\(options\)\)/);
+      assert.doesNotMatch(src, /\.set\(name, value, options\)/);
     });
   }
 

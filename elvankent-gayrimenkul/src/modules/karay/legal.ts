@@ -88,7 +88,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       { heading: 'Kapsam', body: "Bu politika karays.com ve KARAYS panelinde kullanılan çerezler ve benzeri teknolojiler (tarayıcı yerel depolaması) hakkında bilgi verir; KVKK'nın Çerez Uygulamaları Hakkında Rehberi dikkate alınmıştır." },
       {
         heading: 'Zorunlu çerezler ve depolama (onay gerekmez)',
-        body: 'eg:consent (tarayıcı yerel depolaması; çerez tercihinizi 12 ay saklar). Yalnızca panele giriş yapan kullanıcılar için: sb-…-auth-token (oturumun güvenli sürdürülmesi; birden fazla parçaya bölünebilir), eg_scope (giriş yapılan alanın seçimi; tarayıcı oturumu), eg_active_org (seçili kurum; 180 gün). Bu kayıtlar talep ettiğiniz hizmetin ve güvenliğin sağlanması için gereklidir ve birinci taraftır.',
+        body: 'eg:consent (tarayıcı yerel depolaması; çerez tercihinizi 12 ay saklar). Yalnızca panele giriş yapan kullanıcılar için: sb-…-auth-token (oturumun güvenli sürdürülmesi; birden fazla parçaya bölünebilir; panel 30 gün kullanılmazsa biter), eg_scope (giriş yapılan alanın seçimi; tarayıcı oturumu), eg_active_org (seçili kurum; 180 gün). Bu kayıtlar talep ettiğiniz hizmetin ve güvenliğin sağlanması için gereklidir ve birinci taraftır.',
       },
       {
         heading: 'Analitik (yalnızca onayınızla)',
