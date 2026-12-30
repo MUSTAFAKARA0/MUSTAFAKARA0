@@ -202,19 +202,22 @@ describe('KT-07 KI-24 yolu ve CI', () => {
   });
 });
 
-describe('KT-08 gitleaks yok sayma listesi yalnız CI #147 yanlış alarmları', () => {
+describe('KT-08 gitleaks yok sayma listesi yalnız doğrulanmış yanlış alarmlar', () => {
   test('her satır: commit 2d71287 + canli_sema_denetimi.sql + iki kural; başka commit/dosya yok; tarama gevşetilmedi', () => {
     let lines = read('../.gitleaksignore').split('\n').filter((l) => l && !l.startsWith('#'));
-    // Tek istisna: PR #84 test yer tutucusu (gerçek anahtar değil), tam parmak izi
-    const yerTutucu = '75371ec6898ca318bf4e1c461a21e361ac90c7e6:elvankent-gayrimenkul/tests/unit/billing-ui.test.mjs:generic-api-key:129';
-    assert.equal(lines.filter((l) => l === yerTutucu).length, 1);
-    lines = lines.filter((l) => l !== yerTutucu);
+    // Yalnız iki istisna, tam parmak iziyle: PR #84 test yer tutucusu ve rclone imza anahtarının herkese açık parmak izi
+    const istisnalar = [
+      '75371ec6898ca318bf4e1c461a21e361ac90c7e6:elvankent-gayrimenkul/tests/unit/billing-ui.test.mjs:generic-api-key:129',
+      '00e7070fe94a8a474888c2bb82ab2eb2e3c8ce6d:.github/workflows/elvankent-r2-diagnose.yml:generic-api-key:68',
+    ];
+    for (const i of istisnalar) assert.equal(lines.filter((l) => l === i).length, 1, i);
+    lines = lines.filter((l) => !istisnalar.includes(l));
     assert.equal(lines.length, 141);
     for (const l of lines) {
       assert.match(l, /^2d712879441b8af24ba37a03bc5ae342264b85b7:elvankent-gayrimenkul\/supabase\/ops\/canli_sema_denetimi\.sql:(generic-api-key|facebook-secret):\d+$/, l);
     }
     const ci = read('../.github/workflows/elvankent-ci.yml');
-    assert.match(ci, /\.\/gitleaks git \. --log-opts="-- elvankent-gayrimenkul" --no-banner --redact --exit-code 1\n/);
+    assert.match(ci, /\.\/gitleaks git \. --log-opts="-- \. :!design-lab\/karays-2\/concept-d-giris" --no-banner --redact --exit-code 1\n/);
     assert.doesNotMatch(ci, /gitleaks[^\n]*(--config|--baseline|--ignore-gitleaks-allow|--max-target|--log-level error)/);
   });
 });

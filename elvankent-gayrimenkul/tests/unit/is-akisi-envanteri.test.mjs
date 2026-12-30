@@ -6,6 +6,7 @@
  *          onay ortamları, sır yazımı ve komutlar sınırlı. Tarayıcı, eski biçimler geri gelirse düşer (örneklerle sınanır).
  *   IA-03  Ana denetim (elvankent-ci.yml) tip, lint, birim, derleme, npm audit ve güvenlik testlerini bastırmadan koşar.
  *   IA-04  Bütün iş akışlarındaki run betikleri bash sözdizimine uygun.
+ *   IA-05  Kod indiren adım geçici GitHub kimliğini diskte bırakmaz.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -166,4 +167,14 @@ describe('IA-04 run betikleri', () => {
     }
     assert.ok(sayi >= 10, `betik bulundu: ${sayi}`);
   });
+});
+
+describe('IA-05 kod indirme adımları', () => {
+  // elvankent-backup.yml kendi değişikliğinde düzeltilir
+  for (const [f, metin] of Object.entries(wfs).filter(([ad]) => ad !== 'elvankent-backup.yml')) {
+    test(`${f}: her indirme adımında persist-credentials: false`, () => {
+      const adimlar = code(metin).split(/\n(?= {6}- )/).filter((a) => /uses: actions\/checkout@/.test(a));
+      for (const a of adimlar) assert.match(a, /\n {10}persist-credentials: false(\n|$)/, a);
+    });
+  }
 });

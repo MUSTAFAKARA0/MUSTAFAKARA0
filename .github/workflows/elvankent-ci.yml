@@ -114,6 +114,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -155,8 +156,9 @@ jobs:
           curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz
           echo 'fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e  gitleaks_8.24.2_linux_x64.tar.gz' | sha256sum -c -
           tar -xzf gitleaks_8.24.2_linux_x64.tar.gz gitleaks
-          # Proje klasörüne dokunan tüm commit'ler taranır (node_modules/.next değil)
-          ./gitleaks git . --log-opts="-- elvankent-gayrimenkul" --no-banner --redact --exit-code 1
+          # Bütün deponun tüm commit'leri taranır (node_modules/.next git'te yok). Tek dışarıda kalan, içinde örnek parola
+          # yazan giriş ekranı prototipi klasörüdür. Doğrulanmış yanlış alarmlar .gitleaksignore'da tek tek yazılıdır.
+          ./gitleaks git . --log-opts="-- . :!design-lab/karays-2/concept-d-giris" --no-banner --redact --exit-code 1
 
   # P2-F (13.12.2026), üç parça (30.12.2026): matris. Parça 1: birim + güvenlik testleri + listelerde olmayan E2E dosyaları;
   # parça 2: KI-24 / KI-23 provaları + 2. liste; parça 3: 3. liste (tests/e2e/parts.mjs; yeni dosya varsayılan olarak
@@ -179,6 +181,7 @@ jobs:
         with:
           # KI-23 canlı denetim provası tarihî demo paketlerini git geçmişinden okur (scripts/canli-denetim-prova.sh)
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -359,6 +362,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
