@@ -7,7 +7,7 @@ import { getDemandGap, type RadarResult } from '@/modules/crm/radar';
 import { RADAR_K, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare, type RadarGap } from '@/modules/crm/radar-shared';
 import { gapListingHref, radarGapView, radarHref, radarRpcFilters, type RadarGapView, type RadarQuery } from '@/modules/crm/radar-view';
 import type { OrgContext } from '@/platform/auth/session';
-import { CountText } from './radar-sections';
+import { CountText, SuppressedNote, cardValue } from './radar-sections';
 
 /**
  * P5-3 · Talep Radar boşluk bölümleri (sunucu bileşenleri): "Karşılanmamış talep" (M-14) ve "En çok aranan ilanlar" (M-15).
@@ -135,14 +135,14 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           <StatCard
             label="Etkin müşteri"
-            value={<CountText cell={data.totals.active} />}
+            value={cardValue(data.totals.active)}
             icon={Users}
             tone="primary"
             hint="Seçili kümede etkin kriteri olan tekil müşteri"
           />
           <StatCard
             label="Hiçbir ilanla tam eşleşmeyen"
-            value={<CountText cell={data.totals.unmet} />}
+            value={cardValue(data.totals.unmet)}
             icon={SearchX}
             hint={
               share === null
@@ -209,6 +209,7 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
             </tbody>
           </TableWrap>
         )}
+        <SuppressedNote cells={data.regions.flatMap((r) => [r.demand, r.unmet])} className="border-t border-border px-5 py-3 sm:px-6" />
       </Panel>
       <GapNotes asOf={data.meta.as_of} visibility={visibility} />
     </div>

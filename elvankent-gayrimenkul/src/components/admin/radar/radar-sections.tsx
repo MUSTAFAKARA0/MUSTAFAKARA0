@@ -10,6 +10,8 @@ import {
   RADAR_NO_SUPPLY_TEXT,
   RADAR_OTHER_CURRENCIES_TEXT,
   RADAR_SOURCE_LABELS,
+  RADAR_SUPPRESSED_NOTE,
+  RADAR_SUPPRESSED_SHORT,
   RADAR_SUPPRESSED_TEXT,
   bandLabel,
   ratioText,
@@ -43,21 +45,27 @@ const CURRENCY_LABELS: Record<string, string> = { TRY: '₺ TL', USD: '$ USD', E
 const day = (d: string | null | undefined) => (d ? formatDate(`${d.slice(0, 10)}T12:00:00Z`) : '—');
 const shortDay = (d: string) => formatShortDate(`${d.slice(0, 10)}T12:00:00Z`);
 
-/** Hücre: bastırılmışsa yetersiz veri metni (ekran okuyucuya açık), değilse sayı */
+/** Hücre: bastırılmışsa ekranda "<5", ekran okuyucuda "<5 · yetersiz veri"; değilse sayı. Açıklama tablonun altındadır (SuppressedNote) */
 export function CountText({ cell, className }: { cell: RadarCount | null | undefined; className?: string }) {
   if (!cell || cell.suppressed || cell.customers === null)
     return (
-      <span className={cn('text-[12.5px] font-medium text-muted-foreground', className)} title={`1–${RADAR_K - 1} tekil müşteri: sayı gösterilmez`}>
-        {RADAR_SUPPRESSED_TEXT}
+      <span className={cn('numeric relative text-[12.5px] font-medium whitespace-nowrap text-muted-foreground', className)} title={`1–${RADAR_K - 1} tekil müşteri: sayı gösterilmez`}>
+        {RADAR_SUPPRESSED_SHORT}
+        <span className="sr-only">{RADAR_SUPPRESSED_TEXT.slice(RADAR_SUPPRESSED_SHORT.length)}</span>
       </span>
     );
   return <span className={cn('numeric', className)}>{formatNumber(cell.customers)}</span>;
+}
+/** Tabloda gizlenen hücre varsa altında tek satır açıklama */
+export function SuppressedNote({ cells, className }: { cells: readonly (RadarCount | null | undefined)[]; className?: string }) {
+  if (!cells.some((c) => !c || c.suppressed || c.customers === null)) return null;
+  return <p className={cn('text-[12px] text-muted-foreground', className)}>{RADAR_SUPPRESSED_NOTE}</p>;
 }
 function CriteriaText({ cell }: { cell: RadarCell }) {
   const n = visibleCriteria(cell);
   return n === null ? <CountText cell={null} /> : <span className="numeric">{formatNumber(n)}</span>;
 }
-const cardValue = (cell: RadarCount) =>
+export const cardValue = (cell: RadarCount) =>
   cell.suppressed || cell.customers === null ? (
     <span className="text-[1.05rem] font-semibold text-muted-foreground">{RADAR_SUPPRESSED_TEXT}</span>
   ) : (
@@ -200,8 +208,8 @@ function ReadingNotes({ asOf, visibility, supply }: { asOf: string; visibility: 
         <strong className="font-semibold text-foreground/80">Görünürlüğünüz:</strong> {visibility}
       </li>
       <li>
-        <strong className="font-semibold text-foreground/80">&lt;{RADAR_K} hücreler gösterilmez:</strong> 1–{RADAR_K - 1} tekil müşteri içeren hücre &quot;
-        {RADAR_SUPPRESSED_TEXT}&quot; yazılır; toplamdan çıkarılıp bulunamasın diye bazen yanındaki küçük bir hücre de gizlenir.
+        <strong className="font-semibold text-foreground/80">&lt;{RADAR_K} hücreler gösterilmez:</strong> 1–{RADAR_K - 1} tekil müşteri içeren hücrede sayı yerine &quot;
+        {RADAR_SUPPRESSED_SHORT}&quot; yazılır; toplamdan çıkarılıp bulunamasın diye bazen yanındaki küçük bir hücre de gizlenir.
       </li>
       {supply && (
         <li>
@@ -393,10 +401,13 @@ export function RadarGeneral({
             )}
           </TableWrap>
         )}
-        <p className="border-t border-border px-5 py-3 text-[12px] text-muted-foreground sm:px-6">
-          Talep / arz: bölgedeki tekil müşteri ÷ ofisinizin yayındaki ilan sayısı. Talep gizliyse oran gösterilmez; arz 0 ise &quot;{RADAR_NO_SUPPLY_TEXT}
-          &quot;.
-        </p>
+        <div className="space-y-1 border-t border-border px-5 py-3 sm:px-6">
+          <SuppressedNote cells={[...data.regions, ...(data.upper ? [data.upper] : [])]} />
+          <p className="text-[12px] text-muted-foreground">
+            Talep / arz: bölgedeki tekil müşteri ÷ ofisinizin yayındaki ilan sayısı. Talep gizliyse oran gösterilmez; arz 0 ise &quot;{RADAR_NO_SUPPLY_TEXT}
+            &quot;.
+          </p>
+        </div>
       </Panel>
 
       <Panel title="Talep haritası" description="Bölge merkezlerinde daireler. Tablo birincil görünümdür; aynı sayıları içerir.">
@@ -435,32 +446,35 @@ function BreakdownTable({
 }) {
   if (rows.length === 0) return <p className="py-2 text-[13.5px] text-muted-foreground">{empty}</p>;
   return (
-    <TableWrap caption={caption} className="-mx-5 sm:-mx-6 [&_table]:min-w-0">
-      <thead className="border-b border-border">
-        <tr>
-          <Th className="w-full">{head}</Th>
-          <Th className="text-right">Müşteri</Th>
-          {criteria && <Th className="text-right">Kriter</Th>}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
-        {rows.map((r) => (
-          <tr key={r.key}>
-            <th scope="row" className={cn(td, 'py-2.5 text-left font-medium', r.muted && 'text-muted-foreground')}>
-              {r.label}
-            </th>
-            <td className={cn(td, 'py-2.5 text-right font-semibold')}>
-              <CountText cell={r.cell} />
-            </td>
-            {criteria && (
-              <td className={cn(td, 'py-2.5 text-right')}>
-                {'criteria' in r.cell ? <CriteriaText cell={r.cell as RadarCell} /> : <span className="text-muted-foreground">—</span>}
-              </td>
-            )}
+    <>
+      <TableWrap caption={caption} className="-mx-5 sm:-mx-6 [&_table]:min-w-0">
+        <thead className="border-b border-border">
+          <tr>
+            <Th className="w-full">{head}</Th>
+            <Th className="text-right">Müşteri</Th>
+            {criteria && <Th className="text-right">Kriter</Th>}
           </tr>
-        ))}
-      </tbody>
-    </TableWrap>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row" className={cn(td, 'py-2.5 text-left font-medium', r.muted && 'text-muted-foreground')}>
+                {r.label}
+              </th>
+              <td className={cn(td, 'py-2.5 text-right font-semibold')}>
+                <CountText cell={r.cell} />
+              </td>
+              {criteria && (
+                <td className={cn(td, 'py-2.5 text-right')}>
+                  {'criteria' in r.cell ? <CriteriaText cell={r.cell as RadarCell} /> : <span className="text-muted-foreground">—</span>}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </TableWrap>
+      <SuppressedNote cells={rows.map((r) => r.cell)} className="mt-3" />
+    </>
   );
 }
 
@@ -677,6 +691,7 @@ export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibil
             </tbody>
           </TableWrap>
         )}
+        <SuppressedNote cells={data.series.flatMap((s) => [s.new, s.fulfilled, s.cancelled])} className="border-t border-border px-5 py-3 sm:px-6" />
       </Panel>
       <ul aria-label="Okuma notları" className="space-y-1 rounded-xl bg-surface-muted/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted-foreground">
         <li>

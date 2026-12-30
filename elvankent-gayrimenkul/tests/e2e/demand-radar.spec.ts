@@ -248,6 +248,17 @@ test('TE-02 Bölge inişi, ayrı "geneli" satırı, <5 bağlantı değil, satıl
   const d2 = dt.getByRole('row', { name: new RegExp(d2Name) });
   await expect(d2).toContainText(SUP);
   await expect(d2.getByRole('link')).toHaveCount(0);
+  // Telefonda gizli hücre tek satırdır; açıklaması tablonun altındadır
+  const desk = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await d2.getByRole('cell').first().locator('span').first().evaluate((e) => {
+    const range = document.createRange();
+    range.selectNode(e.firstChild!);
+    return [range.getClientRects().length, getComputedStyle(e).whiteSpace];
+  })).toEqual([1, 'nowrap']);
+  await expect(page.getByText('<5: yetersiz veri. 1–4 müşteri varsa sayı gösterilmez.').first()).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize(desk);
   await expect(d2).toContainText('Portföyde ilan yok');
   await expect(dt.getByRole('row', { name: new RegExp(`${cityName} geneli`) })).toContainText('0');
   await d1.getByRole('link', { name: d1Name }).click();
