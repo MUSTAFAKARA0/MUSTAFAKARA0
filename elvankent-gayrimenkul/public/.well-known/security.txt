@@ -1,0 +1,5 @@
+# KARAYS guvenlik bildirimi / security contact
+# Bildiriminizde sayfa adresini ve adimlari yazin; baska kisilerin verisine erismeyin, veri degistirmeyin.
+Contact: mailto:karays.support@gmail.com
+Expires: 2027-12-15T00:00:00Z
+Preferred-Languages: tr, en

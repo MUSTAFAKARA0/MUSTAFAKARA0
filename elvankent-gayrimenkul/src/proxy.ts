@@ -117,6 +117,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const { route } = resolveRequestSurface(pathname, host, SURFACE_CONFIG);
   if (route.kind === 'not-found') return notFound();
 
+  // Güvenlik bildirim dosyası (public/.well-known) her alan adında aynıdır; site sayfasına çevrilmez
+  if (pathname === '/.well-known/security.txt') return NextResponse.next();
+
   const tenantKey = tenantKeyForHost(host, HOST_CONFIG);
   const requestHeaders = new Headers(request.headers);
   // İstemcinin gönderdiği değer her zaman sunucuda hesaplananla değiştirilir

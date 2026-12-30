@@ -1,7 +1,8 @@
 # KARAYS · OPEN ISSUES
 
 > Kapatılmamış işler. Son güncelleme: **23.12.2026** (`45f53ec`). Depo herkese açık olduğu için **açık güvenlik bulgularının ayrıntısı burada
-> yazılmaz**; sahibin depo dışındaki kayıtlarındadır. Güvenlik bildirimi için depo sahibine özel kanaldan ulaşın, issue açmayın.
+> yazılmaz**; sahibin depo dışındaki kayıtlarındadır. Güvenlik bildirimi: karays.support@gmail.com (issue açmayın). Aynı adres
+> sitede `/.well-known/security.txt` dosyasındadır.
 > Öncelik: Y (yüksek) · O (orta) · D (düşük).
 
 ## Açık
