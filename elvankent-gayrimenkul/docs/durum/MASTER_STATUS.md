@@ -53,6 +53,7 @@ Ayrıntı: [CHANGELOG.md](CHANGELOG.md).
 | CI'da birim ve güvenlik testleri sessizce atlanamaz (#96) | DOĞRULANDI |
 | Canlıda uygulanmış geçişlerin birebir bileşimi CI'da sınanmaz: CI "hepsi" ve "hiçbiri" uçlarını sınar | Bilinen sınır |
 | Bağımsız (üçüncü taraf) güvenlik denetimi yapılmadı | AÇIK |
+| Eski güvenlik kayıtları (GV-1) tek tek kodla eşleştirildi; sonuç depo dışındadır | 30.12 |
 
 ## 5. Süren işler
 | İş | PR |
