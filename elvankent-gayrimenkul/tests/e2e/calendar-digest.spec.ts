@@ -275,8 +275,19 @@ test('CD-05 sabah özeti aç / kapat', async ({ page }) => {
   await page.goto('/admin/hesap#bildirim');
   const sw = page.getByRole('switch', { name: /Sabah özeti/ });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
-  await sw.click();
-  await expect(page.getByText('Sabah özeti açıldı.')).toBeVisible();
+  if (process.env.MORNING_DIGEST_ENABLED === '1') {
+    await sw.click();
+    await expect(page.getByText('Sabah özeti açıldı.')).toBeVisible();
+  } else {
+    // Gönderim kapalı: "her sabah gönderilir" denmez ve açılamaz; önceden açılmış tercih görünür ve kapatılabilir
+    await expect(sw).toBeDisabled();
+    await expect(page.getByText('Yakında. Şu anda sabah özeti gönderilmiyor.')).toBeVisible();
+    await expect(page.getByText(/Her sabah/)).toHaveCount(0);
+    const pref = await service!.from('digest_prefs').insert({ user_id: S.users.agent.id, organization_id: S.pro!, morning_digest: true });
+    expect(pref.error).toBeNull();
+    await page.reload();
+    await expect(page.getByText(/Her sabah/)).toHaveCount(0);
+  }
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   const on = await service!.from('digest_prefs').select('morning_digest').eq('user_id', S.users.agent.id).eq('organization_id', S.pro!).single();
   expect(on.data!.morning_digest).toBe(true);

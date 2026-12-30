@@ -59,7 +59,7 @@ Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paket
 - **Şifremi unuttum:** e-postanıza tek kullanımlık bağlantı gelir. Şifre en az 10 karakter olmalı, harf ve rakam içermelidir.
 - **Hesabım** (menünün sol altındaki hesap simgesinden; telefonda önce menüyü açın): ad soyad, **Şifre değiştir**, **İki adımlı doğrulama** ve bildirim tercihleri.
 - **İki adımlı doğrulama kurma:** Hesabım › **Kur** › **Kuruluma başla**; telefonunuzdaki doğrulama uygulamasıyla QR kodu okutup kodu girin. Telefonunuzu kaybederseniz ofis sahibinden sıfırlamasını isteyin.
-- **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da tercih görünse de platform genelinde etkinleştirilmeden e-posta gönderilmez.
+- **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da "Yakında" yazar ve açılamaz; önceden açtıysanız kapatabilirsiniz.
 - Birden fazla ofise üyeyseniz sol üstteki **Ofis değiştir** ile geçiş yaparsınız.
 
 Üst çubukta arama kutusu (ilan no, başlık, müşteri, telefon), bildirim zili, açık / koyu görünüm düğmesi ve **Yeni ilan** bulunur. Size görev, talep ya da randevu atandığında, yeni eşleşme olduğunda veya müşteriniz sunumu açtığında zilde bildirim görünür.

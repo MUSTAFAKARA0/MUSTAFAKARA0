@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/modules/notifications/email';
-import { buildMorningDigestEmail, digestIsEmpty, parseDigestCounts } from '@/modules/notifications/morning-digest';
+import { buildMorningDigestEmail, digestIsEmpty, morningDigestSending, parseDigestCounts } from '@/modules/notifications/morning-digest';
 import { reportError } from '@/modules/monitoring/report';
 import { resolveSiteOnly } from '@/platform/features/site-only';
 import { getTenant } from '@/platform/tenant/tenant';
@@ -47,7 +47,7 @@ const errorCode = (e: string | undefined) =>
 
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  if (process.env.MORNING_DIGEST_ENABLED !== '1') return NextResponse.json({ ok: true, disabled: true });
+  if (!morningDigestSending()) return NextResponse.json({ ok: true, disabled: true });
   const service = createServiceClient();
   if (!service) return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 503 });
   const started = Date.now();
