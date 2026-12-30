@@ -1227,6 +1227,30 @@ html[data-surface='panel'][data-motion='off'] body *::after {
   }
 }
 
+/* ---- Sayfa geçişi: üstte ince çizgi (nav-progress.tsx). Hareket azaltılmışsa çizgi durağan görünür ---- */
+.pn-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 3px;
+  background: var(--primary-ink);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pn-progress {
+    transform-origin: left;
+    animation: pn-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes pn-progress {
+  from {
+    transform: scaleX(0.12);
+  }
+  to {
+    transform: scaleX(0.94);
+  }
+}
+
 /* ---- P2-C1: bildirim zili (işlevsel, kısa; azaltılmış harekette kapalı: motion-safe) ---- */
 @keyframes bell-nudge {
   0%,
