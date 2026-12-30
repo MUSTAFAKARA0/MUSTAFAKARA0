@@ -14,7 +14,7 @@
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { freePrefix } from '../support/org-prefix.mjs';
 import { avoidIstanbulMidnight } from '../support/day-window.mjs';
@@ -33,14 +33,9 @@ let skip = missing ? 'NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY ve
 
 const RUN = randomBytes(3).toString('hex');
 const PASSWORD = `Tk-${randomBytes(8).toString('hex')}-7a`;
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const at = (ms) => new Date(Date.now() + ms).toISOString();
 const users = [];
-const RUN_TAG = 'dg';
 const orgs = [];
 let n = 0;
-let phoneSeq = 700;
 
 async function makeUser(label) {
   const email = `dg-${RUN}-${label}-${++n}@example.test`;
@@ -71,18 +66,6 @@ async function makeOrg(label, roles, plan = 'profesyonel', sub = { status: 'acti
   return { id: org.data.id, u };
 }
 
-const phone = () => `0555 200 ${String(++phoneSeq).slice(0, 2)} ${String(phoneSeq).slice(-2)}`;
-async function customerFor(org, assigned = null) {
-  const c = await service
-    .from('customers')
-    .insert({ organization_id: org, full_name: `Deneme ${++n}`, phone: phone(), assigned_to: assigned })
-    .select('id')
-    .single();
-  assert.ifError(c.error);
-  const l = await service.from('leads').insert({ organization_id: org, customer_id: c.data.id, assigned_to: assigned }).select('id').single();
-  assert.ifError(l.error);
-  return { id: c.data.id, leadId: l.data.id };
-}
 
 const errText = (r) => (r.error ? `${r.error.message} ${r.error.hint ?? ''} ${r.error.code ?? ''}` : '');
 const rejectedWith = (r, code) => Boolean(r.error) && new RegExp(code).test(errText(r));
