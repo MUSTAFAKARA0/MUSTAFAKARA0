@@ -20,6 +20,8 @@ import { requirePagePermission } from '@/platform/auth/session';
 export const metadata: Metadata = { title: 'Talep Radar listesi' };
 
 const CATEGORY = { konut: 'Konut', ticari: 'Ticari', arsa: 'Arsa', diger: 'Diğer' } as const;
+/** İstenen dönem ile sayılan pencere aynı değildir (Radar Eğilim ekranındaki kural) */
+const TREND_NOTE = 'İstenen dönem hafta ya da ay sınırlarına genişletilir ve yalnız tamamlanmış hafta ya da aylar sayılır.';
 const day = (iso: string) => formatDate(`${iso.slice(0, 10)}T12:00:00Z`);
 
 const STATE: Record<RadarError, { title: string; text: string }> = {
@@ -99,7 +101,7 @@ export default async function RadarListPage({ searchParams }: PageProps<'/admin/
     ...(f.category ? [CATEGORY[f.category]] : []),
     ...(city ? [district ? `${city} / ${district}` : city] : []),
     f.scope === 'mine' ? 'Kendi müşterilerim' : 'Ofis geneli',
-    ...(trend ? [`${day(period.from)} – ${day(period.to)}`] : []),
+    ...(trend ? [`İstenen dönem: ${day(period.from)} – ${day(period.to)}`] : []),
   ];
   const memberName = new Map(members.map((m) => [m.id, m.name]));
   const pageCount = Math.ceil(total / RADAR_LIST_PAGE_SIZE);
@@ -120,7 +122,7 @@ export default async function RadarListPage({ searchParams }: PageProps<'/admin/
           </ul>
           <p className="text-[12.5px] leading-relaxed text-muted-foreground" data-testid="radar-list-note">
             {radarListNote(mode, f.scope)}
-             Liste şu anki kayıtlardan hesaplanır; siz Radar&apos;a baktıktan sonra değişen kayıtlar sayıyı değiştirebilir.
+            {trend ? ` ${TREND_NOTE}` : ''} Liste şu anki kayıtlardan hesaplanır; siz Radar&apos;a baktıktan sonra değişen kayıtlar sayıyı değiştirebilir.
           </p>
         </div>
         {rows.length === 0 ? (
