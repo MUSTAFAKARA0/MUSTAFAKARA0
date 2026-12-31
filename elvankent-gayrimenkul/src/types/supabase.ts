@@ -895,6 +895,10 @@ export type Database = {
           created_by: string | null
           created_at: string
           updated_at: string
+          repeat_rule: string | null
+          repeat_until: string | null
+          repeat_day: number | null
+          repeat_next: string | null
         }
         Insert: {
           id?: string
@@ -919,6 +923,10 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          repeat_rule?: string | null
+          repeat_until?: string | null
+          repeat_day?: number | null
+          repeat_next?: string | null
         }
         Update: {
           id?: string
@@ -943,6 +951,10 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          repeat_rule?: string | null
+          repeat_until?: string | null
+          repeat_day?: number | null
+          repeat_next?: string | null
         }
         Relationships: [
           {

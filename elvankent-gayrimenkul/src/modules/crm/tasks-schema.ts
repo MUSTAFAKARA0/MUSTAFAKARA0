@@ -26,6 +26,12 @@ export const REMINDER_OPTIONS = [
 ] as const;
 export type ReminderOption = (typeof REMINDER_OPTIONS)[number]['value'];
 
+/** Tekrar: görev tamamlanınca sıradaki görev açılır (crm_set_task_status). 'none' yalnız formdadır; veritabanında boş değerdir. */
+export const TASK_REPEATS = ['daily', 'weekly', 'monthly'] as const;
+export type TaskRepeat = (typeof TASK_REPEATS)[number];
+export type RepeatOption = 'none' | TaskRepeat;
+export const TASK_REPEAT_LABELS: Record<RepeatOption, string> = { none: 'Tekrar yok', daily: 'Her gün', weekly: 'Her hafta', monthly: 'Her ay' };
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -48,6 +54,12 @@ export const taskInputSchema = z
       .default(''),
     reminder: z.enum(REMINDER_OPTIONS.map((r) => r.value) as [ReminderOption, ...ReminderOption[]]).default('none'),
     priority: z.enum(TASK_PRIORITIES, { error: 'Öncelik seçin.' }).default('normal'),
+    /** Yalnız tekrar sütunları varken gönderilir; gönderilmezse görevin tekrarı değişmez */
+    repeat: z.enum(['none', ...TASK_REPEATS], { error: 'Tekrar seçin.' }).optional(),
+    repeatUntil: z
+      .string()
+      .refine((v) => v === '' || (DATE_RE.test(v) && realDate(v)), { error: 'Geçerli bir tarih seçin.' })
+      .optional(),
     assignedTo: z.uuid({ error: 'Sorumlu seçin.' }).nullable().optional(),
     customerId: z.uuid().nullable().optional(),
     leadId: z.uuid().nullable().optional(),
@@ -57,6 +69,12 @@ export const taskInputSchema = z
   .superRefine((d, ctx) => {
     if (d.dueTime && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'Saat için tarih de seçin.' });
     if (d.reminder !== 'none' && !d.dueDate) ctx.addIssue({ code: 'custom', path: ['reminder'], message: 'Hatırlatma için son tarih seçin.' });
+    if (d.repeat && d.repeat !== 'none') {
+      if (!d.dueDate) ctx.addIssue({ code: 'custom', path: ['repeat'], message: 'Tekrar için son tarih seçin.' });
+      else if (d.repeatUntil && d.repeatUntil < d.dueDate) {
+        ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: 'Bitiş, son tarihten önce olamaz.' });
+      }
+    }
   });
 export type TaskInput = z.input<typeof taskInputSchema>;
 export type TaskData = z.output<typeof taskInputSchema>;
@@ -123,6 +141,27 @@ export function formatDue(task: { dueAt: string | null; allDay: boolean }, now: 
   return `${dayLabel.format(new Date(task.dueAt))}${time}`;
 }
 
+/** Görev durumu değişince tekrarın sonucu (crm_set_task_status › repeat) */
+export interface RepeatResult {
+  state: 'opened' | 'ended' | 'restricted' | 'customer' | 'kept' | 'undone';
+  dueAt?: string;
+  allDay?: boolean;
+}
+
+/** Tekrarın sonucu kullanıcıya nasıl anlatılır; söylenecek bir şey yoksa undefined */
+export function repeatNote(r: RepeatResult | null | undefined, now: Date = new Date()): string | undefined {
+  if (!r) return undefined;
+  if (r.state === 'opened') {
+    const due = formatDue({ dueAt: r.dueAt ?? null, allDay: r.allDay ?? false }, now);
+    return `Sıradaki görev açıldı${due ? `: ${due}` : ''}.`;
+  }
+  if (r.state === 'ended') return 'Tekrarın sonuna gelindi; yeni görev açılmadı.';
+  if (r.state === 'restricted') return 'Paketiniz yeni göreve kapalı olduğu için sıradaki görev açılmadı.';
+  if (r.state === 'customer') return 'Müşteri silindiği için sıradaki görev açılmadı.';
+  if (r.state === 'kept') return 'Sıradaki görev değiştirildiği için duruyor; tekrar onunla sürer, bu görev artık tekrarlanmaz.';
+  return undefined;
+}
+
 /** Kaydedilmiş görevden düzenleyici girişine (yerel tarih ve saat; hatırlatma en yakın seçenek) */
 export function toTaskInput(t: {
   title: string;
@@ -136,6 +175,8 @@ export function toTaskInput(t: {
   leadId: string | null;
   propertyId: string | null;
   appointmentId: string | null;
+  repeat?: TaskRepeat | null;
+  repeatUntil?: string | null;
 }): TaskInput {
   let reminder: ReminderOption = 'none';
   if (t.dueAt && t.remindAt) {
@@ -155,6 +196,8 @@ export function toTaskInput(t: {
     leadId: t.leadId,
     propertyId: t.propertyId,
     appointmentId: t.appointmentId,
+    repeat: t.repeat ?? 'none',
+    repeatUntil: t.repeatUntil ?? '',
   };
 }
 
@@ -167,4 +210,6 @@ export const TASK_FIELD_LABELS: Record<string, string> = {
   reminder: 'Hatırlatma',
   priority: 'Öncelik',
   assignedTo: 'Sorumlu',
+  repeat: 'Tekrar',
+  repeatUntil: 'Tekrar bitişi',
 };

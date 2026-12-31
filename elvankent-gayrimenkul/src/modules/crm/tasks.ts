@@ -7,7 +7,7 @@ import { assertNoDbError, NotFoundError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { getCrmMode } from './customers';
 import { getMembers, type Member } from './admin-queries';
-import { addDays, dayStartIso, localDate, type TaskPriority, type TaskStatus } from './tasks-schema';
+import { addDays, dayStartIso, localDate, type TaskPriority, type TaskRepeat, type TaskStatus } from './tasks-schema';
 import { taskCustomerState, type TaskActor } from './task-actions';
 import type { AgentScope } from './constants';
 
@@ -43,6 +43,9 @@ export interface TaskView {
   propertyLabel: string | null;
   appointmentId: string | null;
   completedAt: string | null;
+  /** Tekrar (tek seferlik görevde null) ve son günü (YYYY-MM-DD) */
+  repeat: TaskRepeat | null;
+  repeatUntil: string | null;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -60,6 +63,8 @@ export interface TaskEventView {
 
 const SELECT =
   'id, title, notes, due_at, all_day, remind_at, priority, status, assigned_to, created_by, customer_id, lead_id, property_id, appointment_id, completed_at, version, created_at, updated_at, customer:customers(id, full_name, deleted_at, anonymized_at), property:properties(id, reference_no, title)';
+/** Tekrar sütunları (bekleyen geçiş: task_repeat); yoksa liste onlarsız okunur */
+const REPEAT_SELECT = `${SELECT}, repeat_rule, repeat_until`;
 
 type Row = {
   id: string;
@@ -77,6 +82,8 @@ type Row = {
   property_id: string | null;
   appointment_id: string | null;
   completed_at: string | null;
+  repeat_rule?: string | null;
+  repeat_until?: string | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -108,6 +115,8 @@ function toView(r: Row, names: Map<string, string>): TaskView {
     propertyLabel: p ? `${p.reference_no} · ${p.title}` : null,
     appointmentId: r.appointment_id,
     completedAt: r.completed_at,
+    repeat: (r.repeat_rule ?? null) as TaskRepeat | null,
+    repeatUntil: r.repeat_until ?? null,
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -167,13 +176,22 @@ export function taskActorFor(ctx: OrgContext, scope: AgentScope, canWrite = true
   };
 }
 
+/** Tekrar sütunları bu veritabanında var mı. Bir kez görüldüyse yeniden sorulmaz; okunamazsa alan gizlenir. */
+let repeatReady = false;
+async function hasRepeat(ctx: OrgContext): Promise<boolean> {
+  if (repeatReady) return true;
+  const { error } = await ctx.supabase.from('tasks').select('repeat_rule').limit(1);
+  repeatReady = !error;
+  return repeatReady;
+}
+
 export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {
   const read = canReadTasks(ctx);
   if (!read)
     return { available: false, read: false, write: false, close: false, assignOthers: false, seesAll: false, members: [], actor: taskActorFor(ctx, 'own') };
-  const [mode, members, canWrite] = await Promise.all([getCrmMode(ctx), getMembers(ctx), orgCanWrite(ctx)]);
+  const [mode, members, canWrite, repeat] = await Promise.all([getCrmMode(ctx), getMembers(ctx), orgCanWrite(ctx), hasRepeat(ctx)]);
   // assignOthers: mode.canAssign = sahip / yönetici (task-actions.ts isTaskManager ile aynı); görev başına karar actor ile
-  const actor = taskActorFor(ctx, mode.scope, canWrite);
+  const actor = { ...taskActorFor(ctx, mode.scope, canWrite), repeat };
   return { available: true, read, write: canWriteTasks(ctx), close: canCloseTasks(ctx), assignOthers: mode.canAssign, seesAll: mode.seesAll, members, actor };
 }
 
@@ -226,28 +244,32 @@ export async function listTasks(ctx: OrgContext, f: TaskFilters): Promise<{ avai
   if (!canReadTasks(ctx)) return { available: false, tasks: [], truncated: false };
   const limit = Math.min(Math.max(f.limit ?? 200, 1), 500);
   const today = localDate(new Date());
-  let q = ctx.supabase.from('tasks').select(SELECT).eq('organization_id', ctx.org.id);
-  const status = f.status ?? 'open';
-  if (status !== 'all') q = q.eq('status', status);
-  if (f.assignee === 'me') q = q.eq('assigned_to', ctx.user.id);
-  else if (f.assignee === 'none') q = q.is('assigned_to', null);
-  else if (f.assignee && isUuid(f.assignee)) q = q.eq('assigned_to', f.assignee);
-  if (f.id && isUuid(f.id)) q = q.eq('id', f.id);
-  if (f.priority) q = q.eq('priority', f.priority);
-  if (f.customerId && isUuid(f.customerId)) q = q.eq('customer_id', f.customerId);
-  if (f.leadId && isUuid(f.leadId)) q = q.eq('lead_id', f.leadId);
-  if (f.propertyId && isUuid(f.propertyId)) q = q.eq('property_id', f.propertyId);
-  const term = cleanQuery(f.q);
-  if (term) q = q.filter('title', 'imatch', turkishPattern(term));
-  // Gün süzgeçleri yerel (İstanbul) gün sınırıyla; saatli gecikme ayrıca istemci tarafında kesinleşir (dueState)
-  if (f.due === 'overdue') q = q.lt('due_at', new Date().toISOString());
-  else if (f.due === 'today') q = q.gte('due_at', dayStartIso(today)).lt('due_at', dayStartIso(addDays(today, 1)));
-  else if (f.due === 'week') q = q.lt('due_at', dayStartIso(addDays(today, 7)));
-  else if (f.due === 'none') q = q.is('due_at', null);
-  if (f.sort === 'created') q = q.order('created_at', { ascending: false });
-  else if (f.sort === 'priority') q = q.order('priority', { ascending: true }).order('due_at', { ascending: true, nullsFirst: false });
-  else q = q.order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
-  const { data, error } = await q.limit(limit + 1);
+  const query = (columns: string) => {
+    let q = ctx.supabase.from('tasks').select(columns as typeof SELECT).eq('organization_id', ctx.org.id);
+    const status = f.status ?? 'open';
+    if (status !== 'all') q = q.eq('status', status);
+    if (f.assignee === 'me') q = q.eq('assigned_to', ctx.user.id);
+    else if (f.assignee === 'none') q = q.is('assigned_to', null);
+    else if (f.assignee && isUuid(f.assignee)) q = q.eq('assigned_to', f.assignee);
+    if (f.id && isUuid(f.id)) q = q.eq('id', f.id);
+    if (f.priority) q = q.eq('priority', f.priority);
+    if (f.customerId && isUuid(f.customerId)) q = q.eq('customer_id', f.customerId);
+    if (f.leadId && isUuid(f.leadId)) q = q.eq('lead_id', f.leadId);
+    if (f.propertyId && isUuid(f.propertyId)) q = q.eq('property_id', f.propertyId);
+    const term = cleanQuery(f.q);
+    if (term) q = q.filter('title', 'imatch', turkishPattern(term));
+    // Gün süzgeçleri yerel (İstanbul) gün sınırıyla; saatli gecikme ayrıca istemci tarafında kesinleşir (dueState)
+    if (f.due === 'overdue') q = q.lt('due_at', new Date().toISOString());
+    else if (f.due === 'today') q = q.gte('due_at', dayStartIso(today)).lt('due_at', dayStartIso(addDays(today, 1)));
+    else if (f.due === 'week') q = q.lt('due_at', dayStartIso(addDays(today, 7)));
+    else if (f.due === 'none') q = q.is('due_at', null);
+    if (f.sort === 'created') q = q.order('created_at', { ascending: false });
+    else if (f.sort === 'priority') q = q.order('priority', { ascending: true }).order('due_at', { ascending: true, nullsFirst: false });
+    else q = q.order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+    return q.limit(limit + 1);
+  };
+  let { data, error } = await query(REPEAT_SELECT);
+  if (error?.code === '42703') ({ data, error } = await query(SELECT));
   if (error) {
     if (isLegacy(error)) return { available: false, tasks: [], truncated: false };
     throw error;

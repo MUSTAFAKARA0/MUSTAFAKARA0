@@ -130,7 +130,8 @@ with checks(sira, dosya, kosul) as (
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'present_get' and prosrc like '%listing_closed_visible%')),
   (93, 'pending/20270621000001_site_closed_guard.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'submit_lead' and prosrc like '%karay.form.org:%')
                                                        and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'public_tenant_settings' and prosrc like '%active_org_ids%')),
-  (94, 'pending/20270622000001_neighborhood_points.sql', to_regclass('public.neighborhood_points_log') is not null)
+  (94, 'pending/20270622000001_neighborhood_points.sql', to_regclass('public.neighborhood_points_log') is not null),
+  (95, 'pending/20270625000001_task_repeat.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tasks' and column_name = 'repeat_rule'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

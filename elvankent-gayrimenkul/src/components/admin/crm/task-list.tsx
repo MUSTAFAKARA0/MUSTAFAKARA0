@@ -3,7 +3,7 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { AlarmClock, Building2, CalendarClock, Check, Hand, History, MoreHorizontal, Pencil, RotateCcw, UserRound, XCircle } from 'lucide-react';
+import { AlarmClock, Building2, CalendarClock, Check, Hand, History, MoreHorizontal, Pencil, Repeat, RotateCcw, UserRound, XCircle } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { TaskEventView, TaskView } from '@/modules/crm/tasks';
 import { taskActions, type TaskActor } from '@/modules/crm/task-actions';
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUS_TONES, dueState, formatDue, toTaskInput } from '@/modules/crm/tasks-schema';
+import { TASK_PRIORITY_LABELS, TASK_REPEAT_LABELS, TASK_STATUS_LABELS, TASK_STATUS_TONES, dueState, formatDue, repeatNote, toTaskInput } from '@/modules/crm/tasks-schema';
 
 export interface TaskListPermissions {
   /** Sayfa düzeyi üst sınır (ör. anonimleştirilmiş müşteri, silinmiş talep): false ise yeni görev, düzenleme ve yeniden açma yok */
@@ -106,10 +106,11 @@ export function TaskList({
         const next: TaskView = { ...t, status, version: res.data.version };
         toast.success(status === 'done' ? `Tamamlandı: ${t.title}` : `İptal edildi: ${t.title}`, {
           duration: 8000,
+          description: status === 'cancelled' && t.repeat ? 'Tekrar da durdu.' : repeatNote(res.data.repeat),
           action: { label: 'Geri al', onClick: () => void change(next, 'open', next.version, false) },
         });
       } else {
-        toast.success(res.message ?? 'Güncellendi.');
+        toast.success(res.message ?? 'Güncellendi.', { description: repeatNote(res.data.repeat) });
       }
     } catch {
       clearPending(t.id);
@@ -188,6 +189,11 @@ export function TaskList({
                       {state === 'overdue' ? <AlarmClock aria-hidden className="size-3.5" /> : <CalendarClock aria-hidden className="size-3.5" />}
                       {state === 'overdue' ? 'Gecikti · ' : ''}
                       {due}
+                    </span>
+                  )}
+                  {t.repeat && (
+                    <span className="inline-flex items-center gap-1">
+                      <Repeat aria-hidden className="size-3.5" /> {TASK_REPEAT_LABELS[t.repeat]}
                     </span>
                   )}
                   {t.priority === 'high' && <Badge variant="danger">Yüksek öncelik</Badge>}
@@ -316,9 +322,12 @@ const FIELD_LABELS: Record<string, string> = {
   lead_id: 'talep',
   property_id: 'ilan',
   appointment_id: 'randevu',
+  repeat_rule: 'tekrar',
+  repeat_until: 'tekrar bitişi',
 };
 
 function describe(e: TaskEventView): string | null {
+  if (e.action === 'created' && e.changes.repeated) return 'Önceki görev tamamlanınca kendiliğinden açıldı.';
   if (e.action !== 'updated') {
     const p = e.changes.priority;
     return Array.isArray(p) ? `Öncelik: ${TASK_PRIORITY_LABELS[p[1] as 'high'] ?? p[1]}` : null;
