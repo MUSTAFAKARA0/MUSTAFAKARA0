@@ -8,6 +8,7 @@
  *  YM-05  onay ofisin beyanıdır: panelde ve sitede "hukuk danışmanı onayladı" izlenimi yoktur; sunucu boş yerle onay almaz
  *  YM-07  canlıya çıkış denetimi onaylı metindeki boş yeri de bildirir
  *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
+ *  YM-09  gizlilik metninin "Üçüncü taraf hizmetler" listesi, iki kipte de, basınca yüklenen video ve sanal turu anlatır
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -53,6 +54,14 @@ describe('YM yasal sayfalar', () => {
       assert.match(kvkk, /barındırma da (?:KVKK bakımından )?yurt dışına aktarımdır/);
     }
     assert.match(pageTemplate('kvkk', false), /kişisel verileriniz yurt dışına aktarılmaktadır/);
+  });
+
+  test('YM-09 gizlilik metni video ve sanal turu anlatır', () => {
+    const madde = "- Bir ilanda video ya da sanal tur varsa yalnızca siz bastığınızda YouTube, Vimeo ya da Matterport'tan yüklenir. O anda IP adresiniz gibi bağlantı bilgileriniz bu siteye gider ve o sitenin kendi gizlilik kuralları geçerli olur.";
+    for (const siteOnly of [false, true]) {
+      const liste = pageTemplate('privacy', siteOnly).split('## Üçüncü taraf hizmetler\n')[1].split('\n## ')[0];
+      assert.equal(liste.split('\n').filter((s) => s === madde).length, 1, `yalnız site: ${siteOnly}`);
+    }
   });
 
   test('YM-02 boş yerler', () => {
