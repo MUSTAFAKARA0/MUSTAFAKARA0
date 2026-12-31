@@ -188,7 +188,30 @@ function listingColumns(record: Kayit): Omit<Kayit, 'address'> {
   return columns;
 }
 
-/** Planı taslak ilan olarak yazar. `added` gerçekten yazılan sayıdır: aynı anda gelen ikinci onay aynı ilanı yeniden yazmaz. */
+const satirNo = (rows: number[]) => `${rows.slice(0, 50).join(', ')}${rows.length > 50 ? ' …' : ''}`;
+
+/**
+ * Yazılmayan satırlar iki türlüdür: ilan bu ofiste var (aynı anda gelen başka onay ekledi) ya da kimliği bu ofisin göremediği bir
+ * kayıtta kullanılıyor. İkincisinde ilan panelde YOKTUR; satır numarasıyla söylenir. Kimlik portföy numarasından türediği için
+ * numarayı değiştirmek yeter.
+ */
+async function explainMissing(ctx: OrgContext, missing: ImportPlan['records']): Promise<{ concurrent: number; lost: string | null }> {
+  if (!missing.length) return { concurrent: 0, lost: null };
+  const own = await fetchAll((a, b) => ctx.supabase.from('properties').select('id').eq('organization_id', ctx.org.id).order('id').range(a, b));
+  // İlanlar yazıldı: neden okunamadıysa istek başarısız sayılmaz, yalnız eksik sayısı söylenir
+  if (own.error) return { concurrent: 0, lost: `${missing.length} ilan eklenmedi. Nedenini görmek için dosyayı yeniden yükleyin.` };
+  const ids = new Set(own.data.map((x) => x.id));
+  const lost = missing.filter(({ record }) => !ids.has(record.id)).map((r) => r.row);
+  return {
+    concurrent: missing.length - lost.length,
+    lost: lost.length ? `Şu satırlar eklenemedi: ${satirNo(lost)}. Bu satırların portföy numarasını değiştirip (ör. sonuna bir harf ekleyip) dosyayı yeniden yükleyin.` : null,
+  };
+}
+
+/**
+ * Planı taslak ilan olarak yazar. `added` gerçekten yazılan sayıdır: aynı anda gelen ikinci onay aynı ilanı yeniden yazmaz.
+ * Onaylanandan az ilan yazıldıysa nedeni `warning` ile döner; hiçbiri yazılamadıysa hata fırlatır.
+ */
 export async function writeListingImport(ctx: OrgContext, records: ImportPlan['records']): Promise<{ added: number; warning?: string }> {
   const { data: settings } = await readOrThrow('Ofis ayarları', ctx.supabase.from('organization_settings').select('default_location_precision').eq('organization_id', ctx.org.id).maybeSingle());
   const precision = settings?.default_location_precision ?? 'approximate';
@@ -210,8 +233,12 @@ export async function writeListingImport(ctx: OrgContext, records: ImportPlan['r
     .select('id');
   assertNoDbError(error);
   const written = new Set((data ?? []).map((x) => x.id));
+  const { concurrent, lost } = await explainMissing(ctx, records.filter(({ record }) => !written.has(record.id)));
+  if (lost && !written.size && !concurrent) throw new ActionError(lost, 'listing_not_added');
+  const warnings = [concurrent ? `${concurrent} ilan aynı anda gelen başka bir onayla zaten eklenmişti.` : null, lost];
+  const result = () => ({ added: written.size, warning: warnings.filter(Boolean).join(' ') || undefined });
   const addresses = records.filter(({ record }) => record.address && written.has(record.id));
-  if (!addresses.length) return { added: written.size };
+  if (!addresses.length) return result();
   const write = () =>
     ctx.supabase.from('property_locations').upsert(
       addresses.map(({ record }) => ({ property_id: record.id, organization_id: ctx.org.id, address: record.address, precision })),
@@ -219,10 +246,10 @@ export async function writeListingImport(ctx: OrgContext, records: ImportPlan['r
     );
   let res = await write();
   if (res.error) res = await write();
-  if (!res.error) return { added: written.size };
+  if (!res.error) return result();
   console.error('[ilan-aktar] açık adresler yazılamadı', { code: res.error.code });
-  const rows = addresses.map((a) => a.row);
-  return { added: written.size, warning: `Taslaklar eklendi ama açık adresler yazılamadı. Şu satırların adresini ilanın Konum adımında elle girin: ${rows.slice(0, 50).join(', ')}${rows.length > 50 ? ' …' : ''}.` };
+  warnings.push(`Taslaklar eklendi ama açık adresler yazılamadı. Şu satırların adresini ilanın Konum adımında elle girin: ${satirNo(addresses.map((a) => a.row))}.`);
+  return result();
 }
 
 /** Boş şablon. Örnek satır yüklenirse atlanır; kipte açık adres sütunu ve örnek satır yoktur. */

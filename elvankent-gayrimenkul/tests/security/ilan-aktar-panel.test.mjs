@@ -181,6 +181,7 @@ export async function resolve(s, c, n) { return s in stubs ? { url: 'data:text/j
     const { records } = await modul.planListingImport(ctx, kitap([ilanSatiri('U-1'), ilanSatiri('U-2')]), { skipNeighborhood: false });
     const r = await Promise.all([modul.writeListingImport(ctx, records), modul.writeListingImport(ctx, records)]);
     assert.equal(r[0].added + r[1].added, 2);
+    for (const x of r) assert.equal(x.warning, x.added === 2 ? undefined : `${2 - x.added} ilan aynı anda gelen başka bir onayla zaten eklenmişti.`);
     assert.equal(await say(A), once + 2);
   });
 
@@ -248,5 +249,31 @@ export async function resolve(s, c, n) { return s in stubs ? { url: 'data:text/j
     const r = await onayla(ctx, kitap(Array.from({ length: 500 }, (_, i) => ilanSatiri(`B-${i}`, { Mahalle: 'Elvankent', Başlık: 'Aynı başlıklı kurgusal daire' }))));
     assert.deepEqual([r.status, r.added], [201, 500], r.error);
     assert.equal((await adresler(G)).length, 500);
+  });
+
+  it('IAP-10 kimliği başka bir kayıtta duran satır sessizce kaybolmaz: satır numarası söylenir; hiçbiri yazılamadıysa hata döner', async () => {
+    const ctx = await baglam(A, 'sahip');
+    const [once, bOnce] = [await say(A), await say(B)];
+    ok(
+      await service
+        .from('properties')
+        .insert({ id: kurallar.ilanKimligi(A.id, 'C-1'), organization_id: B.id, title: 'Öteki ofisin ilanı', listing_type: 'sale', category: 'konut', property_type_id: ok(await service.from('property_types').select('id').eq('slug', 'daire').single()).id, slug: '', reference_no: '', status: 'draft' })
+        .select('id'),
+    );
+    const r = await onayla(ctx, kitap([ilanSatiri('C-1'), ilanSatiri('C-2')]));
+    assert.deepEqual([r.status, r.added], [201, 1], r.error);
+    assert.match(r.warning, /eklenemedi: 2\. .*portföy numarasını değiştir/);
+    assert.equal(await say(A), once + 1);
+    assert.ok(!(await adresler(B)).some((x) => /C-1/.test(x ?? '')));
+    state.events = [];
+    const tek = await onayla(ctx, kitap([ilanSatiri('C-1'), ilanSatiri('C-2')]));
+    assert.equal(tek.status, 400);
+    assert.match(tek.error, /eklenemedi: 2\./);
+    assert.deepEqual(state.events, [], 'eklenmeyen ilan için işlem kaydı yok');
+    // Önerilen yol çalışır
+    const yeni = await onayla(ctx, kitap([ilanSatiri('C-1A', { Başlık: 'Kurgusal satılık daire C-1' })]));
+    assert.deepEqual([yeni.status, yeni.added, yeni.warning], [201, 1, undefined], yeni.error);
+    assert.equal(await say(B), bOnce + 1);
+    assert.equal((await ilanlar(B)).filter((p) => p.title === 'Öteki ofisin ilanı').length, 1);
   });
 });
