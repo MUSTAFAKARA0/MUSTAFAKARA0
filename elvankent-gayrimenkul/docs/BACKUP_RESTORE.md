@@ -135,6 +135,7 @@ Son satır **0** olmalıdır. Komut yinelenebilir. Bitince `silinen-talepler.csv
 Sınırlar:
 - Canlı tamamen kaybolduysa son gece yedeğinden sonraki silmeler (en çok bir günlük; yedek gecikmişse daha uzun) defterden ve işlem kaydından bulunamaz. O aralıktaki silme isteklerini yazışmalardan bulup panelde yeniden yapın.
 - Defter yalnız müşteri anonimleştirme ve kalıcı silmelerini tutar; KARAYS talepleri için yukarıdaki ayrı adım gerekir. Silinen ofisler için: [ofis-teslim-silme.md](operations/ofis-teslim-silme.md) › "Yedekten geri dönülürse".
+- `silinen-talepler.csv` içindeki kimlikler hedefin işlem kaydına geçmez. Hedef canlı olduktan sonra ikinci bir geri yükleme yapılırsa bu talepler için önceki canlıya ya da onun en yeni yedeğine de bakın.
 - Yedek, talep notu kuralından önce alınmışsa ek adım gerekir: `supabase/ops/lead_note_anonymize/README.md` › "Yedekten geri yükleme sonrası".
 
 ### Neden `--no-privileges` YOK
