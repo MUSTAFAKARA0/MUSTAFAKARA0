@@ -1617,6 +1617,15 @@
   "readListingParts",
   "writeListingParts"
  ],
+ "src/modules/properties/embeds.ts": [
+  "EMBED_ERRORS",
+  "EMBED_PATTERNS",
+  "EmbedKind",
+  "ListingEmbed",
+  "embedRef",
+  "embedsTitle",
+  "listingEmbed"
+ ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",
   "ListingQuery",

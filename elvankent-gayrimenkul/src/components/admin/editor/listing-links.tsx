@@ -15,8 +15,9 @@ const FIELDS = {
 
 /** Fotoğraflar adımının altı. Sütunlar bekleyen geçişle gelir (20270624000001); yoksa bölüm hiç çıkmaz */
 export function ListingLinks({ hidden }: { hidden: boolean }) {
-  const { values } = useEditor();
+  const { values, readOnly } = useEditor();
   if (values.video_ref === undefined || values.tour_ref === undefined) return null;
+  if (readOnly && !values.video_ref && !values.tour_ref) return null;
   return (
     <div hidden={hidden} className="mt-8 border-t border-border pt-7">
       <StepSection title="Video ve sanal tur" description="Bağlantıyı yapıştırın; ilan sayfasında fotoğrafların altında ayrı bir bölüm olur. Ziyaretçi tıklamadan dış siteye bağlanılmaz.">
