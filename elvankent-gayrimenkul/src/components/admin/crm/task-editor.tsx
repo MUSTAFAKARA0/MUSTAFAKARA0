@@ -93,8 +93,8 @@ export function TaskEditor({
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) =>
     setValue((p) => {
       const next = { ...p, [k]: v };
-      // Tarih silinince saat, hatırlatma ve tekrar da boşalır (görünmeyen eski değer kaydedilmesin)
-      if (k === 'dueDate' && !v) return { ...next, dueTime: '', reminder: 'none' as ReminderOption, repeat: 'none' as RepeatOption, repeatUntil: '' };
+      // Tarih klavyeyle yazılırken alan geçici olarak boş gelir: saat, hatırlatma ve tekrar burada silinmez, kapalı görünür.
+      // Tarih gerçekten boşsa gönderirken boşaltılır (submit)
       if (k === 'repeat' && v === 'none') return { ...next, repeatUntil: '' };
       return next;
     });
@@ -108,11 +108,25 @@ export function TaskEditor({
 
   async function submit() {
     if (busy) return;
+    // Yarım yazılmış tarih ya da saat boş değer verir; "yok" sayılıp kaydedilmesin
+    const half: Record<string, string> = {};
+    for (const [id, field] of [['date', 'dueDate'], ['time', 'dueTime'], ['until', 'repeatUntil']]) {
+      if ((document.getElementById(`${uid}-${id}`) as HTMLInputElement | null)?.validity.badInput) half[field] = 'Eksik yazılmış; tamamlayın ya da silin.';
+    }
+    if (Object.keys(half).length) {
+      setErrors(half);
+      focusFirstError();
+      return;
+    }
     const input: TaskInput = {
       ...value,
       ...(value.dueDate ? {} : { dueTime: '', reminder: 'none' as ReminderOption }),
       // Tekrar sütunları yoksa alan görünmez ve gönderilmez (veritabanı bilinmeyen alanı reddeder)
-      ...(actor.repeat ? { repeat: value.repeat ?? 'none', repeatUntil: value.repeatUntil ?? '' } : { repeat: undefined, repeatUntil: undefined }),
+      ...(!actor.repeat
+        ? { repeat: undefined, repeatUntil: undefined }
+        : value.dueDate
+          ? { repeat: value.repeat ?? 'none', repeatUntil: value.repeatUntil ?? '' }
+          : { repeat: 'none' as RepeatOption, repeatUntil: '' }),
       customerId: links.customerId ?? null,
       leadId: links.leadId ?? null,
       propertyId: links.propertyId ?? null,
@@ -254,6 +268,7 @@ export function TaskEditor({
                   set('dueDate', '');
                   set('dueTime', '');
                   set('reminder', 'none');
+                  set('repeat', 'none');
                 }}
                 className="min-h-9 rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
               >
@@ -324,7 +339,9 @@ export function TaskEditor({
                 error={errors.repeat}
                 hint={
                   !value.dueDate
-                    ? 'Tekrar için son tarih seçin.'
+                    ? (value.repeat ?? 'none') === 'none'
+                      ? 'Tekrar için son tarih seçin.'
+                      : 'Son tarih boş kalırsa görev tekrarlanmaz.'
                     : (value.repeat ?? 'none') === 'none'
                       ? undefined
                       : value.repeat === 'monthly' && Number(value.dueDate.slice(8)) > 28

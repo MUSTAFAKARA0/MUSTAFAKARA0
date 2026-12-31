@@ -10,6 +10,7 @@ import { avoidIstanbulMidnight } from '../support/day-window.mjs';
  *  TRE-1  Görevler: tekrar ve bitişle görev açma, form uyarıları, tamamlayınca tek yeni görev, "Geri al", işlem geçmişi
  *  TRE-2  Bugün ve Takvim: tamamlanan görev bugünden kalkar, sıradaki takvimde kendi gününde tek kayıttır
  *  TRE-3  telefon: alanlar ve liste taşmaz; düzenleyip tekrar eklenir, iptal tekrarı durdurur
+ *  TRE-4  Son tarih klavyeyle tuş tuş değiştirilir: saat, hatırlatma, tekrar ve bitiş korunur; yarım tarih kaydedilmez
  *
  * Kendi geçici ofisini oluşturur ve siler. Son tarihler tüm gündür (saate bağlı değil).
  */
@@ -174,4 +175,53 @@ test('TRE-3 telefon: tekrar eklenir, taşma yok, iptal tekrarı durdurur', async
   await expect(page.getByText('Tekrar da durdu.')).toBeVisible();
   await expect.poll(() => acikGunler(title)).toEqual([]);
   expect(await kayit(title)).toHaveLength(2);
+});
+
+test('TRE-4 son tarih klavyeyle değişince tekrar korunur', async ({ page }) => {
+  const title = 'Deneme klavyeyle erteleme';
+  const yil = Number(gun().slice(0, 4)) + 1;
+  const r = await service!.from('tasks').insert({
+    organization_id: S.org, title, due_at: `${yil}-01-31T15:00:00+03:00`, all_day: false, remind_at: `${yil}-01-31T14:00:00+03:00`,
+    assigned_to: S.user, created_by: S.user, repeat_rule: 'monthly', repeat_day: 31, repeat_until: `${yil + 1}-01-31`,
+  });
+  expect(r.error).toBeNull();
+  await page.goto('/admin/gorevler');
+  await page.getByRole('button', { name: `İşlemler: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Düzenle' }).click();
+  const d = dialog(page);
+  const tarih = d.getByLabel(/^Son tarih/);
+  const tekrar = d.getByLabel('Tekrar', { exact: true });
+  // İlk tuşta tarih geçersizdir, alan boş değer verir: tekrar kapalı görünür ama seçim durur
+  await tarih.focus();
+  await page.keyboard.type('0');
+  await expect(tarih).toHaveValue('');
+  await expect(tekrar).toBeDisabled();
+  await expect(tekrar).toHaveValue('monthly');
+  // Bölümü silinmiş (yarım) tarih "tarih yok" sayılıp kaydedilmez
+  await page.keyboard.press('Backspace');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(d.getByText('Son tarih: Eksik yazılmış; tamamlayın ya da silin.')).toBeVisible();
+  await expect(tarih).toBeFocused();
+  // Gün ve ay aynı: bölüm sırası (gün-ay ya da ay-gün) sonucu değiştirmez
+  await tarih.blur();
+  await tarih.focus();
+  await page.keyboard.type(`0303${yil}`);
+  await expect(tarih).toHaveValue(`${yil}-03-03`);
+  await expect(tekrar).toBeEnabled();
+  await expect(tekrar).toHaveValue('monthly');
+  await expect(d.getByLabel(/^Tekrar bitişi/)).toHaveValue(`${yil + 1}-01-31`);
+  await expect(d.getByLabel(/^Saat/)).toHaveValue('15:00');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText('Görev güncellendi.')).toBeVisible();
+  const oku = async () => (await service!.from('tasks').select('due_at, remind_at, repeat_rule, repeat_until, repeat_day').eq('organization_id', S.org!).eq('title', title).single()).data!;
+  const k = await oku();
+  expect([new Date(k.due_at!).toISOString(), new Date(k.remind_at!).toISOString()]).toEqual([`${yil}-03-03T12:00:00.000Z`, `${yil}-03-03T11:00:00.000Z`]);
+  expect(k).toMatchObject({ repeat_rule: 'monthly', repeat_until: `${yil + 1}-01-31`, repeat_day: 3 });
+  // "Tarih yok" bilerek kaldırmadır: tekrar da kalkar
+  await page.getByRole('button', { name: `İşlemler: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Düzenle' }).click();
+  await d.getByRole('button', { name: 'Tarih yok' }).click();
+  await expect(tekrar).toHaveValue('none');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect.poll(oku).toEqual({ due_at: null, remind_at: null, repeat_rule: null, repeat_until: null, repeat_day: null });
 });
