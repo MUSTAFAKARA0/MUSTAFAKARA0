@@ -438,6 +438,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} planını güncelledi`, detail: null, tone: 'neutral' };
     case 'platform.lead_updated':
       return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${pick(PLATFORM_LEAD_STATUS, m.old_status)} → ${pick(PLATFORM_LEAD_STATUS, m.new_status)}` : null, tone: 'neutral' };
+    case 'platform.lead_deleted':
+      return { text: 'KARAYS talebini sildi', detail: null, tone: 'warning' };
     case 'platform.settings_updated':
       return { text: 'KARAYS ayarlarını güncelledi', detail: null, tone: 'neutral' };
     case 'subscription.changed':

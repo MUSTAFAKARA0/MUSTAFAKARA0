@@ -23,18 +23,7 @@ export interface CurrentSubscription {
 /** Bu kodla dönen ret, aynı isteğin `confirmed` ile yinelenmesini bekler (metin onay penceresinde gösterilir) */
 export const PLAN_CONFIRM_CODE = 'plan_confirmation_required';
 
-/** TP bekleyen migration'ı uygulanana kadar süren denemede paket değişikliği kapalıdır (form ve sunucu aynı metni kullanır) */
-export const TRIAL_PLAN_UNAVAILABLE = 'Denemedeki ofiste paket değişikliği bu ortamda henüz kapalı (bekleyen migration TP); hiçbir şey değişmez.';
-
-/** IK bekleyen migration'ı uygulanana kadar dönemi ileri alan plan ve deneme işlemi kapalıdır (form ve sunucu aynı metni kullanır) */
-export const PERIOD_PATHS_UNAVAILABLE =
-  'Dönemi ileri alan değişiklik şimdilik kapalı: ücretsiz mi, havaleyle mi olduğunun yazılacağı veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
-
-/** IK bekleyen migration'ı uygulanana kadar ek süresi işleyen ofiste "Ödeme gecikmiş" kapalıdır: eski fonksiyon ek süreyi yeniden başlatırdı */
-export const PAST_DUE_UNAVAILABLE =
-  'Bu ofiste gecikme ek süresi zaten tanındı. Yeniden "Ödeme gecikmiş" atamak şimdilik kapalı: ilk başlangıcı koruyan veritabanı güncellemesi (payment_refund) henüz uygulanmadı. Hiçbir şey değişmedi.';
-
-/** platform_set_org_plan'ın yeni denemeye yazdığı süre */
+/** Veritabanının (platform_set_org_plan_typed) yeni denemeye yazdığı süre */
 export const NEW_TRIAL_DAYS = 14;
 
 export const isAssignable = (s: string | null | undefined): s is AssignableStatus => s === 'trialing' || s === 'active' || s === 'past_due';

@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/format';
 import { EMPTY_PAYMENT, parseExtensionPayment, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { istanbulDay } from '@/modules/billing/istanbul-day';
-import { currentEnd, endedLateNote, initialPlanSelection, isAssignable, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep } from '@/modules/billing/plan-change';
+import { currentEnd, endedLateNote, initialPlanSelection, isAssignable, keptLateStart, movesPeriodForward, PLAN_CONFIRM_CODE, trialEndToKeep } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, presetRenewalDay, renewalDayBounds, renewalEndFromDay, RENEWAL_PRESETS } from '@/modules/billing/subscription-term';
 import type { InitialInvitation } from '@/modules/platform/invitations/service';
 
@@ -25,10 +25,6 @@ interface PlanFormProps {
   renewalAt: string | null;
   /** Dönem sonu geçince ne olur (modules/billing/term-rules.ts) */
   termRule: string;
-  /** platform_change_trial_plan bu ortamda var mı: yoksa süren denemede paket değişikliği kapalıdır */
-  trialPlanReady: boolean;
-  /** platform_set_org_plan_typed bu ortamda var mı: yoksa dönemi ileri alan atama kapalıdır */
-  periodPathsReady: boolean;
   /** Oturum iki adımlı doğrulanmış mı: plan ataması ödemesiz hak açar, yalnız aal2 (sunucu ve veritabanı da denetler) */
   aal2: boolean;
 }
@@ -78,8 +74,6 @@ function PlanFields({
   trialEndsAt,
   renewalAt,
   termRule,
-  trialPlanReady,
-  periodPathsReady,
   aal2,
 }: PlanFormProps) {
   const payment = usePeriodPayment('plan-payment');
@@ -100,13 +94,10 @@ function PlanFields({
   const [refreshing, startTransition] = useTransition();
   const busy = pending || refreshing;
   const keptTrialEnd = trialEndToKeep(existing, sub === 'trialing' ? 'trialing' : 'active', now);
-  const trialPlanClosed = Boolean(keptTrialEnd) && !trialPlanReady;
   const target = isAssignable(sub) ? sub : 'active';
   const forward = !keptTrialEnd && ((sub !== 'active' || Boolean(renewal)) && movesPeriodForward(existing, target, sub === 'active' ? renewalEndFromDay(renewal) : null, now) || payment.forced);
-  const periodClosed = forward && !periodPathsReady;
   const lateStart = keptLateStart(existing, target, now);
   const endedNote = endedLateNote(existing, target);
-  const lateClosed = Boolean(lateStart) && !periodPathsReady;
   const base = end && end.getTime() > now.getTime() ? end : null;
 
   async function apply(confirmed: boolean): Promise<boolean> {
@@ -164,7 +155,7 @@ function PlanFields({
           <option value="past_due">Ödeme gecikmiş</option>
         </Select>
       </Field>
-      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal) || trialPlanClosed || periodClosed || lateClosed}>
+      <Button type="submit" loading={busy} disabled={!aal2 || (sub === 'active' && !renewal)}>
         Uygula
       </Button>
       {!aal2 && (
@@ -174,12 +165,12 @@ function PlanFields({
       )}
       {keptTrialEnd && (
         <p data-testid="plan-trial-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          {trialPlanReady ? `Paket değişse de deneme bitişi korunur (${formatDate(keptTrialEnd)}).` : TRIAL_PLAN_UNAVAILABLE}
+          Paket değişse de deneme bitişi korunur ({formatDate(keptTrialEnd)}).
         </p>
       )}
       {lateStart && (
         <p data-testid="plan-late-kept" className="text-[13px] text-muted-foreground sm:col-span-3">
-          {lateClosed ? PAST_DUE_UNAVAILABLE : lateStart.since && lateStart.since.getTime() > now.getTime() ? `Gecikme ek süresi dönem sonunda (${formatDate(lateStart.since)}) başlar; yeniden seçmek değiştirmez.` : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
+          {lateStart.since && lateStart.since.getTime() > now.getTime() ? `Gecikme ek süresi dönem sonunda (${formatDate(lateStart.since)}) başlar; yeniden seçmek değiştirmez.` : `Gecikme ek süresi yeniden başlamaz; ilk başlangıcı${lateStart.since ? ` (${formatDate(lateStart.since)})` : ''} korunur.`}
         </p>
       )}
       {endedNote && (
@@ -210,13 +201,7 @@ function PlanFields({
       )}
       {forward && aal2 && (
         <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-2" data-testid="plan-period-payment">
-          {periodClosed ? (
-            <p data-testid="plan-period-closed" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground sm:col-span-2">
-              {PERIOD_PATHS_UNAVAILABLE}
-            </p>
-          ) : (
-            payment.fields
-          )}
+          {payment.fields}
         </div>
       )}
       <ConfirmDialog
@@ -332,13 +317,12 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
 }
 
 /** PILOT · deneme (pilot) bitiş tarihi; yalnız abonelik "Deneme" durumundayken gösterilir */
-export function TrialEndForm({ orgId, endsAt, termRule, periodPathsReady }: { orgId: string; endsAt: string | null; termRule: string; periodPathsReady: boolean }) {
+export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsAt: string | null; termRule: string }) {
   const router = useRouter();
   const payment = usePeriodPayment('trial-payment');
   const currentDay = endsAt ? istanbulDay(new Date(endsAt)) : '';
   const [day, setDay] = useState(currentDay);
   const forward = Boolean(day) && (day > currentDay || payment.forced);
-  const periodClosed = forward && !periodPathsReady;
   const [pending, setPending] = useState(false);
   // Kaydettikten sonraki tazeleme formu yeniden kurar (key): bitene kadar kilitli kalır ki arada yazılan tarih sessizce silinmesin
   const [refreshing, startTransition] = useTransition();
@@ -365,18 +349,12 @@ export function TrialEndForm({ orgId, endsAt, termRule, periodPathsReady }: { or
       <Field label="Deneme / pilot bitişi" htmlFor="org-trial-end" hint={`Ödeme alınmaz; en çok 365 gün. ${termRule}`}>
         <Input id="org-trial-end" type="date" value={day} disabled={busy} onChange={(e) => setDay(e.target.value)} required />
       </Field>
-      <Button type="submit" variant="outline" loading={busy} disabled={!day || periodClosed}>
+      <Button type="submit" variant="outline" loading={busy} disabled={!day}>
         Bitişi kaydet
       </Button>
       {forward && (
         <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2" data-testid="trial-period-payment">
-          {periodClosed ? (
-            <p data-testid="trial-period-closed" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground sm:col-span-2">
-              {PERIOD_PATHS_UNAVAILABLE}
-            </p>
-          ) : (
-            payment.fields
-          )}
+          {payment.fields}
         </div>
       )}
     </form>

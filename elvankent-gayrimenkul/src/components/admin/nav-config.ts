@@ -94,7 +94,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { href: '/admin/icerikler', label: 'Blog / İçerikler', icon: 'content', permission: 'content.manage' },
       { href: '/admin/bolgeler', label: 'Bölgeler', icon: 'regions', permission: 'content.manage' },
       { href: '/admin/medya', label: 'Medya', icon: 'media', permission: 'media.manage' },
-      { href: '/admin/seo', label: 'SEO', icon: 'seo', permission: 'seo.manage' },
+      { href: '/admin/seo', label: 'SEO ve yönlendirmeler', icon: 'seo', permission: 'seo.manage' },
     ],
   },
   {

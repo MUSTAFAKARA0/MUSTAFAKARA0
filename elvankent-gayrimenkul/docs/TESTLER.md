@@ -10,6 +10,7 @@
 | Birim | `tests/unit/` | `npm run test:unit` | Node.js 20.9+; çoğu test veritabanı gerektirmez |
 | Güvenlik (RLS, izolasyon, roller) | `tests/security/` | `npm run test:rls` | Yerel Supabase; servis anahtarları ve bazı testlerde `DB_URL` |
 | Uçtan uca | `tests/e2e/` | `npm run test:e2e` | Çalışan uygulama + Supabase; Playwright ve Chromium |
+| Derleme çıktısı | `tests/build/` | `npm run test:build` | Önce `npm run build`; veritabanı gerekmez |
 | Yardımcılar | `tests/support/`, `tests/security/totp.mjs`, `tests/e2e/parts.mjs` | — | Testler tarafından içe aktarılır |
 
 `npm test` yalnızca `test:unit` ve `test:rls` komutlarını sırayla çalıştırır; E2E ayrıdır.
@@ -46,6 +47,12 @@
 - `excel-aktar.test.mjs`: Excel aktarma betiğini komut satırından, çalışma anında üretilen küçük dosyalarla dener ([EXCEL_AKTARMA.md](./EXCEL_AKTARMA.md)).
 - `ilan-aktar-panel.test.mjs`: panelden Excel / CSV ile ilan alma ucunu gerçek oturum ve veritabanıyla dener.
 - Sahip modüllerin testleri: `match-core`, `match-events`, `presentations`, `tasks`, `task-assignment`, `task-visibility`, `task-notify-scope`, `digest`, `crm-analytics`, `activity-integrity`, `assignment-scope`, `sales-pipeline`, `search-criteria`, `subscription-entitlements`, `feature-matrix`, `tenant-hardening`, `platform-admin-mfa` ve diğerleri (tam liste için klasöre bakın).
+
+## Derleme çıktısı testleri (`tests/build/`)
+
+- Çalıştırma: `npm run build` ardından `npm run test:build`. CI'da `quality` işinde her derlemeden sonra koşar.
+- `sayfa-agirligi.test.mjs`: karays.com, ofis ana sayfası, ilan listesi, ilan sayfası, panel özeti ve panel ilan listesinin ilk açılışta indirdiği JavaScript ve CSS'in gzip toplamını ölçer. Sınır 31.12.2026 ölçümünün yaklaşık %3 üstüdür; aşılınca hangi sayfanın kaç KB aştığı yazılır. Artış bilerek yapıldıysa sınır aynı PR'da yükseltilir. Görsel, yazı tipi, HTML ve sonradan yüklenen parçalar ölçülmez.
+- `gsap-telif-ciktisi.test.mjs`, `karay-yasal-kanonik.test.mjs`: derlenmiş parçalardaki lisans bildirimleri ve yasal sayfaların adresi.
 
 ## Uçtan uca testler (`tests/e2e/`)
 

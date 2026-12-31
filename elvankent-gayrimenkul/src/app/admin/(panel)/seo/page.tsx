@@ -24,7 +24,7 @@ import { officeSiteHost, officeSiteHref, SITE_ADDRESS_MISSING_HINT } from '@/mod
 import { requirePagePermission } from '@/platform/auth/session';
 import { getTenant } from '@/platform/tenant/tenant';
 
-export const metadata: Metadata = { title: 'SEO' };
+export const metadata: Metadata = { title: 'SEO ve yönlendirmeler' };
 
 export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>) {
   const ctx = await requirePagePermission('seo.manage');
@@ -52,7 +52,7 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
   return (
     <>
       <AdminPageHeader
-        title="SEO"
+        title="SEO ve yönlendirmeler"
         description="Arama motorlarında ve sosyal medyada sitenizin nasıl görüneceği. İlan, blog ve bölge sayfalarının SEO alanları kendi düzenleyicilerindedir."
       />
       {/* SEO de site taslağının parçasıdır: ayrı yayın düğmesi yok; yayın Site yönetimindedir */}
@@ -71,7 +71,11 @@ export default async function SeoPage({ searchParams }: PageProps<'/admin/seo'>)
             <Link href="/admin/site" className="font-semibold text-primary hover:underline">
               Site yönetimi
             </Link>
-            &apos;ni kullanın.
+            &apos;ni kullanın. Sitenin arama motorlarına açık ya da kapalı olması{' '}
+            <Link href="/admin/site/seo" className="font-semibold text-primary hover:underline">
+              SEO görünürlüğü
+            </Link>{' '}
+            sekmesindedir.
           </>
         ) : (
           'Yayınlama yetkisi ofis yöneticisindedir.'

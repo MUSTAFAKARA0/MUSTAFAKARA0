@@ -186,19 +186,6 @@ test('ABO-3: billing.manage olmayan yönetici bağlantıyı görmez, sayfaya gir
   await expect(page).toHaveURL(/\/admin\/yetkisiz\?izin=billing\.manage/);
 });
 
-test('PAY-6: ödeme bilgisinin yazılacağı yer yoksa uzatma kapalıdır ve nedeni yazar', async ({ page }) => {
-  test.skip(S.typeReady || !S.pxReady, 'extension_type uygulanmış: uzatma açık');
-  await platformLogin(page);
-  await page.goto(`/platform/organizasyonlar/${S.orgId}`);
-  const panel = page.locator('#odemeler');
-  await expect(panel.getByTestId('extension-type-unavailable')).toContainText('extension_type');
-  await expect(panel.getByTestId('extension-form')).toHaveCount(0);
-  await expect(panel.getByRole('button', { name: 'Dönemi uzat' })).toHaveCount(0);
-  await page.goto('/platform/odemeler?tur=payment_succeeded');
-  await expect(page.getByRole('heading', { name: 'Ödeme olayları' })).toBeVisible();
-  await expect(page.getByTestId('extension-read-failed')).toHaveCount(0);
-});
-
 test('PAY-1: süper yönetici (aal2) dönemi uzatır; olay listede; genel liste, süzgeç ve ödeme modu kartı', async ({ page }) => {
   test.skip(!S.typeReady, 'extension_type (bekleyen migration) uygulanmamış');
   test.setTimeout(120_000);

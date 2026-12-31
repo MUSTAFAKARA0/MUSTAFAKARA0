@@ -4,13 +4,13 @@ import { setOrganizationSiteOnly } from '@/app/actions/platform';
 
 /**
  * Konsol › Organizasyon › "Yalnız site ve ilan": ofis bazında açılır (varsayılan kapalı). Karar veritabanındadır
- * (platform_set_site_only): kayıt varsa açmaz, hiçbir kayıt silmez, işlem kaydı yazar. Geçiş uygulanmamışsa düğme yoktur.
+ * (platform_set_site_only): kayıt varsa açmaz, hiçbir kayıt silmez, işlem kaydı yazar. Durum okunamazsa düğme yoktur.
  */
 export function SiteOnlyCard({ orgId, orgName, available, enabled }: { orgId: string; orgName: string; available: boolean; enabled: boolean }) {
   return (
     <div className="space-y-3 text-[13.5px]" data-testid="site-only" data-state={!available ? 'unavailable' : enabled ? 'on' : 'off'}>
       {!available ? (
-        <p className="text-muted-foreground">Bu kip henüz kullanılamıyor: veritabanı güncellemesi uygulanmamış.</p>
+        <p className="text-muted-foreground">Kipin durumu okunamadı; sayfayı yenileyin.</p>
       ) : (
         <>
           <Badge variant={enabled ? 'warning' : 'neutral'}>{enabled ? 'Açık' : 'Kapalı'}</Badge>

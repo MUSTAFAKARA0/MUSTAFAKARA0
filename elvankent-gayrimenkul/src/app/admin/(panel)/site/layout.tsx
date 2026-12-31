@@ -23,7 +23,7 @@ const TABS = [
   { slug: 'footer', label: 'Alt bölüm' },
   { slug: 'menu', label: 'Menü' },
   { slug: 'sayfalar', label: 'Sayfalar' },
-  { slug: 'seo', label: 'SEO' },
+  { slug: 'seo', label: 'SEO görünürlüğü' },
   { slug: 'iletisim', label: 'İletişim' },
   { slug: 'alan-adi', label: 'Alan Adı' },
   { slug: 'gecmis', label: 'Geçmiş' },

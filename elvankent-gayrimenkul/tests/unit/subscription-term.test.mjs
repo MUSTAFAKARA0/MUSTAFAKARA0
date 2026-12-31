@@ -1,6 +1,6 @@
 /**
  * Abonelik dönemi (ST): konsoldan elle "Aktif" atamada dönem sonu (src/modules/billing/subscription-term.ts), plan atama
- * eylem gövdesi (src/modules/billing/plan-assign.ts; sahte istemciyle: aal2 şartı, yeni kod + eski veritabanı PGRST202) ve
+ * eylem gövdesi (src/modules/billing/plan-assign.ts; sahte istemciyle: aal2 şartı, veritabanı fonksiyonu yanıt vermezse) ve
  * konsolun süresiz aktif abonelik uyarısı. Veritabanı tarafı tests/security/subscription-term.test.mjs (ST-01…08) ile sınanır.
  */
 import { describe, test } from 'node:test';
@@ -119,14 +119,11 @@ describe('ST plan atama eylemi (sahte istemci)', () => {
     assert.deepEqual(calls, []);
   });
 
-  test('D-5 yeni kod + eski veritabanı (PGRST202): açık hata, dönemi ileri almayan atama iki fonksiyonu sırayla yoklar, başka yazım yok', async () => {
-    const { session, calls } = fakeSession('aal2', { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.platform_set_org_plan(p_org, p_plan, p_renewal_at, p_status) in the schema cache' } });
+  test('D-5 veritabanı fonksiyonu yoksa (PGRST202): hata döner, eski fonksiyona düşülmez, başka yazım yok', async () => {
+    const { session, calls } = fakeSession('aal2', { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
     const res = await runAction(() => assignOrganizationPlan(session, { orgId: ORG, plan: 'profesyonel', status: 'active', renewalDay: '2027-02-15', readCurrent: ILERI_DEGIL }, NOW));
     assert.equal(res.ok, false);
-    assert.equal(res.code, 'renewal_unavailable');
-    assert.match(res.error, /bekleyen migration ST/);
-    const args = { p_org: ORG, p_plan: 'profesyonel', p_status: 'active', p_renewal_at: '2027-02-15T20:59:59.000Z' };
-    assert.deepEqual(calls, [['rpc', 'platform_set_org_plan_typed', args], ['rpc', 'platform_set_org_plan', args]]);
+    assert.deepEqual(calls, [['rpc', 'platform_set_org_plan_typed', { p_org: ORG, p_plan: 'profesyonel', p_status: 'active', p_renewal_at: '2027-02-15T20:59:59.000Z' }]]);
   });
 
   test('aal2: Aktif dönem sonuyla, deneme dönem sonusuz gider; veritabanı reddi anlaşılır iletilir', async () => {
@@ -166,7 +163,6 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     const mod = read('src/modules/billing/plan-assign.ts');
     assert.match(mod, /session\.mfa\.aal !== 'aal2'/);
     assert.match(mod, /p_renewal_at: renewalAt/);
-    assert.match(mod, /PGRST202/);
   });
 
   test('plan formu: Aktif seçiliyken dönem sonu alanı (zorunlu) ve 1 ay / 1 yıl kısayolu', () => {
@@ -184,7 +180,7 @@ describe('ST konsol: elle "Aktif" atama dönem sonu yazar; süresiz abonelikler 
     assert.match(form, /max=\{bounds\.max\}/);
     // O-1: aal1 oturumda form gönderilemez, neden yazılır
     assert.match(form, /data-testid="plan-aal2-required"/);
-    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\) \|\| trialPlanClosed \|\| periodClosed \|\| lateClosed\}/);
+    assert.match(form, /disabled=\{!aal2 \|\| \(sub === 'active' && !renewal\)\}/);
   });
 
   test('organizasyon sayfası süresiz aktif aboneliği uyarır ve dönem sonunu gösterir', () => {
