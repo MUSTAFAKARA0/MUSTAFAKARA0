@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270623000001_fee_currency.sql
--- Kaynak özeti (sha256): dae90a3f7bc2c0749cb87115682673264f5827447bfc8665b8033b72629cd5ab
+-- Kaynak özeti (sha256): 2da3ed89c3010bb8b5b5ba67ccd84e82984e0069abac7cfa7a2aed6975aa6103
 -- Sayılar: 91 tablo, 335 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -24266,8 +24266,6 @@ GRANT SELECT ON TABLE public.neighborhood_aliases TO authenticated;
 -- Name: SEQUENCE neighborhood_aliases_id_seq; Type: ACL; Schema: public; Owner: -
 --
 
-GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO anon;
-GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO service_role;
 
 --

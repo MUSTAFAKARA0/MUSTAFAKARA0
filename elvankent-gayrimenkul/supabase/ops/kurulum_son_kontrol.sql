@@ -5,7 +5,7 @@
 --   Supabase › SQL Editor › New query › yapıştır › Run
 --   psql: PGOPTIONS='-c default_transaction_read_only=on' psql "$DB_URL" -X -f supabase/ops/kurulum_son_kontrol.sql
 --
--- 1. satır TAMAM ise tablo, işlev, güvenlik kuralı, tetikleyici, tür, yetki ve dosya kovaları depodakiyle birebirdir.
+-- 1. satır TAMAM ise tablo, sıra, işlev, güvenlik kuralı, tetikleyici, tür, yetki ve dosya kovaları depodakiyle birebirdir.
 -- Değilse alttaki satırlar farkı adıyla yazar: EKSİK (depoda var, burada yok), FARKLI, FAZLA (burada var, depoda yok).
 -- Kayıt içeriği okunmaz; yalnız şema adları ve sayılar döner.
 --
@@ -515,6 +515,32 @@ with beklenen(ozet, tur, ad) as (
   ('c47635fcf09e5e1cd29492360247c5ef', 'kural', 'subscriptions · subscriptions_member_read'),
   ('b4888f709a954382db57444c62bd17e6', 'kural', 'task_events · task_events_read'),
   ('36c2214e0d42059248946c205f9443da', 'kural', 'tasks · tasks_read'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'audit_logs_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'cities_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'collection_events_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'digest_runs_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'districts_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'features_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'lead_activities_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'lead_stage_events_id_seq'),
+  ('2e0f25b683c20996dc2685bf6692b116', 'sıra', 'location_anchors_id_seq'),
+  ('9f9ff0285da9d23aacbd77c43561eb92', 'sıra', 'location_data_log_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'match_event_history_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'match_refresh_failures_id_seq'),
+  ('2e0f25b683c20996dc2685bf6692b116', 'sıra', 'media_file_queue_id_seq'),
+  ('9f9ff0285da9d23aacbd77c43561eb92', 'sıra', 'neighborhood_aliases_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'neighborhoods_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'notifications_id_seq'),
+  ('9f9ff0285da9d23aacbd77c43561eb92', 'sıra', 'organization_member_invite_sends_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'privacy_erasure_ledger_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'property_events_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'property_price_history_id_seq'),
+  ('9f9ff0285da9d23aacbd77c43561eb92', 'sıra', 'property_public_prices_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'property_types_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'redirects_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'search_criteria_events_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'search_criteria_locations_id_seq'),
+  ('54f6223d38bee9763e8843a7c08cc4a1', 'sıra', 'task_events_id_seq'),
   ('a54ad497c44b80cfd88dcf57b585c50c', 'tablo', 'appointments'),
   ('87187fe6c8491f2194d45a2f2ca30210', 'tablo', 'audit_logs'),
   ('de9e2e15e2789f62f6da7c097af0d071', 'tablo', 'audit_platform_actors'),
@@ -833,6 +859,17 @@ olan(ozet, tur, ad) as (
                (select string_agg(r || has_table_privilege(r, c.oid, 'delete'), ',' order by r) from roller))
         from pg_class c
        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+      union all
+      select 'sıra', c.relname,
+             (select string_agg(r || y || has_sequence_privilege(r, c.oid, y), ',' order by r, y) from roller, unnest(array['usage', 'select', 'update']) y)
+        from pg_class c
+       where c.relnamespace = 'public'::regnamespace and c.relkind = 'S'
+      union all
+      -- Depoda böyle bir satır yoktur: görünürse FAZLA yazar
+      select 'tablo yetkisi', c.relname || ' · ' || r || ' ' || y, 'var'
+        from pg_class c, roller, unnest(array['truncate', 'references', 'trigger']) y
+       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+         and r <> 'service_role' and has_table_privilege(r, c.oid, y)
       union all
       select 'kural', y.schemaname || '.' || y.tablename || ' · ' || y.policyname,
              concat_ws('|', y.permissive, y.roles::text, y.cmd, y.qual, y.with_check)
