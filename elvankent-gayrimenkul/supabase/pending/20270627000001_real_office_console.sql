@@ -30,7 +30,8 @@ declare
   v_grant public.org_feature_grants%rowtype;
   v_marked boolean;
 begin
-  if not (coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2') then
+  perform public.assert_super_admin();
+  if (select public.session_aal()) is distinct from 'aal2' then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   -- Aynı ofiste iki işlem sıraya girer; işaret kilitten SONRA okunur

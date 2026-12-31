@@ -20,7 +20,7 @@ begin
     raise exception 'DUR: şema sürümü % — en az 20261018000001 gerekir', surum;
   end if;
   if not (to_regclass('public.org_feature_grants') is not null
-            and to_regprocedure('public.is_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
+            and to_regprocedure('public.assert_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
             and to_regprocedure('public.platform_admin_mfa_required()') is not null
             and to_regprocedure('public.log_security_event(uuid,text,uuid,text,text,text,jsonb,text)') is not null) then
     raise exception 'DUR: feature_matrix ya da platform_admin_mfa uygulanmamış (01''in 2. satırı)';
@@ -45,7 +45,8 @@ declare
   v_grant public.org_feature_grants%rowtype;
   v_marked boolean;
 begin
-  if not (coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2') then
+  perform public.assert_super_admin();
+  if (select public.session_aal()) is distinct from 'aal2' then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   -- Aynı ofiste iki işlem sıraya girer; işaret kilitten SONRA okunur
@@ -88,7 +89,7 @@ do $kontrol$
 begin
   if not (exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.platform_set_real_office(uuid,text,boolean)')
               and p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2df4741451f230c4b4f7d7fc7a6392e0')
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2af869e039044e11b84298742e389d27')
           and (case when to_regprocedure('public.platform_set_real_office(uuid,text,boolean)') is null then false else
               has_function_privilege('authenticated', to_regprocedure('public.platform_set_real_office(uuid,text,boolean)'), 'execute')
               and not has_function_privilege('anon', to_regprocedure('public.platform_set_real_office(uuid,text,boolean)'), 'execute')

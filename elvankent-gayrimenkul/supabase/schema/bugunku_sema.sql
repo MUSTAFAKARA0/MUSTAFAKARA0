@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270627000001_real_office_console.sql
--- Kaynak özeti (sha256): e2fd3e7237b35848a82119465f5146b4e668192fdae6e8176aa4939d2e6b3ec9
+-- Kaynak özeti (sha256): dfcc0fa1f3455cbe1559ae38de50bd2a5ba20566fd66dbdbc0b9a6f38ee6c941
 -- Sayılar: 91 tablo, 336 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -9731,7 +9731,8 @@ declare
   v_grant public.org_feature_grants%rowtype;
   v_marked boolean;
 begin
-  if not (coalesce((select public.is_super_admin()), false) and (select public.session_aal()) = 'aal2') then
+  perform public.assert_super_admin();
+  if (select public.session_aal()) is distinct from 'aal2' then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   -- Aynı ofiste iki işlem sıraya girer; işaret kilitten SONRA okunur

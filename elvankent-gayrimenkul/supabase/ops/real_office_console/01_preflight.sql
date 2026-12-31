@@ -10,11 +10,11 @@ select sira, kontrol, deger, durum from (
               then 'TAMAM (bu betik sürümü DEĞİŞTİRMEZ)' else 'DUR: şema sürümü en az 20261018000001 olmalı' end as durum
   union all
   select 2, 'Gerekli: feature_matrix ve platform_admin_mfa nesneleri; log_security_event(8)', (to_regclass('public.org_feature_grants') is not null
-            and to_regprocedure('public.is_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
+            and to_regprocedure('public.assert_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
             and to_regprocedure('public.platform_admin_mfa_required()') is not null
             and to_regprocedure('public.log_security_event(uuid,text,uuid,text,text,text,jsonb,text)') is not null)::text,
          case when (to_regclass('public.org_feature_grants') is not null
-            and to_regprocedure('public.is_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
+            and to_regprocedure('public.assert_super_admin()') is not null and to_regprocedure('public.session_aal()') is not null
             and to_regprocedure('public.platform_admin_mfa_required()') is not null
             and to_regprocedure('public.log_security_event(uuid,text,uuid,text,text,text,jsonb,text)') is not null)
               then 'TAMAM' else 'DUR: önce feature_matrix ve platform_admin_mfa runbook''ları' end

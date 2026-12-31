@@ -8,7 +8,7 @@ select sira, kontrol, deger, durum from (
   select 1 as sira, 'Fonksiyon: security definer, boş search_path, gövde özeti' as kontrol, (to_regprocedure('public.platform_set_real_office(uuid,text,boolean)') is not null)::text as deger,
          case when exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.platform_set_real_office(uuid,text,boolean)')
               and p.prosecdef and p.proconfig @> array['search_path=""']
-              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2df4741451f230c4b4f7d7fc7a6392e0') then 'TAMAM' else 'HATA' end as durum
+              and md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) = '2af869e039044e11b84298742e389d27') then 'TAMAM' else 'HATA' end as durum
   union all
   select 2, 'Yetki: yalnız authenticated (içeride süper yönetici ve aal2 denetimi); PUBLIC, anon, service_role yok', ((case when to_regprocedure('public.platform_set_real_office(uuid,text,boolean)') is null then false else
               has_function_privilege('authenticated', to_regprocedure('public.platform_set_real_office(uuid,text,boolean)'), 'execute')
