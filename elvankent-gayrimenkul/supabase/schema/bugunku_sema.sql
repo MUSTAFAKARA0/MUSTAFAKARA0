@@ -2,9 +2,9 @@
 -- BUGÜNKÜ ŞEMA (yalnız okumak için). ELLE DEĞİŞTİRMEYİN, HİÇBİR VERİTABANINDA ÇALIŞTIRMAYIN.
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
--- Kaynak: 96 dosya (supabase/migrations: 31, supabase/pending: 65); sonuncusu 20270624000001_listing_embeds.sql
--- Kaynak özeti (sha256): 93f79769e3d916abb2b9157c32fb53e7a5fd8bc160b05ffd9ed32f48a3ae16cb
--- Sayılar: 91 tablo, 335 işlev, 159 güvenlik kuralı, 180 tetikleyici
+-- Kaynak: 97 dosya (supabase/migrations: 31, supabase/pending: 66); sonuncusu 20270625000001_task_repeat.sql
+-- Kaynak özeti (sha256): 3d5070bddc7f018c8653a1a2fcafda2b30c7ba7e93f611f3775802e4b64e531b
+-- Sayılar: 91 tablo, 337 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
 -- dosyasıyla yapılır (docs/VERITABANI_YAYIN_SURECI.md); canlı veritabanı bu dökümden geride olabilir.
@@ -1026,14 +1026,49 @@ CREATE TABLE public.tasks (
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    repeat_rule text,
+    repeat_until date,
+    repeat_day smallint,
+    repeat_next uuid,
     CONSTRAINT tasks_all_day_needs_due CHECK (((NOT all_day) OR (due_at IS NOT NULL))),
     CONSTRAINT tasks_done_consistent CHECK (((status = 'done'::text) = (completed_at IS NOT NULL))),
     CONSTRAINT tasks_notes_check CHECK (((notes IS NULL) OR (char_length(notes) <= 2000))),
     CONSTRAINT tasks_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text]))),
     CONSTRAINT tasks_remind_window CHECK (((remind_at IS NULL) OR (due_at IS NULL) OR (remind_at <= (due_at + '2 days'::interval)))),
+    CONSTRAINT tasks_repeat_consistent CHECK (
+CASE
+    WHEN (repeat_rule IS NULL) THEN ((repeat_until IS NULL) AND (repeat_day IS NULL))
+    ELSE ((due_at IS NOT NULL) AND ((repeat_rule = 'monthly'::text) = (repeat_day IS NOT NULL)))
+END),
+    CONSTRAINT tasks_repeat_day_check CHECK (((repeat_day >= 1) AND (repeat_day <= 31))),
+    CONSTRAINT tasks_repeat_rule_check CHECK ((repeat_rule = ANY (ARRAY['daily'::text, 'weekly'::text, 'monthly'::text]))),
     CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['open'::text, 'done'::text, 'cancelled'::text]))),
     CONSTRAINT tasks_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 120)))
 );
+
+--
+-- Name: COLUMN tasks.repeat_rule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_rule IS 'Tekrar: daily, weekly, monthly; boşsa tek seferlik. Görev tamamlanınca sıradaki tek görev açılır (crm_set_task_status)';
+
+--
+-- Name: COLUMN tasks.repeat_until; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_until IS 'Tekrarın son günü (İstanbul, dahil). Boşsa süresiz';
+
+--
+-- Name: COLUMN tasks.repeat_day; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_day IS 'Aylık tekrarda ayın günü; kısa ayda ayın son gününe çekilir, sonraki ay yine bu gün';
+
+--
+-- Name: COLUMN tasks.repeat_next; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_next IS 'Bu görev tamamlanınca açılan görevin kimliği. Yabancı anahtar değildir: silinen görev bu satırı değiştirmez';
 
 --
 -- Name: _crm_task_event(public.tasks, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
@@ -1046,6 +1081,55 @@ CREATE FUNCTION public._crm_task_event(p_task public.tasks, p_action text, p_cha
   insert into public.task_events (organization_id, task_id, version, action, changes, changed_by)
   values (p_task.organization_id, p_task.id, p_task.version, p_action, coalesce(p_changes, '{}'::jsonb), (select auth.uid()))
   on conflict (task_id, version) do nothing;
+$$;
+
+--
+-- Name: _crm_task_repeat(public.tasks); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public._crm_task_repeat(p_task public.tasks) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  n public.tasks;
+  v_due timestamptz;
+begin
+  if p_task.organization_id not in (select public.crm_task_org_ids(true))
+     or (coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false)
+         and not coalesce((select e.can_write from public.org_entitlement_core(p_task.organization_id) e), false)) then
+    return jsonb_build_object('state', 'restricted');
+  end if;
+  v_due := public.crm_task_next_due(p_task.due_at, p_task.all_day, p_task.repeat_rule, p_task.repeat_day, now());
+  -- tasks_guard son tarihi ve hatırlatmayı 5 yılla sınırlar; hatırlatma son tarihten en çok 2 gün sonradır
+  if v_due is null or public.crm_local_date(v_due) > p_task.repeat_until or v_due > now() + interval '5 years' - interval '3 days' then
+    return jsonb_build_object('state', 'ended');
+  end if;
+  if p_task.customer_id is not null then
+    perform 1 from public.customers c where c.id = p_task.customer_id for share;
+    if exists (select 1 from public.customers c where c.id = p_task.customer_id
+                 and (c.deleted_at is not null or c.anonymized_at is not null or c.merged_into is not null)) then
+      return jsonb_build_object('state', 'customer');
+    end if;
+  end if;
+
+  insert into public.tasks (organization_id, title, notes, due_at, all_day, remind_at, priority, assigned_to, customer_id, lead_id, property_id,
+                            created_by, repeat_rule, repeat_until, repeat_day)
+  values (p_task.organization_id, p_task.title, p_task.notes, v_due, p_task.all_day, p_task.remind_at + (v_due - p_task.due_at), p_task.priority,
+          -- Sorumlu artık etkin üye değilse görev atanmamış açılır (sahip ve yönetici görür)
+          case when public.crm_task_assignable(p_task.organization_id, p_task.assigned_to) then p_task.assigned_to end,
+          p_task.customer_id,
+          -- Silinmiş talep ve ilanın bağı taşınmaz; randevu tek seferliktir, hiç taşınmaz
+          (select l.id from public.leads l where l.id = p_task.lead_id and l.organization_id = p_task.organization_id and l.deleted_at is null
+              and l.customer_id is not distinct from p_task.customer_id),
+          (select p.id from public.properties p where p.id = p_task.property_id and p.organization_id = p_task.organization_id and p.deleted_at is null),
+          p_task.created_by, p_task.repeat_rule, p_task.repeat_until, p_task.repeat_day)
+  returning * into n;
+  perform public._crm_task_event(n, 'created',
+    jsonb_build_object('repeated', true, 'status', n.status, 'priority', n.priority, 'assigned_to', n.assigned_to, 'due_at', n.due_at, 'all_day', n.all_day,
+      'repeat_rule', n.repeat_rule));
+  return jsonb_build_object('state', 'opened', 'id', n.id, 'due_at', n.due_at, 'all_day', n.all_day);
+end;
 $$;
 
 --
@@ -4300,7 +4384,7 @@ $$;
 CREATE FUNCTION public.crm_save_task(p_id uuid, p_version integer, p_request uuid, p_data jsonb) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    AS $$
+    AS $_$
 declare
   v_uid uuid := (select auth.uid());
   r public.tasks;
@@ -4320,7 +4404,7 @@ begin
   end if;
   for k in select jsonb_object_keys(p_data) loop
     if k not in ('organization_id', 'title', 'notes', 'due_at', 'all_day', 'remind_at', 'priority', 'assigned_to', 'customer_id',
-                 'lead_id', 'property_id', 'appointment_id') then
+                 'lead_id', 'property_id', 'appointment_id', 'repeat_rule', 'repeat_until') then
       raise exception 'invalid_task' using errcode = '22023', hint = 'Bilinmeyen alan: ' || k;
     end if;
   end loop;
@@ -4396,11 +4480,38 @@ begin
     if p_data ? 'lead_id' then r.lead_id := (p_data ->> 'lead_id')::uuid; end if;
     if p_data ? 'property_id' then r.property_id := (p_data ->> 'property_id')::uuid; end if;
     if p_data ? 'appointment_id' then r.appointment_id := (p_data ->> 'appointment_id')::uuid; end if;
+    if p_data ? 'repeat_rule' then r.repeat_rule := p_data ->> 'repeat_rule'; end if;
+    if p_data ? 'repeat_until' then
+      -- Yalnız YYYY-AA-GG: date türü 'infinity' ve 'tomorrow' gibi değerleri de kabul eder
+      if (p_data ->> 'repeat_until') !~ '^\d{4}-\d{2}-\d{2}$' or (p_data ->> 'repeat_until')::date > date '2100-12-31' then
+        raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitiş tarihi geçersiz.';
+      end if;
+      r.repeat_until := (p_data ->> 'repeat_until')::date;
+    end if;
   exception when invalid_text_representation or datetime_field_overflow or invalid_datetime_format or cannot_coerce then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Geçersiz değer.';
   end;
   if r.title is null or char_length(btrim(r.title)) = 0 then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Görev başlığı yazın.';
+  end if;
+
+  -- Tekrar: son tarih zorunlu. Aylıkta ayın günü saklanır (31 → 28 Şubat → 31 Mart); son tarih günü değişirse yeni gün geçerlidir
+  if r.repeat_rule is null then
+    r.repeat_until := null;
+    r.repeat_day := null;
+  else
+    if r.due_at is null then
+      raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarlayan görev için son tarih seçin.';
+    end if;
+    if p_data ? 'repeat_until' and r.repeat_until < public.crm_local_date(r.due_at) then
+      raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitişi son tarihten önce olamaz.';
+    end if;
+    if r.repeat_rule <> 'monthly' then
+      r.repeat_day := null;
+    elsif p_id is null or o.repeat_rule is distinct from 'monthly'
+          or public.crm_local_date(r.due_at) is distinct from public.crm_local_date(o.due_at) then
+      r.repeat_day := extract(day from public.crm_local_date(r.due_at));
+    end if;
   end if;
 
   -- Atama yetkisi: sorumluyu serbestçe belirlemek YALNIZ sahip / yöneticidedir ("Tümü" görünürlüğü devretme hakkı vermez).
@@ -4452,14 +4563,15 @@ begin
       insert into public.tasks select r.*;
       select * into r from public.tasks t where t.id = r.id;
       perform public._crm_task_event(r, 'created',
-        jsonb_build_object('status', r.status, 'priority', r.priority, 'assigned_to', r.assigned_to, 'due_at', r.due_at, 'all_day', r.all_day));
+        jsonb_build_object('status', r.status, 'priority', r.priority, 'assigned_to', r.assigned_to, 'due_at', r.due_at, 'all_day', r.all_day)
+        || case when r.repeat_rule is null then '{}'::jsonb else jsonb_build_object('repeat_rule', r.repeat_rule) end);
       return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'created');
     end if;
 
     update public.tasks t set
       title = r.title, notes = r.notes, due_at = r.due_at, all_day = r.all_day, remind_at = r.remind_at, priority = r.priority,
       assigned_to = r.assigned_to, customer_id = r.customer_id, lead_id = r.lead_id, property_id = r.property_id,
-      appointment_id = r.appointment_id
+      appointment_id = r.appointment_id, repeat_rule = r.repeat_rule, repeat_until = r.repeat_until, repeat_day = r.repeat_day
      where t.id = r.id;
     select * into r from public.tasks t where t.id = p_id;
   exception
@@ -4482,10 +4594,12 @@ begin
   if r.lead_id is distinct from o.lead_id then v_changes := v_changes || jsonb_build_object('lead_id', jsonb_build_array(o.lead_id, r.lead_id)); end if;
   if r.property_id is distinct from o.property_id then v_changes := v_changes || jsonb_build_object('property_id', jsonb_build_array(o.property_id, r.property_id)); end if;
   if r.appointment_id is distinct from o.appointment_id then v_changes := v_changes || jsonb_build_object('appointment_id', jsonb_build_array(o.appointment_id, r.appointment_id)); end if;
+  if r.repeat_rule is distinct from o.repeat_rule then v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(o.repeat_rule, r.repeat_rule)); end if;
+  if r.repeat_until is distinct from o.repeat_until then v_changes := v_changes || jsonb_build_object('repeat_until', jsonb_build_array(o.repeat_until, r.repeat_until)); end if;
   perform public._crm_task_event(r, 'updated', v_changes);
   return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated');
 end;
-$$;
+$_$;
 
 --
 -- Name: crm_scope_guard(); Type: FUNCTION; Schema: public; Owner: -
@@ -4612,9 +4726,22 @@ declare
   v_uid uuid := (select auth.uid());
   r public.tasks;
   v_from text;
+  v_repeat jsonb;
+  v_changes jsonb;
+  n public.tasks;
+  v_son public.tasks;
+  v_from_rule text;
+  v_next uuid;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
+  end if;
+  -- Tekrarlayan görevde müşteri satırı görevden ÖNCE kilitlenir (müşteri silme / birleştirme de bu sırayla kilitler)
+  if p_status <> 'cancelled' then
+    perform 1 from public.customers c
+      where c.id = (select t.customer_id from public.tasks t where t.id = p_id and t.repeat_rule is not null
+                       and t.organization_id in (select public.crm_task_org_ids(false)))
+      for share;
   end if;
   select * into r from public.tasks t where t.id = p_id for update;
   if r.id is null or not public.has_org_permission(r.organization_id, 'leads.update')
@@ -4642,11 +4769,52 @@ begin
     end if;
   end if;
   v_from := r.status;
-  update public.tasks t set status = p_status where t.id = r.id;
+  v_changes := jsonb_build_object('status', jsonb_build_array(v_from, p_status));
+  if p_status = 'done' and v_from = 'open' and r.repeat_rule is not null then
+    -- Sıradaki tek görev, tamamlamayla aynı işlemde açılır; görev satırı kilitli olduğu için ikinci kez açılamaz
+    v_repeat := public._crm_task_repeat(r);
+    r.repeat_next := (v_repeat ->> 'id')::uuid;
+  elsif p_status = 'open' and r.repeat_next is not null then
+    -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
+    --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
+    --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, ondan sonraki kapanmış görevler sonradan açılırsa tekrarlanmaz
+    --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
+    delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
+    select * into n from public.tasks t where t.id = r.repeat_next for update;
+    v_son := n;
+    while v_son.status <> 'open' and v_son.repeat_next is not null loop
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next for update;
+    end loop;
+    if n.id is null then
+      v_repeat := jsonb_build_object('state', 'undone');
+    elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
+      v_repeat := jsonb_build_object('state', 'resumed');
+      while n.id is not null loop
+        v_next := n.repeat_next;
+        if n.repeat_rule is not null then
+          v_from_rule := n.repeat_rule;
+          update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+          perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+        end if;
+        select * into n from public.tasks t where t.id = v_next;
+      end loop;
+    else
+      v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
+      v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
+      r.repeat_rule := null;
+      r.repeat_until := null;
+      r.repeat_day := null;
+    end if;
+    r.repeat_next := null;
+  end if;
+  update public.tasks t set status = p_status, repeat_rule = r.repeat_rule, repeat_until = r.repeat_until, repeat_day = r.repeat_day,
+         repeat_next = r.repeat_next
+   where t.id = r.id;
   select * into r from public.tasks t where t.id = p_id;
-  perform public._crm_task_event(r, case p_status when 'done' then 'completed' when 'cancelled' then 'cancelled' else 'reopened' end,
-    jsonb_build_object('status', jsonb_build_array(v_from, p_status)));
-  return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated', 'task_status', r.status);
+  perform public._crm_task_event(r, case p_status when 'done' then 'completed' when 'cancelled' then 'cancelled' else 'reopened' end, v_changes);
+  return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated', 'task_status', r.status)
+    || case when v_repeat is null then '{}'::jsonb else jsonb_build_object('repeat', v_repeat - 'id') end;
 end;
 $$;
 
@@ -4829,6 +4997,36 @@ CREATE FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) RETURNS bool
   select p_user is not null and exists (
     select 1 from public.organization_members m
      where m.organization_id = p_org and m.user_id = p_user and m.status = 'active');
+$$;
+
+--
+-- Name: crm_task_next_due(timestamp with time zone, boolean, text, smallint, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  with d as (
+    select (p_due at time zone 'Europe/Istanbul') as due, public.crm_local_date(p_now) as today,
+           case p_rule when 'daily' then 1 when 'weekly' then 7 end as step
+  ), k as (
+    select d.due, d.today, d.step, greatest(1, case
+             when p_rule = 'monthly' then (extract(year from d.today) * 12 + extract(month from d.today)) - (extract(year from d.due) * 12 + extract(month from d.due))
+             else (d.today - d.due::date) / d.step end)::integer as n
+      from d
+  ), aday as (
+    select case when p_rule = 'monthly' then
+             (select make_date(extract(year from m.ilk)::integer, extract(month from m.ilk)::integer,
+                       least(coalesce(p_day, extract(day from k.due))::integer, extract(day from m.ilk + interval '1 month' - interval '1 day')::integer))
+                from (select date_trunc('month', k.due) + make_interval(months => k.n + e.i) as ilk) m)
+             else k.due::date + k.step * (k.n + e.i) end as gun, k.due::time as saat, k.today
+      from k cross join generate_series(0, 1) as e(i)
+  )
+  select min((a.gun + a.saat) at time zone 'Europe/Istanbul')
+    from aday a
+   where p_rule in ('daily', 'weekly', 'monthly')
+     and case when p_all_day then a.gun >= a.today else (a.gun + a.saat) at time zone 'Europe/Istanbul' > p_now end;
 $$;
 
 --
@@ -21256,6 +21454,13 @@ REVOKE ALL ON FUNCTION public._crm_task_event(p_task public.tasks, p_action text
 GRANT ALL ON FUNCTION public._crm_task_event(p_task public.tasks, p_action text, p_changes jsonb) TO service_role;
 
 --
+-- Name: FUNCTION _crm_task_repeat(p_task public.tasks); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public._crm_task_repeat(p_task public.tasks) FROM PUBLIC;
+GRANT ALL ON FUNCTION public._crm_task_repeat(p_task public.tasks) TO service_role;
+
+--
 -- Name: FUNCTION _domain_actor_allowed(p_actor uuid, p_org uuid, p_platform boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -22120,6 +22325,13 @@ GRANT ALL ON FUNCTION public.crm_sync_my_notifications() TO service_role;
 
 REVOKE ALL ON FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) TO service_role;
+
+--
+-- Name: FUNCTION crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) TO service_role;
 
 --
 -- Name: FUNCTION crm_task_org_ids(p_write boolean); Type: ACL; Schema: public; Owner: -

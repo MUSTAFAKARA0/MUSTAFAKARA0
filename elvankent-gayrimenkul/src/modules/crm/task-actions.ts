@@ -24,6 +24,8 @@ export interface TaskActor {
   packageReadable: boolean;
   /** Görev paketi yazılabilir ve abonelik yazmaya açık mı (crm_task_org_ids(true) + org_entitlement_core.can_write) */
   packageWritable: boolean;
+  /** Veritabanı tekrarlayan görevi biliyor mu (tasks.repeat_rule); değilse düzenleyicide tekrar alanı gösterilmez */
+  repeat?: boolean;
 }
 
 /** Görev kaydının karar için gereken alanları */
