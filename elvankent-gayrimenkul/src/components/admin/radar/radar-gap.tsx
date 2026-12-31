@@ -7,14 +7,14 @@ import { getDemandGap, type RadarResult } from '@/modules/crm/radar';
 import { RADAR_K, RADAR_RANGE_TEXT, gapListingText, gapReasonText, gapShare, type RadarGap } from '@/modules/crm/radar-shared';
 import { gapListingHref, radarGapView, radarHref, radarRpcFilters, type RadarGapView, type RadarQuery } from '@/modules/crm/radar-view';
 import type { OrgContext } from '@/platform/auth/session';
-import { CountText, SuppressedNote, cardValue } from './radar-sections';
+import { CountText, SuppressedNote, cardHref, cardValue, type RadarListLink } from './radar-sections';
 
 /**
  * P5-3 · Talep Radar boşluk bölümleri (sunucu bileşenleri): "Karşılanmamış talep" (M-14) ve "En çok aranan ilanlar" (M-15).
  * Veri ayrı RPC'den (crm_radar_gap) ve sayfadan BAĞIMSIZ yüklenir (Suspense); bu bölümdeki hata yalnız bu bölümü etkiler, süzgeç
  * ve bölüm gezinmesi çalışmaya devam eder. Sayılar yalnız veritabanı çıktısından yazılır (k = 5); müşteri adı / kimliği yoktur.
  */
-export async function RadarGapSection({ ctx, q, visibility }: { ctx: OrgContext; q: RadarQuery; visibility: string }) {
+export async function RadarGapSection({ ctx, q, visibility, list }: { ctx: OrgContext; q: RadarQuery; visibility: string; list: RadarListLink }) {
   let res: RadarResult<RadarGap>;
   try {
     res = await getDemandGap(ctx, radarRpcFilters(q.filters));
@@ -27,7 +27,7 @@ export async function RadarGapSection({ ctx, q, visibility }: { ctx: OrgContext;
   return q.section === 'ilanlar' ? (
     <RadarGapListings data={res.data} visibility={visibility} />
   ) : (
-    <RadarGapRegions data={res.data} q={q} visibility={visibility} />
+    <RadarGapRegions data={res.data} q={q} visibility={visibility} list={list} />
   );
 }
 
@@ -120,7 +120,7 @@ function GapNotes({ asOf, visibility, listings }: { asOf: string; visibility: st
   );
 }
 
-export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: RadarQuery; visibility: string }) {
+export function RadarGapRegions({ data, q, visibility, list }: { data: RadarGap; q: RadarQuery; visibility: string; list: RadarListLink }) {
   const level = data.meta.level;
   const childLabel = level === 'city' ? 'İl' : level === 'district' ? 'İlçe' : 'Mahalle';
   const drill = (id: number) =>
@@ -134,6 +134,7 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           <StatCard
+            href={cardHref(list, 'etkin', data.totals.active)}
             label="Etkin müşteri"
             value={cardValue(data.totals.active)}
             icon={Users}
@@ -141,6 +142,7 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
             hint="Seçili kümede etkin kriteri olan tekil müşteri"
           />
           <StatCard
+            href={cardHref(list, 'karsilanmamis', data.totals.unmet)}
             label="Hiçbir ilanla tam eşleşmeyen"
             value={cardValue(data.totals.unmet)}
             icon={SearchX}
@@ -196,10 +198,10 @@ export function RadarGapRegions({ data, q, visibility }: { data: RadarGap; q: Ra
                       )}
                     </th>
                     <td className={cn(td, 'text-right')}>
-                      <CountText cell={r.demand} />
+                      <CountText cell={r.demand} href={list?.(`bolge:${r.id}`)} />
                     </td>
                     <td className={cn(td, 'text-right')}>
-                      <CountText cell={r.unmet} className="font-semibold" />
+                      <CountText cell={r.unmet} className="font-semibold" href={list?.(`bolge_karsilanmamis:${r.id}`)} />
                     </td>
                     <td className={cn(td, 'numeric text-right')}>{formatNumber(r.supply)}</td>
                     <td className={cn(td, 'text-[12.5px] text-muted-foreground')}>{gapReasonText(r) || '—'}</td>

@@ -12,6 +12,7 @@ import type { OrgContext } from '@/platform/auth/session';
 export * from './radar-shared';
 import type { RadarFilters, RadarGap, RadarSnapshot, RadarTrend } from './radar-shared';
 import { getCrmMode } from './customers';
+import { RADAR_LIST_PAGE_SIZE } from './radar-list';
 import { RADAR_GAP_CACHE_MAX, RADAR_GAP_CACHE_TTL_MS, TtlPromiseCache, radarGapCacheKey } from './radar-cache';
 
 /** too_broad yalnız boşluk (crm_radar_gap): seçim Match hesabı için çok geniş — daha dar bölge ya da kendi müşterileri */
@@ -96,6 +97,43 @@ export async function getDemandGap(ctx: OrgContext, filters: RadarFilters): Prom
   const mode = await getCrmMode(ctx);
   const key = radarGapCacheKey(ctx.user.id, ctx.org.id, `${ctx.role}/${mode.scope}`, filters);
   return gapCache.get(key, compute, (r) => r.error === null);
+}
+
+/**
+ * Radar sayısından listeye: fonksiyon (crm_radar_customers) kurulu mu. Hücresiz çağrı yalnız kapıyı denetler, hesap yapmaz. Kurulu
+ * değilse sayılar eskisi gibi bağlantısız görünür. "Kurulu" yanıtı süreç boyunca saklanır; "yok" yanıtı saklanmaz.
+ */
+let listInstalled = false;
+export async function canListRadarCustomers(ctx: OrgContext): Promise<boolean> {
+  if (!ctx.hasFeature('crm.customers')) return false;
+  if (listInstalled) return true;
+  const { error } = await ctx.supabase.rpc('crm_radar_customers', { p_org: ctx.org.id, p_filters: {} });
+  if (!error) listInstalled = true;
+  return !error;
+}
+
+/** Tek hücreyi oluşturan müşteriler: toplam + istenen sayfanın kimlikleri (çağıranın RLS'iyle; süzgeç ve kimlik günlüğe yazılmaz) */
+export async function getRadarCustomers(
+  ctx: OrgContext,
+  filters: RadarFilters,
+  cell: string,
+  period: { from: string; to: string } | null,
+  page: number,
+): Promise<RadarResult<{ total: number; ids: string[] }>> {
+  const { data, error } = await ctx.supabase.rpc('crm_radar_customers', {
+    p_org: ctx.org.id,
+    p_filters: filters,
+    p_cell: cell,
+    ...(period ? { p_from: period.from, p_to: period.to } : {}),
+    p_limit: RADAR_LIST_PAGE_SIZE,
+    p_offset: (page - 1) * RADAR_LIST_PAGE_SIZE,
+  });
+  if (error) {
+    const kind = classifyRadarError(error.code, error.message);
+    if (kind === 'failed') console.error('[radar] crm_radar_customers', error.code);
+    return { data: null, error: kind };
+  }
+  return { data: data as unknown as { total: number; ids: string[] }, error: null };
 }
 
 /** Sekme görünürlüğü (P5-2): paket + izinler. Veritabanı ayrıca leads.read + analytics.read + askı denetler. */

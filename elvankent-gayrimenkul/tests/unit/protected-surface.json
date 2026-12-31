@@ -834,6 +834,17 @@
   "TtlPromiseCache",
   "radarGapCacheKey"
  ],
+ "src/modules/crm/radar-list.ts": [
+  "RADAR_LIST_PAGE_SIZE",
+  "RADAR_LIST_PATH",
+  "RadarCellNames",
+  "isTrendCell",
+  "parseRadarCell",
+  "radarCellLabel",
+  "radarCellLinkable",
+  "radarListHref",
+  "radarListNote"
+ ],
  "src/modules/crm/radar-shared.ts": [
   "BUDGET_BANDS_TRY",
   "M2_BANDS",
@@ -914,11 +925,13 @@
   "RadarError",
   "RadarResult",
   "canExportDemandRadar",
+  "canListRadarCustomers",
   "canSeeDemandRadar",
   "classifyRadarError",
   "getDemandGap",
   "getDemandRadar",
-  "getDemandTrend"
+  "getDemandTrend",
+  "getRadarCustomers"
  ],
  "src/modules/crm/region-filter.ts": [
   "QueryErrorLike",

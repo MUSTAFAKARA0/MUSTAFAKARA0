@@ -149,7 +149,7 @@ describe('TU-15 ekran sözleşmesi', () => {
     const page = read('src/app/admin/(panel)/analitik/page.tsx');
     assert.match(
       page,
-      /<Suspense key=\{radarSearch\(q, \{\}, false\)\.toString\(\)\} fallback=\{<RadarGapSkeleton q=\{q\} \/>\}>\s*<RadarGapSection ctx=\{ctx\} q=\{q\} visibility=\{visibility\} \/>/,
+      /<Suspense key=\{radarSearch\(q, \{\}, false\)\.toString\(\)\} fallback=\{<RadarGapSkeleton q=\{q\} \/>\}>\s*<RadarGapSection ctx=\{ctx\} q=\{q\} visibility=\{visibility\} list=\{list\} \/>/,
     );
     const v = read('src/components/admin/radar/radar-gap.tsx');
     assert.match(v, /try \{\s*res = await getDemandGap\(ctx, radarRpcFilters\(q\.filters\)\);\s*\} catch \{/);

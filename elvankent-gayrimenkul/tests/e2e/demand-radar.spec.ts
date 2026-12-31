@@ -316,7 +316,8 @@ test('TE-03 Profil ve eğilim', async ({ page }) => {
   const series = page.getByRole('table', { name: 'Dönemlere göre yeni, karşılanan ve iptal edilen talep' });
   await expect(series).toBeVisible();
   // 21 gün önceki hafta: 7 müşteri görünür
-  await expect(series.getByRole('cell', { name: '7', exact: true })).toHaveCount(1);
+  // Görünür sayı müşteri listesine bağlantıdır (radar-list.spec.ts); gizli hücre değildir
+  await expect(series.getByRole('cell', { name: '7 müşteri, listeyi aç', exact: true })).toHaveCount(1);
   await expect(series).toContainText(SUP);
   // Kısa dönem (7 gün): pencere 28 günden kısa → açıklama
   await page.getByRole('group', { name: 'Hazır dönem' }).getByRole('link', { name: '7 gün' }).click();
