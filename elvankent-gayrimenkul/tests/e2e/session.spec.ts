@@ -59,6 +59,21 @@ test('G-SEC-09b: Supabase oturum çerezi HttpOnly gelir, sayfa betiği okuyamaz'
   expect(after.every((c) => c.httpOnly)).toBe(true);
 });
 
+test('Oturum çerezi 30 gün sürer; süresi dolunca panel yeniden giriş ister', async ({ page, context }) => {
+  await login(page);
+  const session = (await context.cookies()).filter((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+  expect(session.length).toBeGreaterThan(0);
+  const days = (c: { expires: number }) => (c.expires - Date.now() / 1000) / 86_400;
+  for (const c of session) {
+    expect(days(c), c.name).toBeGreaterThan(29.9);
+    expect(days(c), c.name).toBeLessThanOrEqual(30);
+  }
+  // Sürenin dolması: tarayıcı çerezi atar
+  await context.addCookies(session.map((c) => ({ ...c, expires: Math.floor(Date.now() / 1000) - 60 })));
+  await page.goto('/admin/ilanlar');
+  await expect(page).toHaveURL(/\/admin\/giris\?next=/);
+});
+
 test('Giriş denemesi sınırı uygulamada da denetlenir; başka bağlantı etkilenmez', async ({ page }) => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -144,13 +144,13 @@ test('OSA-03 KVKK hatası onay kutusuna aria-describedby ile bağlıdır', async
   await expect(kvkk).not.toHaveAttribute('aria-describedby', /.+/);
   await page.waitForTimeout(3000); // bot korumasının en kısa doldurma süresi
   await form.getByRole('button', { name: 'Mesajı gönder' }).click();
-  const error = form.getByText(/KVKK aydınlatma metnini onaylayın/);
+  const error = form.getByText(/KVKK aydınlatma metnini okuduğunuzu işaretleyin/);
   await expect(error).toBeVisible();
   await expect(kvkk).toHaveAttribute('aria-invalid', 'true');
   const describedBy = await kvkk.getAttribute('aria-describedby');
   expect(describedBy).toBeTruthy();
-  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(/KVKK aydınlatma metnini onaylayın/);
-  await expect(kvkk).toHaveAccessibleDescription(/KVKK aydınlatma metnini onaylayın/);
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(/KVKK aydınlatma metnini okuduğunuzu işaretleyin/);
+  await expect(kvkk).toHaveAccessibleDescription(/KVKK aydınlatma metnini okuduğunuzu işaretleyin/);
 });
 
 test('OSA-04 ofis sitesinde KARAY marka metni yok', async ({ page }) => {

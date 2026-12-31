@@ -582,7 +582,7 @@ with beklenen(ozet, tur, ad) as (
   ('75bf244538814eadc488f6c7362d2deb', 'tablo', 'posts'),
   ('dcabc90c0ee96ce6b28aad1728e3669f', 'tablo', 'privacy_erasure_ledger'),
   ('6bd31817af3402dcc3289b99b06ee74d', 'tablo', 'profiles'),
-  ('8cb838ae841a567c3fb4bca1fe92dda0', 'tablo', 'properties'),
+  ('a7e7f56d9130fb8e31c5ad524fe09a46', 'tablo', 'properties'),
   ('c5b02220ce6ea3c49b7939ea89af4bbf', 'tablo', 'property_events'),
   ('18827b30cbf7c60c8e8a9695727ab5f5', 'tablo', 'property_features'),
   ('03ed02ba883ed0d3d95de89f4e524573', 'tablo', 'property_locations'),

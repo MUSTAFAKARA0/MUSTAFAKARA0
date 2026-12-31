@@ -58,7 +58,7 @@ const MUSTERI_SUTUN = {
   notes: { ad: 'Not' },
   created_at: { ad: 'İlk Kayıt Tarihi', es: ['Kayıt Tarihi'] },
   // Şablonda yok. Ofis kendi eklerse yalnız açıkça yazılmış tarih alınır; sütun yoksa ya da hücre boşsa alan boş kalır.
-  kvkk_consent_at: { ad: 'KVKK Onay Tarihi', es: ['KVKK Onayı', 'KVKK'] },
+  kvkk_consent_at: { ad: 'KVKK Onay Tarihi', es: ['KVKK Onayı', 'KVKK', 'Aydınlatma metnini okudu'] },
   marketing_consent_at: { ad: 'Pazarlama İzni Tarihi', es: ['Pazarlama İzni'] },
 };
 export const SAYFALAR = {

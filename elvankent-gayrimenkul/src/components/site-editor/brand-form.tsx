@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useSavedValue } from "@/components/common/dirty-guard";
 import { flushSync } from "react-dom";
 import { toast } from "@/components/ui/toast";
 import { Panel } from "@/components/panel/ui";
@@ -112,7 +113,7 @@ function PendingMark({ on }: { on: boolean }) {
  * ayar kaydına uygulanır ve sürüm geçmişine girer (geri alınabilir).
  */
 export function BrandForm({
-  initial,
+  initial: server,
   pendingFields,
   groups = ALL_GROUPS,
   colorsLocked = false,
@@ -124,6 +125,7 @@ export function BrandForm({
   colorsLocked?: boolean;
 }) {
   const { saveBrand } = useSiteEditor();
+  const [initial, markSaved] = useSavedValue(server);
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -235,6 +237,7 @@ export function BrandForm({
             return void toast.error(res.error);
           }
           toast.success(res.message ?? "Kaydedildi.");
+          markSaved(values);
           refreshAfterSave();
         }}
       />

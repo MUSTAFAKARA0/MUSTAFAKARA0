@@ -51,7 +51,7 @@ const FACTS: Record<string, KarayPublicLegal['sections']> = {
     measurement,
     {
       heading: 'Müşteri girişi yapan kullanıcılar',
-      body: 'Yönetim paneline giriş yapılınca oturum için sb-…-auth-token, giriş yapılan alan için eg_scope ve seçili ofis için eg_active_org çerezleri yazılır. Giriş yapmayan ziyaretçide bu çerezler oluşmaz.',
+      body: 'Yönetim paneline giriş yapılınca oturum için sb-…-auth-token, giriş yapılan alan için eg_scope ve seçili ofis için eg_active_org çerezleri yazılır. Oturum çerezi, panel 30 gün kullanılmazsa kendiliğinden biter. Açık ya da koyu görünüm tercihi tarayıcının yerel depolamasında ky:admin-theme adıyla durur. Giriş yapmayan ziyaretçide bunlar oluşmaz.',
     },
     { heading: 'Reklam', body: 'Reklam ya da pazarlama çerezi kullanılmaz.' },
   ],

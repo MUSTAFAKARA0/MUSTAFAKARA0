@@ -2,8 +2,8 @@
 -- BUGÜNKÜ ŞEMA (yalnız okumak için). ELLE DEĞİŞTİRMEYİN, HİÇBİR VERİTABANINDA ÇALIŞTIRMAYIN.
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
--- Kaynak: 94 dosya (supabase/migrations: 31, supabase/pending: 63); sonuncusu 20270622000001_neighborhood_points.sql
--- Kaynak özeti (sha256): 297aa61dd77eef33bfed9e10bbae50dea8720cb44b018abee1d485741454ea05
+-- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270623000001_fee_currency.sql
+-- Kaynak özeti (sha256): dae90a3f7bc2c0749cb87115682673264f5827447bfc8665b8033b72629cd5ab
 -- Sayılar: 91 tablo, 335 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -14462,6 +14462,8 @@ END) STORED,
     share_denominator bigint,
     crop_info text,
     transit_distance_m integer,
+    dues_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
+    deposit_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
     CONSTRAINT properties_balcony_count_check CHECK (((balcony_count >= 0) AND (balcony_count <= 20))),
     CONSTRAINT properties_bathroom_count_check CHECK (((bathroom_count >= 0) AND (bathroom_count <= 20))),
     CONSTRAINT properties_block_no_check CHECK ((char_length(block_no) <= 20)),
@@ -14520,6 +14522,18 @@ COMMENT ON COLUMN public.properties.closed_on IS 'Satış ya da kiralama günü 
 --
 
 COMMENT ON COLUMN public.properties.has_encumbrance IS 'İpotek ya da haciz var mı. Ayrıntı ve kişi adı tutulmaz.';
+
+--
+-- Name: COLUMN properties.dues_currency; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.dues_currency IS 'Aidatın para birimi. İlanın fiyatından ayrı seçilir; seçilmemişse TRY.';
+
+--
+-- Name: COLUMN properties.deposit_currency; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.deposit_currency IS 'Depozitonun para birimi. İlanın fiyatından ayrı seçilir; seçilmemişse TRY.';
 
 --
 -- Name: property_events; Type: TABLE; Schema: public; Owner: -

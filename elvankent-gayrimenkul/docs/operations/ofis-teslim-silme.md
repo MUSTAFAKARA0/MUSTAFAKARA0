@@ -1,6 +1,6 @@
 # Deneme bitince: ofisin verisini teslim etme ve silme
 
-Kim yapar: veritabanı yetkisi olan teknik sorumlu, KARAYS sahibinin yazılı kararıyla. Üç betik vardır:
+Kim yapar: veritabanı yetkisi olan teknik sorumlu, KARAYS sahibinin yazılı kararıyla. Tek çalışanı silmek için: [calisan-silme.md](calisan-silme.md). Üç betik vardır:
 
 - `ofis:teslim` tek ofisin bütün verisini bir klasöre çıkarır. Yalnız okur.
 - `ofis:sil` ofisi siler. Bayrak verilmezse yalnız sayar, hiçbir şeyi değiştirmez. Ofisin ödemesi varsa en az ödeme bilgisini bırakır.
