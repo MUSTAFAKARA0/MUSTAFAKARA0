@@ -6,7 +6,7 @@
  *  SF-03  Kaydedilmemiş menü, ana sayfa ve alt bölüm varsayılan içerikle karşılaştırılır; yalnız biçim farkı fark sayılmaz
  *  SF-04  Marka: taslaktaki bekleyen değişiklik; eski sürümde olmayan alan ve marka
  *  SF-05  Tanınmayan alan / değer: genel ifade; ekranda teknik anahtar, JSON ya da dosya yolu yok
- *  SF-06  Şemanın izin verdiği en büyük belge hızlı; uzun metnin yalnız değişen kısmı
+ *  SF-06  Şemanın izin verdiği en büyük belge hızlı; uzun metinde değişen her yer, değişmeyen kısım kısaltılmış
  *  SF-07  Okuma: yalnız istenen ofis ve sürümler okunur, hiçbir şey yazılmaz; geçersiz adres değeri
  *  SF-08  Adlar site düzenleyici formlarındakiyle aynı; çıktı HTML olarak basılmaz
  */
@@ -223,6 +223,40 @@ describe('SF-06: büyük sürüm', () => {
     assert.ok(d.before.length < 300);
     const emoji = only({ home: home(sec('m', 'text', { body: `${'🏠'.repeat(300)}a` })) }, { home: home(sec('m', 'text', { body: `${'🏠'.repeat(301)}b` })) });
     for (const s of [emoji.before, emoji.after]) assert.ok(s.isWellFormed(), 'yarım harf');
+  });
+
+  const bodyDiff = (a, b) => only({ home: home(sec('m', 'text', { body: a })) }, { home: home(sec('m', 'text', { body: b })) });
+
+  test('uzun metinde birbirinden uzak değişikliklerin hepsi görünür', () => {
+    const body = (tel, mid, adr) => `Telefon ${tel}. ${'Orta kısım cümlesi. '.repeat(60)}${mid}${'Orta kısım cümlesi. '.repeat(60)}Adres ${adr}.`;
+    const two = bodyDiff(body('111', '', 'ESKIYER'), body('222', '', 'YENIYER'));
+    assert.match(two.before, /^Telefon 111\. .*….*Adres ESKIYER\.$/);
+    assert.match(two.after, /^Telefon 222\. .*….*Adres YENIYER\.$/);
+    assert.ok(two.before.length < 400, String(two.before.length));
+    // Ortaya eklenen cümle de görünür; eski tarafta aynı yer çevresiyle durur
+    const three = bodyDiff(body('111', '', 'ESKIYER'), body('222', 'Hafta sonu açığız. ', 'YENIYER'));
+    assert.match(three.after, /Telefon 222.*….*Hafta sonu açığız\..*….*YENIYER/);
+    assert.match(three.before, /Telefon 111.*….*….*ESKIYER/);
+    assert.doesNotMatch(three.before, /Hafta sonu/);
+  });
+
+  test('baştan yazılan uzun metin kesilmez; yalnız değişmeyen uzun parça kısaltılır', () => {
+    const words = (p) => Array.from({ length: 300 }, (_, i) => `${p}${i}`).join(' ');
+    const d = bodyDiff(words('eski'), words('yeni'));
+    assert.equal(d.before, words('eski'));
+    assert.equal(d.after, words('yeni'));
+  });
+
+  test('sözcük sözcük değişen 20 uzun metin de hızlı', () => {
+    // 4000 karakterde en çok sözcük: eşleme tablosunun en büyük hâli
+    const body = (p, q) => `${p} ${'x y '.repeat(998)}${q}`;
+    const sections = (p, q) => ({ home: home(...Array.from({ length: 20 }, (_, i) => sec(`s${i}`, 'text', { title: `B${i}`, body: body(p, q) }))) });
+    const start = performance.now();
+    const list = rows(diff(sections('a', 'b'), sections('c', 'd')));
+    const ms = performance.now() - start;
+    assert.equal(list.length, 20);
+    assert.ok(list.every((c) => c.before.startsWith('a ') && c.before.endsWith('b') && c.after.startsWith('c ') && c.after.endsWith('d')));
+    assert.ok(ms < 2000, `${Math.round(ms)} ms`);
   });
 });
 

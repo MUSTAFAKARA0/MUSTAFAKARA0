@@ -104,7 +104,21 @@ const cut = (s: string, from: number, to: number) => {
   return `${a > 0 ? '…' : ''}${s.slice(a, b)}${b < s.length ? '…' : ''}`;
 };
 
-/** Uzun metinlerde yalnız farklı kısım ve çevresi gösterilir */
+/** Değişmeyen uzun parçanın yalnız değişikliğe komşu uçları kalır */
+function shorten(s: string, atStart: boolean, atEnd: boolean): string {
+  if (s.length <= (atStart || atEnd ? CONTEXT : 2 * CONTEXT)) return s;
+  const head = atStart ? '' : s.slice(0, safeCut(s, CONTEXT));
+  const tail = atEnd ? '' : s.slice(safeCut(s, s.length - CONTEXT));
+  return `${head}…${tail}`;
+}
+
+/** Sözcük eşleme tablosunun üst sınırı; aşılırsa (şemanın izin verdiği metinde olmaz) aradaki metin bütün gösterilir */
+const MAX_CELLS = 4_500_000;
+
+/**
+ * Uzun metinlerde DEĞİŞEN HER YER ve çevresi gösterilir; yalnız aradaki değişmeyen kısım "…" olur. Baştaki ve sondaki
+ * ortak kısım ayrıldıktan sonra kalan metin sözcük sözcük eşlenir.
+ */
 function excerpt(a: string, b: string): [string, string] {
   if (a.length <= TEXT_LIMIT && b.length <= TEXT_LIMIT) return [a, b];
   const min = Math.min(a.length, b.length);
@@ -112,9 +126,46 @@ function excerpt(a: string, b: string): [string, string] {
   while (head < min && a[head] === b[head]) head++;
   let tail = 0;
   while (tail < min - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-  const from = Math.max(0, head - CONTEXT);
-  const end = (s: string) => Math.min(from + TEXT_LIMIT, s.length - Math.max(0, tail - CONTEXT));
-  return [cut(a, from, end(a)), cut(b, from, end(b))];
+  const words = (s: string) => s.slice(head, s.length - tail).match(/\S+\s*|\s+/g) ?? [];
+  const [x, y] = [words(a), words(b)];
+  let [left, right] = ['', ''];
+  let equal = a.slice(0, head);
+  let atStart = true;
+  const flush = (atEnd: boolean) => {
+    const part = shorten(equal, atStart, atEnd);
+    left += part;
+    right += part;
+    equal = '';
+    atStart = false;
+  };
+  const change = (from: string, to: string) => {
+    if (atStart || equal) flush(false);
+    left += from;
+    right += to;
+  };
+  const width = y.length + 1;
+  if ((x.length + 1) * width > MAX_CELLS) change(x.join(''), y.join(''));
+  else {
+    // common[i][j]: x'in i'den, y'nin j'den sonraki kısmındaki en uzun ortak sözcük dizisi
+    const common = new Uint16Array((x.length + 1) * width);
+    for (let i = x.length - 1; i >= 0; i--) {
+      for (let j = y.length - 1; j >= 0; j--) {
+        const at = i * width + j;
+        common[at] = x[i] === y[j] ? common[at + width + 1] + 1 : Math.max(common[at + width], common[at + 1]);
+      }
+    }
+    let [i, j] = [0, 0];
+    while (i < x.length || j < y.length) {
+      if (i < x.length && j < y.length && x[i] === y[j]) {
+        equal += x[i++];
+        j++;
+      } else if (j >= y.length || (i < x.length && common[(i + 1) * width + j] >= common[i * width + j + 1])) change(x[i++], '');
+      else change('', y[j++]);
+    }
+  }
+  equal += a.slice(a.length - tail);
+  flush(true);
+  return [left, right];
 }
 
 const clip = (s: string | undefined) => (s === undefined ? undefined : cut(s, 0, TEXT_LIMIT));

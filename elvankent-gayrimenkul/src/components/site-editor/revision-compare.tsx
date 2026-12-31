@@ -137,7 +137,7 @@ function Result({ diff, title }: { diff: SiteDiff; title: string }) {
           </section>
         ))}
       </div>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">Uzun metinlerin yalnız değişen kısmı gösterilir. İlanlar, blog yazıları ve sayfa metinleri site sürümüne dahil değildir.</p>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">Uzun metinlerde değişen her yer gösterilir; değişmeyen kısım “…” ile kısaltılır. Eklenen ya da silinen uzun metnin yalnız başı yazılır. İlanlar, blog yazıları ve sayfa metinleri site sürümüne dahil değildir.</p>
     </>
   );
 }
