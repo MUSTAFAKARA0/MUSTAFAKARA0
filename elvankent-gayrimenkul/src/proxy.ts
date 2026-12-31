@@ -24,7 +24,8 @@ import { SESSION_COOKIE_OPTIONS, sessionCookieWrite } from '@/lib/supabase/cooki
  *    /t/{anahtar}{yol} rotasına YENİDEN YAZILIR (adres çubuğu değişmez).
  *    Böylece her ofisin sayfaları ISR önbelleğinde ayrı tutulur.
  * 2) Güvenlik: istemcinin gönderdiği `x-tenant-key` başlığı HER ZAMAN sunucuda
- *    hesaplanan değerle değiştirilir; /t/* iç rotalarına doğrudan erişim kapalıdır.
+ *    hesaplanan değerle değiştirilir; /t/* iç rotalarına doğrudan erişim kapalıdır
+ *    (dış istek next.config.ts'te ana sayfaya yönlendirilir; buraya ulaşırsa 404).
  * 2b) Yüzey ayrımı (resolveRequestSurface): kiracı alan adında KARAY konsolu
  *    (/platform, /api/platform) ve KARAY sayfası (/karay) 404'tür.
  * 3) /admin, /platform ve /onizleme: Supabase oturum çerezleri yenilenir,

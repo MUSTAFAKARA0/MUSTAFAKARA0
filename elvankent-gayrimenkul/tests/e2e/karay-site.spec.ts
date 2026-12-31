@@ -634,7 +634,8 @@ test('KARAY-16: KARAY rotası kiracı rotalarıyla karışmaz', async ({ browser
   expect(await siteTheme(home.page)).toBe(S.elvTheme);
   await home.close();
   // Kiracı yolu /t/<slug>/karay dışarıdan açılamaz
-  expect((await request.get(`/t/e2eks-${RUN}/karay`)).status()).toBe(404);
+  const ic = await request.get(`/t/e2eks-${RUN}/karay`, { maxRedirects: 0 });
+  expect([ic.status(), ic.headers().location]).toEqual([307, '/']);
 });
 
 test('KARAY-17: kiracı kullanıcısı platforma (KARAY talepleri/ayarları dahil) erişemez', async ({ page }) => {
