@@ -11,14 +11,20 @@
  * Ortam: DB_URL (doğrudan bağlantı), NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. `psql` kurulu olmalı.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import * as crm from '../src/modules/crm/constants.ts';
 import { csvCell, toCsv } from '../src/modules/export/csv.ts';
+import { TASK_REPEAT_LABELS } from '../src/modules/crm/tasks-schema.ts';
 import * as ilan from '../src/modules/properties/constants.ts';
 import { ROLE_LABELS } from '../src/platform/auth/permissions.ts';
 import { ad, ayniKurulum, bayraklar, calistir, dosyaOzeti, dosyaSql, Dur, gizlilikNotu, hedefReddi, kapsamiDogrula, katalogOku, kimlikBosalt, metin, OKUMA_BASI, ofisKosulu, ofisOku, ozet, ozetSql, PAKET_BICIMI, sorguSatirlari, teslimKarari, teslimSatirKurali, yabanciHesapSql } from './ofis-ortak.mjs';
+
+/** Uygulamanın "@/…" adları (tsconfig paths) */
+registerHooks({ resolve: (ad, baglam, sonraki) => sonraki(ad.startsWith('@/') ? new URL(`../src/${ad.slice(2)}.ts`, import.meta.url).href : ad, baglam) });
+const { listingEmbed } = await import('../src/modules/properties/embeds.ts');
 
 const GOREV = { open: 'Açık', done: 'Tamamlandı', cancelled: 'İptal' };
 /** Okunur dosyalarda adla birleştirilen tablolar bellekte tutulur; geri kalanı satır satır diske yazılır */
@@ -199,11 +205,11 @@ function okunurYaz(kok, veri, dosyalar) {
   const paraBirimi = (tutar, birim) => (tutar === null || tutar === undefined ? null : (birim ?? 'TRY'));
   yaz(
     'ilanlar',
-    ['İlan no', 'Başlık', 'Açıklama', 'Durum', 'Çöp kutusunda', 'İlan türü', 'Kategori', 'Emlak tipi', 'Fiyat', 'Para birimi', 'Aidat', 'Aidat para birimi', 'Depozito', 'Depozito para birimi', 'İl', 'İlçe', 'Mahalle', 'Açık adres', 'Enlem', 'Boylam', 'Ada', 'Parsel', 'Brüt m²', 'Net m²', 'Oda', 'Bina yaşı', 'Kat', 'Toplam kat', 'Banyo', 'Isıtma', 'Otopark', 'Tapu durumu', 'Kullanım durumu', 'Asansör', 'Eşyalı', 'Krediye uygun', 'Site adı', 'Cephe', 'Manzara', 'Donanım', ...ilan.LISTING_EXTRA_EXPORT.map((c) => c.label), 'Fotoğraf sayısı', 'Site adresi', 'Yayın tarihi', 'Oluşturulma', 'Güncellenme'],
+    ['İlan no', 'Başlık', 'Açıklama', 'Durum', 'Çöp kutusunda', 'İlan türü', 'Kategori', 'Emlak tipi', 'Fiyat', 'Para birimi', 'Aidat', 'Aidat para birimi', 'Depozito', 'Depozito para birimi', 'İl', 'İlçe', 'Mahalle', 'Açık adres', 'Enlem', 'Boylam', 'Ada', 'Parsel', 'Brüt m²', 'Net m²', 'Oda', 'Bina yaşı', 'Kat', 'Toplam kat', 'Banyo', 'Isıtma', 'Otopark', 'Tapu durumu', 'Kullanım durumu', 'Asansör', 'Eşyalı', 'Krediye uygun', 'Site adı', 'Cephe', 'Manzara', 'Donanım', ...ilan.LISTING_EXTRA_EXPORT.map((c) => c.label), 'Fotoğraf sayısı', 'Video', 'Sanal tur', 'Site adresi', 'Yayın tarihi', 'Oluşturulma', 'Güncellenme'],
     s('properties').map((p) => {
       const k = konumlar.get(p.id) ?? {};
       const a = parseller.get(p.id) ?? p;
-      return [p.reference_no, p.title, p.description, etiket(ilan.STATUS_LABELS, p.status), evet(Boolean(p.deleted_at)), etiket(ilan.LISTING_TYPE_LABELS, p.listing_type), etiket(ilan.CATEGORY_LABELS, p.category), yer('property_types', p.property_type_id), p.price, p.currency, p.dues, paraBirimi(p.dues, p.dues_currency), p.deposit, paraBirimi(p.deposit, p.deposit_currency), yer('cities', p.city_id), yer('districts', p.district_id), yer('neighborhoods', p.neighborhood_id), k.address, k.latitude, k.longitude, a.block_no, a.parcel_no, p.gross_m2, p.net_m2, p.rooms_label, p.building_age, etiket(ilan.FLOOR_LABELS, p.floor), p.total_floors, p.bathroom_count, etiket(ilan.HEATING_LABELS, p.heating), etiket(ilan.PARKING_LABELS, p.parking), etiket(ilan.DEED_STATUS_LABELS, p.deed_status), etiket(ilan.USAGE_STATUS_LABELS, p.usage_status), evet(p.has_elevator), evet(p.is_furnished), evet(p.credit_eligible), p.complex_name, etiket(ilan.FACADE_LABELS, p.facades), etiket(ilan.VIEW_LABELS, p.views), (donanim.get(p.id) ?? []).join(', '), ...ilan.LISTING_EXTRA_EXPORT.map((c) => ilan.listingExtraCell(c, p[c.key])), fotograf.filter((m) => m.property_id === p.id).length, `/ilan/${p.slug}`, zaman(p.published_at), zaman(p.created_at), zaman(p.updated_at)];
+      return [p.reference_no, p.title, p.description, etiket(ilan.STATUS_LABELS, p.status), evet(Boolean(p.deleted_at)), etiket(ilan.LISTING_TYPE_LABELS, p.listing_type), etiket(ilan.CATEGORY_LABELS, p.category), yer('property_types', p.property_type_id), p.price, p.currency, p.dues, paraBirimi(p.dues, p.dues_currency), p.deposit, paraBirimi(p.deposit, p.deposit_currency), yer('cities', p.city_id), yer('districts', p.district_id), yer('neighborhoods', p.neighborhood_id), k.address, k.latitude, k.longitude, a.block_no, a.parcel_no, p.gross_m2, p.net_m2, p.rooms_label, p.building_age, etiket(ilan.FLOOR_LABELS, p.floor), p.total_floors, p.bathroom_count, etiket(ilan.HEATING_LABELS, p.heating), etiket(ilan.PARKING_LABELS, p.parking), etiket(ilan.DEED_STATUS_LABELS, p.deed_status), etiket(ilan.USAGE_STATUS_LABELS, p.usage_status), evet(p.has_elevator), evet(p.is_furnished), evet(p.credit_eligible), p.complex_name, etiket(ilan.FACADE_LABELS, p.facades), etiket(ilan.VIEW_LABELS, p.views), (donanim.get(p.id) ?? []).join(', '), ...ilan.LISTING_EXTRA_EXPORT.map((c) => ilan.listingExtraCell(c, p[c.key])), fotograf.filter((m) => m.property_id === p.id).length, listingEmbed('video', p.video_ref)?.page, listingEmbed('tour', p.tour_ref)?.page, `/ilan/${p.slug}`, zaman(p.published_at), zaman(p.created_at), zaman(p.updated_at)];
     }),
   );
   yaz(
@@ -231,8 +237,8 @@ function okunurYaz(kok, veri, dosyalar) {
   );
   yaz(
     'gorevler',
-    ['Görev', 'Not', 'Son tarih', 'Öncelik', 'Durum', 'Sorumlu', 'Müşteri', 'İlan', 'Tamamlanma', 'Oluşturulma'],
-    s('tasks').map((g) => [g.title, g.notes, zaman(g.due_at), etiket(crm.PRIORITY_LABELS, g.priority), etiket(GOREV, g.status), kisi(g.assigned_to), musteriler.get(g.customer_id)?.full_name, ilanAdi(g.property_id), zaman(g.completed_at), zaman(g.created_at)]),
+    ['Görev', 'Not', 'Son tarih', 'Tekrar', 'Tekrar bitişi', 'Öncelik', 'Durum', 'Sorumlu', 'Müşteri', 'İlan', 'Tamamlanma', 'Oluşturulma'],
+    s('tasks').map((g) => [g.title, g.notes, zaman(g.due_at), etiket(TASK_REPEAT_LABELS, g.repeat_rule), g.repeat_until?.split('-').reverse().join('.'), etiket(crm.PRIORITY_LABELS, g.priority), etiket(GOREV, g.status), kisi(g.assigned_to), musteriler.get(g.customer_id)?.full_name, ilanAdi(g.property_id), zaman(g.completed_at), zaman(g.created_at)]),
   );
   yaz(
     'randevular',
