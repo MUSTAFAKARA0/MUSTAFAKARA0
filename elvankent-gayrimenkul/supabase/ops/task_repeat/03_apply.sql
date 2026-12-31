@@ -25,7 +25,7 @@ begin
   if not (to_regclass('public.tasks') is not null and to_regprocedure('public.crm_task_assignable(uuid,uuid)') is not null and to_regprocedure('public.crm_task_org_ids(boolean)') is not null and to_regprocedure('public.crm_local_date(timestamptz)') is not null and to_regprocedure('public.org_entitlement_core(uuid)') is not null and to_regprocedure('public._crm_task_event(public.tasks,text,jsonb)') is not null) then
     raise exception 'DUR: önce tasks_today ve task_scope uygulanmalı (01''in 3. satırı)';
   end if;
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)')), 'yok') not in ('514d2494274d0ec423f2c8bf0f6cfb9a', '0fddb5ff109b06801e6249d53bd5cf42') or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_set_task_status(uuid,integer,text)')), 'yok') not in ('e186ee3b948c9ddc476ca4847454dfc5', '9812b601501de8ce44a322dc96557ed6') then
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)')), 'yok') not in ('514d2494274d0ec423f2c8bf0f6cfb9a', '0fddb5ff109b06801e6249d53bd5cf42') or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_set_task_status(uuid,integer,text)')), 'yok') not in ('e186ee3b948c9ddc476ca4847454dfc5', '9830581d3a377769f2d03ace85ab6a7b') then
     raise exception 'DUR: fonksiyon gövdesi incelenen sürüm değil (01''in 4. ve 5. satırı)';
   end if;
   if (select count(*) from pg_proc p where p.oid in (to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)'), to_regprocedure('public.crm_set_task_status(uuid,integer,text)')) and p.prosecdef and p.proconfig = array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) <> 2 then
@@ -367,6 +367,9 @@ declare
   v_from text;
   v_repeat jsonb;
   v_changes jsonb;
+  n public.tasks;
+  v_son public.tasks;
+  v_from_rule text;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
@@ -410,16 +413,32 @@ begin
     v_repeat := public._crm_task_repeat(r);
     r.repeat_next := (v_repeat ->> 'id')::uuid;
   elsif p_status = 'open' and r.repeat_next is not null then
-    -- Yeniden açma: el değmemiş sıradaki görev geri alınır. Değişmiş ya da kapanmışsa durur ve tekrarı o sürdürür
+    -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
+    --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
+    --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, iptal edilen sonradan açılırsa tekrarlanmaz
+    --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
     delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
-    if exists (select 1 from public.tasks t where t.id = r.repeat_next) then
-      v_repeat := jsonb_build_object('state', 'kept');
+    select * into n from public.tasks t where t.id = r.repeat_next for update;
+    v_son := n;
+    while v_son.status <> 'open' and v_son.repeat_next is not null loop
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next;
+    end loop;
+    if n.id is null then
+      v_repeat := jsonb_build_object('state', 'undone');
+    elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
+      v_repeat := jsonb_build_object('state', 'resumed');
+      if n.repeat_rule is not null then
+        v_from_rule := n.repeat_rule;
+        update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+        perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+      end if;
+    else
+      v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
       v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
       r.repeat_rule := null;
       r.repeat_until := null;
       r.repeat_day := null;
-    else
-      v_repeat := jsonb_build_object('state', 'undone');
     end if;
     r.repeat_next := null;
   end if;
@@ -440,7 +459,7 @@ notify pgrst, 'reload schema';
 
 do $kontrol$
 begin
-  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)')), 'yok') <> '0fddb5ff109b06801e6249d53bd5cf42' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_set_task_status(uuid,integer,text)')), 'yok') <> '9812b601501de8ce44a322dc96557ed6' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_task_next_due(timestamptz,boolean,text,smallint,timestamptz)')), 'yok') <> '55b1025f413f6e603671693195964eaf' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_task_repeat(public.tasks)')), 'yok') <> 'ac372ed53320813759b96706d7b4ea07' or (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'tasks' and column_name in ('repeat_rule', 'repeat_until', 'repeat_day', 'repeat_next')) <> 4 or (select count(*) from pg_constraint where conrelid = to_regclass('public.tasks') and conname in ('tasks_repeat_rule_check', 'tasks_repeat_day_check', 'tasks_repeat_consistent') and convalidated) <> 3 or (select count(*) from pg_proc p where (p.oid = to_regprocedure('public.crm_task_next_due(timestamptz,boolean,text,smallint,timestamptz)') and not p.prosecdef or p.oid = to_regprocedure('public._crm_task_repeat(public.tasks)') and p.prosecdef) and p.proconfig = array['search_path=""'] and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('service_role', p.oid, 'execute')) <> 2 or (select count(*) from pg_proc p where p.oid in (to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)'), to_regprocedure('public.crm_set_task_status(uuid,integer,text)')) and p.prosecdef and p.proconfig = array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) <> 2 then
+  if coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)')), 'yok') <> '0fddb5ff109b06801e6249d53bd5cf42' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_set_task_status(uuid,integer,text)')), 'yok') <> '9830581d3a377769f2d03ace85ab6a7b' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public.crm_task_next_due(timestamptz,boolean,text,smallint,timestamptz)')), 'yok') <> '55b1025f413f6e603671693195964eaf' or coalesce((select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) from pg_proc p where p.oid = to_regprocedure('public._crm_task_repeat(public.tasks)')), 'yok') <> 'ac372ed53320813759b96706d7b4ea07' or (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'tasks' and column_name in ('repeat_rule', 'repeat_until', 'repeat_day', 'repeat_next')) <> 4 or (select count(*) from pg_constraint where conrelid = to_regclass('public.tasks') and conname in ('tasks_repeat_rule_check', 'tasks_repeat_day_check', 'tasks_repeat_consistent') and convalidated) <> 3 or (select count(*) from pg_proc p where (p.oid = to_regprocedure('public.crm_task_next_due(timestamptz,boolean,text,smallint,timestamptz)') and not p.prosecdef or p.oid = to_regprocedure('public._crm_task_repeat(public.tasks)') and p.prosecdef) and p.proconfig = array['search_path=""'] and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('service_role', p.oid, 'execute')) <> 2 or (select count(*) from pg_proc p where p.oid in (to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)'), to_regprocedure('public.crm_set_task_status(uuid,integer,text)')) and p.prosecdef and p.proconfig = array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) <> 2 then
     raise exception 'KONTROL: gövde, sütun, kısıt, kip ya da yetki beklenen değil; işlem geri alınıyor';
   end if;
   if (select ozellik from tr_once) is distinct from (select string_agg(concat_ws(' · ', p.oid::regprocedure::text, 'sahip ' || pg_get_userbyid(p.proowner), case when p.prosecdef then 'definer' else 'invoker' end, p.provolatile::text, coalesce(array_to_string(p.proconfig, ','), 'ayar yok'), coalesce((select string_agg(x.a, ',' order by x.a) from (select unnest(p.proacl)::text as a) x), 'varsayılan yetki')), ' | ' order by p.proname) from pg_proc p where p.oid in (to_regprocedure('public.crm_save_task(uuid,integer,uuid,jsonb)'), to_regprocedure('public.crm_set_task_status(uuid,integer,text)'))) then

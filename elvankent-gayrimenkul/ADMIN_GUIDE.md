@@ -144,7 +144,7 @@ Kira hatırlatma, haftalık ilan kontrolü ya da aylık müşteri araması gibi 
 - Aynı anda yalnız bir görev açık durur: sıradaki, önceki tamamlanmadan açılmaz. Takvim, **Bugün** ekranı, sabah özeti ve bildirimler de yalnız açık görevi gösterir.
 - Geç tamamlarsanız kaçan günler için görev birikmez; bugünden sonraki ilk tekrar açılır (saatsiz görevde bugün de olabilir).
 - **Her ay** 29, 30 ya da 31'ine kuruluysa o gün olmayan aylarda ayın son günü alınır, sonraki ay eski güne dönülür.
-- Yanlışlıkla tamamladıysanız **Geri al** ya da **Yeniden aç** sıradaki görevi de kaldırır. Sıradakini değiştirdiyseniz o kalır, tekrarı o sürdürür.
+- Yanlışlıkla tamamladıysanız **Geri al** ya da **Yeniden aç** sıradaki görevi de kaldırır. Sıradakini değiştirdiyseniz o kalır, tekrarı o sürdürür. Sıradakini iptal ettiyseniz tekrar ilk göreve döner; iptal edilen sonradan açılırsa tekrarlanmaz. Sıradakinin tekrarını kaldırdıysanız ilk görev de tekrarlanmaz; ekranda yazar, **Düzenle** ile yeniden seçebilirsiniz.
 - Son tarihi değiştirirseniz sonraki görevler yeni tarihe göre açılır. **İptal et** tekrarı da durdurur.
 - Sorumlu artık ofiste değilse sıradaki görev **Atanmamış** açılır; sahip ve yönetici görür. Müşteri silinirse tekrar durur. İlan ya da talep silinirse görev onun bağlantısı olmadan sürer. Randevu bağlantısı sonraki göreve taşınmaz.
 - Abonelik süresi dolduysa görevi tamamlayabilirsiniz ama sıradaki açılmaz. Yenileyince görevi **Yeniden aç** ile açıp tamamlayın; tekrar sürer.

@@ -5,6 +5,7 @@
  *   TR-02  kaydetme: alanlar, ayın günü, geçersiz değerler, tek seferlik görev değişmez, geçmişte metin yok
  *   TR-03  tamamlama: sıradaki TEK görev; çift tıklama ve yarışta kopya yok
  *   TR-04  yeniden açma: el değmemiş sıradaki geri alınır; değişmiş ya da tamamlanmışsa kalır, kopya oluşmaz
+ *   TR-10  yeniden açma: sıradaki iptal edilmiş ya da tekrarı kaldırılmışsa tekrar sessizce bitmez, iki göreve de çıkmaz
  *   TR-05  bitiş tarihi ve iptal tekrarı durdurur
  *   TR-06  sorumlu üyelikten çıkmış, müşteri / talep / ilan silinmiş, randevu; müşteri silme ile yarış
  *   TR-07  kısıtlı abonelik, süresi biten paket, "yalnız site ve ilan" kipi
@@ -200,6 +201,66 @@ describe('TR tekrarlayan görev', () => {
       const kalan = await acik(p.id);
       assert.equal(kalan.filter((k) => k.repeat_rule).length, 1, 'tekrarı tek görev sürdürür');
       assert.equal(new Set(kalan.map((k) => k.due_at)).size, kalan.length, 'aynı günün kopyası yok');
+    }
+  });
+
+  test('TR-10 yeniden açma: tekrarı sürdüren görev kalmamışsa', async (t) => {
+    if (skip) return t.skip(skip);
+    const kur = async (ad) => {
+      const o = await fx.makeOrg(ad, { sahip: 'owner' });
+      const O = o.u.sahip.client;
+      const id = await ac(O, o.id, { ...tumGun(gun()), repeat_rule: 'weekly', repeat_until: gun(60) });
+      await bitir(O, id);
+      return { o, O, id, n: (await acik(o.id))[0] };
+    };
+    const tekrarli = async (org) => (await gorevler(org)).filter((x) => x.repeat_rule).map((x) => x.id);
+
+    // Sıradaki iptal edilmiş: tekrar ilk göreve döner, iptal edilen artık tekrarlanmaz
+    const a = await kur('iptal');
+    await bitir(a.O, a.n.id, 'cancelled');
+    assert.deepEqual((await bitir(a.O, a.id, 'open')).data.repeat, { state: 'resumed' });
+    const ilk = await row(a.id);
+    assert.deepEqual([ilk.repeat_rule, ilk.repeat_until, ilk.repeat_next], ['weekly', gun(60), null]);
+    assert.deepEqual(await tekrarli(a.o.id), [a.id]);
+    assert.deepEqual((await service.from('task_events').select('changes').eq('task_id', a.n.id).eq('action', 'updated')).data, [{ changes: { repeat_rule: ['weekly', null] } }]);
+    assert.equal((await bitir(a.O, a.id)).data.repeat.state, 'opened', 'düzenli iş sürer');
+    const [yeni, ...fazla] = await acik(a.o.id);
+    assert.deepEqual([yerelGun(yeni.due_at), fazla.length], [gun(7), 0]);
+    // İptal edilen görev sonradan geri açılırsa ikinci bir tekrar başlatmaz
+    assert.equal((await bitir(a.O, a.n.id, 'open')).data.repeat, undefined);
+    assert.equal((await bitir(a.O, a.n.id)).data.repeat, undefined);
+    assert.deepEqual((await acik(a.o.id)).map((x) => x.id), [yeni.id]);
+
+    // İptal edilen sıradaki ÖNCE geri açılmışsa tekrar ondadır
+    const b = await kur('iptal-geri');
+    await bitir(b.O, b.n.id, 'cancelled');
+    await bitir(b.O, b.n.id, 'open');
+    assert.deepEqual((await bitir(b.O, b.id, 'open')).data.repeat, { state: 'kept' });
+    assert.deepEqual(await tekrarli(b.o.id), [b.n.id]);
+
+    // Sıradakinin tekrarı elle kaldırılmış: "tekrar onunla sürer" denmez
+    const c = await kur('tekrarsiz');
+    assert.ifError((await save(c.O, { id: c.n.id, version: 1, data: { repeat_rule: null } })).error);
+    assert.deepEqual((await bitir(c.O, c.id, 'open')).data.repeat, { state: 'stopped' });
+    assert.deepEqual(await tekrarli(c.o.id), []);
+
+    // Sıradaki tamamlanmış; zincirin son görevi açıksa sürer, iptal edilmişse durmuştur
+    for (const [ad, son, beklenen] of [['zincir', null, 'kept'], ['zincir-iptal', 'cancelled', 'stopped']]) {
+      const d = await kur(ad);
+      await bitir(d.O, d.n.id);
+      const [m] = await acik(d.o.id);
+      if (son) await bitir(d.O, m.id, son);
+      assert.deepEqual((await bitir(d.O, d.id, 'open')).data.repeat, { state: beklenen }, ad);
+      assert.equal((await row(d.id)).repeat_rule, null);
+    }
+
+    // Yarış: ilk görev geri açılırken sıradaki iptal edilir. Tekrarı en çok bir görev taşır
+    for (let i = 0; i < 6; i++) {
+      const y = await kur(`iptal-yaris-${i}`);
+      const [x, z] = await Promise.all([setStatus(y.O, y.id, 2, 'open'), setStatus(y.O, y.n.id, 1, 'cancelled')]);
+      assert.ifError(x.error);
+      if (z.error) assert.ok(rejectedWith(z, 'not_found'), z.error.message);
+      assert.deepEqual(await tekrarli(y.o.id), [y.id]);
     }
   });
 

@@ -7,7 +7,8 @@
 --   1) tasks: repeat_rule (daily, weekly, monthly), repeat_until, repeat_day, repeat_next. Boşsa görev bugünkü gibi tek seferliktir.
 --   2) crm_task_next_due: sıradaki son tarih. İstanbul günüyle; ay sonu kısa ayda son güne çekilir; geçmişte kalan tekrarlar atlanır.
 --   3) crm_set_task_status: tekrarlayan görev tamamlanınca sıradaki TEK görev aynı işlemde açılır. Çift tamamlama sürüm ve satır
---      kilidiyle reddedilir. Tamamlanan görev yeniden açılırsa el değmemiş sıradaki görev geri alınır. İptal tekrarı da durdurur.
+--      kilidiyle reddedilir. Tamamlanan görev yeniden açılırsa el değmemiş sıradaki görev geri alınır; tekrarı
+--      her zaman en çok bir görev taşır. İptal tekrarı da durdurur.
 --   4) crm_save_task: tekrar alanlarını kabul eder ve denetler.
 --
 -- Sorumlu artık üye değilse sıradaki görev atanmamış açılır. Müşteri silinmişse açılmaz. İlan ya da talep silinmişse bağı olmadan açılır.
@@ -354,6 +355,9 @@ declare
   v_from text;
   v_repeat jsonb;
   v_changes jsonb;
+  n public.tasks;
+  v_son public.tasks;
+  v_from_rule text;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
@@ -397,16 +401,32 @@ begin
     v_repeat := public._crm_task_repeat(r);
     r.repeat_next := (v_repeat ->> 'id')::uuid;
   elsif p_status = 'open' and r.repeat_next is not null then
-    -- Yeniden açma: el değmemiş sıradaki görev geri alınır. Değişmiş ya da kapanmışsa durur ve tekrarı o sürdürür
+    -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
+    --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
+    --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, iptal edilen sonradan açılırsa tekrarlanmaz
+    --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
     delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
-    if exists (select 1 from public.tasks t where t.id = r.repeat_next) then
-      v_repeat := jsonb_build_object('state', 'kept');
+    select * into n from public.tasks t where t.id = r.repeat_next for update;
+    v_son := n;
+    while v_son.status <> 'open' and v_son.repeat_next is not null loop
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next;
+    end loop;
+    if n.id is null then
+      v_repeat := jsonb_build_object('state', 'undone');
+    elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
+      v_repeat := jsonb_build_object('state', 'resumed');
+      if n.repeat_rule is not null then
+        v_from_rule := n.repeat_rule;
+        update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+        perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+      end if;
+    else
+      v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
       v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
       r.repeat_rule := null;
       r.repeat_until := null;
       r.repeat_day := null;
-    else
-      v_repeat := jsonb_build_object('state', 'undone');
     end if;
     r.repeat_next := null;
   end if;

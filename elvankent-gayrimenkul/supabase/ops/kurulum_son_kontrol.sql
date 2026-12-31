@@ -126,7 +126,7 @@ with beklenen(ozet, tur, ad) as (
   ('c13effdb95c5fd06d0d9cd31285e20a2', 'işlev', 'crm_scope_guard()'),
   ('21bdbd64c16e9a617966ef089097151c', 'işlev', 'crm_set_criteria_status(p_id uuid, p_version integer, p_status text)'),
   ('be51b3d910b76c4a2750eec3398e6467', 'işlev', 'crm_set_morning_digest(p_org uuid, p_enabled boolean)'),
-  ('b135ba2265e7a29be727f8a17c05f554', 'işlev', 'crm_set_task_status(p_id uuid, p_version integer, p_status text)'),
+  ('3e303f376e281739e694bd9afcce7f48', 'işlev', 'crm_set_task_status(p_id uuid, p_version integer, p_status text)'),
   ('3f08938de530639f9e55c4bd3083523c', 'işlev', 'crm_settings_on_org_insert()'),
   ('34ea4042a89f9a486c04407183576a1f', 'işlev', 'crm_settings_stamp()'),
   ('99cef7b9642abee3b5822274c50d16a7', 'işlev', 'crm_soft_delete_guard()'),

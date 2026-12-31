@@ -143,7 +143,7 @@ export function formatDue(task: { dueAt: string | null; allDay: boolean }, now: 
 
 /** Görev durumu değişince tekrarın sonucu (crm_set_task_status › repeat) */
 export interface RepeatResult {
-  state: 'opened' | 'ended' | 'restricted' | 'customer' | 'kept' | 'undone';
+  state: 'opened' | 'ended' | 'restricted' | 'customer' | 'kept' | 'resumed' | 'stopped' | 'undone';
   dueAt?: string;
   allDay?: boolean;
 }
@@ -158,7 +158,9 @@ export function repeatNote(r: RepeatResult | null | undefined, now: Date = new D
   if (r.state === 'ended') return 'Tekrarın sonuna gelindi; yeni görev açılmadı.';
   if (r.state === 'restricted') return 'Paketiniz yeni göreve kapalı olduğu için sıradaki görev açılmadı.';
   if (r.state === 'customer') return 'Müşteri silindiği için sıradaki görev açılmadı.';
-  if (r.state === 'kept') return 'Sıradaki görev değiştirildiği için duruyor; tekrar onunla sürer, bu görev artık tekrarlanmaz.';
+  if (r.state === 'kept') return 'Tekrar sonraki görevde sürüyor; bu görev artık tekrarlanmaz.';
+  if (r.state === 'resumed') return 'Sıradaki görev iptal edildiği için tekrar bu görevde sürer.';
+  if (r.state === 'stopped') return 'Tekrar sonraki görevde durmuş; bu görev de tekrarlanmaz. Sürsün isterseniz Düzenle ile tekrar seçin.';
   return undefined;
 }
 

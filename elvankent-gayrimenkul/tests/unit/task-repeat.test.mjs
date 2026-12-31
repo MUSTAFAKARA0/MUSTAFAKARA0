@@ -39,6 +39,8 @@ test('sonuç iletisi her durumu söyler; tek seferlik görevde ve geri almada ek
   assert.match(repeatNote({ state: 'restricted' }), /Paketiniz/);
   assert.match(repeatNote({ state: 'customer' }), /Müşteri silindiği/);
   assert.match(repeatNote({ state: 'kept' }), /artık tekrarlanmaz/);
+  assert.match(repeatNote({ state: 'resumed' }), /tekrar bu görevde sürer/);
+  assert.match(repeatNote({ state: 'stopped' }), /bu görev de tekrarlanmaz.*Düzenle/);
   for (const r of [null, undefined, { state: 'undone' }]) assert.equal(repeatNote(r), undefined);
 });
 

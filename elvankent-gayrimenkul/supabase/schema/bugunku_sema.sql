@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270625000001_task_repeat.sql
--- Kaynak özeti (sha256): 1543862d4acdbc31ae9d8ab40691806467513de697532bc16ac5aeb331b74a5f
+-- Kaynak özeti (sha256): 5dbbfdaea5ec2effe26b0033772c3d092c210aa7fa7b967fea29737377109ea7
 -- Sayılar: 91 tablo, 337 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -4722,6 +4722,9 @@ declare
   v_from text;
   v_repeat jsonb;
   v_changes jsonb;
+  n public.tasks;
+  v_son public.tasks;
+  v_from_rule text;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
@@ -4765,16 +4768,32 @@ begin
     v_repeat := public._crm_task_repeat(r);
     r.repeat_next := (v_repeat ->> 'id')::uuid;
   elsif p_status = 'open' and r.repeat_next is not null then
-    -- Yeniden açma: el değmemiş sıradaki görev geri alınır. Değişmiş ya da kapanmışsa durur ve tekrarı o sürdürür
+    -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
+    --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
+    --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, iptal edilen sonradan açılırsa tekrarlanmaz
+    --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
     delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
-    if exists (select 1 from public.tasks t where t.id = r.repeat_next) then
-      v_repeat := jsonb_build_object('state', 'kept');
+    select * into n from public.tasks t where t.id = r.repeat_next for update;
+    v_son := n;
+    while v_son.status <> 'open' and v_son.repeat_next is not null loop
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next;
+    end loop;
+    if n.id is null then
+      v_repeat := jsonb_build_object('state', 'undone');
+    elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
+      v_repeat := jsonb_build_object('state', 'resumed');
+      if n.repeat_rule is not null then
+        v_from_rule := n.repeat_rule;
+        update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+        perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+      end if;
+    else
+      v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
       v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
       r.repeat_rule := null;
       r.repeat_until := null;
       r.repeat_day := null;
-    else
-      v_repeat := jsonb_build_object('state', 'undone');
     end if;
     r.repeat_next := null;
   end if;
