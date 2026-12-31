@@ -83,7 +83,8 @@ test('TRE-1 Görevler: tekrarlı görev açılır, tamamlanınca tek yeni görev
   await d.getByLabel('Tekrar', { exact: true }).selectOption({ label: 'Her hafta' });
   await d.getByLabel(/^Tekrar bitişi/).fill(gun(-1));
   await d.getByRole('button', { name: 'Kaydet' }).click();
-  await expect(d.getByRole('alert')).toContainText('Bitiş, son tarihten önce olamaz.');
+  await expect(d.getByText('Tekrar bitişi: Bitiş, son tarihten önce olamaz.')).toBeVisible();
+  await expect(d.getByLabel(/^Tekrar bitişi/)).toHaveAttribute('aria-invalid', 'true');
   await d.getByLabel(/^Tekrar bitişi/).fill(gun(30));
   await d.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByText('Görev eklendi.')).toBeVisible();
