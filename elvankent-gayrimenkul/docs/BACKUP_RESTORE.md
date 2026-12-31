@@ -9,7 +9,7 @@
 | Ne | Supabase'in proje yedeği / PITR | `pg_dump` (özel biçim, yetkiler dahil) + Storage dosyaları + kritik veri parmak izi |
 | Nerede | Supabase altyapısında | KARAY'ın S3 uyumlu yedek deposunda (R2 / B2 / S3 — Supabase'ten bağımsız) |
 | Kapsam | Veritabanı. **Storage dosyalarını (fotoğraf, logo) kapsamaz.** | Veritabanı + tüm Storage kovaları |
-| Sıklık / saklama | Sağlayıcı yedeğine güvenilmez; plan ve yedek durumu depo dışında izlenir. | Her gece 04:23 (TR). Veritabanı: `BACKUP_RETENTION_DAYS` (varsayılan **30 gün**). Silinen/değişen dosyaların eski kopyaları: **90 gün**. |
+| Sıklık / saklama | Sağlayıcı yedeğine güvenilmez; plan ve yedek durumu depo dışında izlenir. | Her gece 04:23 (TR). Veritabanı: `BACKUP_RETENTION_DAYS` (varsayılan **30 gün**). Silinen/değişen dosyaların eski kopyaları: silindiği geceden sonra **90 gün**. |
 | Kim geri yükler | Supabase paneli (Restore / PITR) | KARAY (aşağıdaki prosedür) |
 | Sağlayıcı kapanırsa / hesap erişimi kaybolursa | Kullanılamaz | Kullanılabilir |
 
@@ -23,8 +23,9 @@
 1. `pg_dump --format=custom --no-owner` → `BACKUP_BUCKET/db/db-TARIH.dump` (okunabilirlik `pg_restore --list` ile doğrulanır). **Yetkiler (GRANT/REVOKE) yedekte kalır** — bkz. "Neden `--no-privileges` YOK".
 2. Kritik veri parmak izi (`supabase/ops/backup_fingerprint.sql`) → `db-TARIH.fingerprint.txt` ve tablo başına satır sayıları (`supabase/ops/backup_table_counts.sql`) → `db-TARIH.tables.txt`. **Dump ile aynı anlık görüntüden** alınır (`pg_export_snapshot` + `pg_dump --snapshot`): yedek sırasında yazılan veri karşılaştırmayı bozmaz. Anlık görüntü paylaşılamazsa (bağlantı havuzu işlem kipindeyse) yedek yine alınır, uyarı yazılır.
 3. `db-TARIH.sha256`: üç dosyanın SHA-256 özeti. Dört dosya depoya yüklendikten sonra `rclone check` ile depodakilerle karşılaştırılır.
-4. Storage kovaları (`media-originals`, `media`, `branding`, `property-images`) → `BACKUP_BUCKET/storage/current/…` (rclone sync; silinen/değişen dosyalar `storage/deleted/TARIH/…` altına taşınır).
-5. Saklama: veritabanı yedekleri (dört dosya birlikte) `BACKUP_RETENTION_DAYS` gün, silinen dosyaların kopyaları 90 gün.
+4. Toplu silme denetimi: eşitlemeden önce canlı ile yedek listelenir. Bir gecede bütün kovalarda **toplam 500'den çok ve yedekteki bütün dosyaların beşte birinden çok** dosya ya da bir kovada **20'den çok ve yedekteki dosyaların yarısından çok** dosya silinmişse iş kırmızı biter; hiçbir dosya taşınmaz, saklama temizliği de koşmaz (bkz. "Toplu silme uyarısı"). Yalnız silinen dosyalara bakar; içeriği değişen dosyayı saymaz.
+5. Storage kovaları (`media-originals`, `media`, `branding`, `property-images`) → `BACKUP_BUCKET/storage/current/…` (rclone sync; silinen/değişen dosyalar `storage/deleted/TARIH/…` altına taşınır).
+6. Saklama: veritabanı yedekleri (dört dosya birlikte) `BACKUP_RETENTION_DAYS` gün. Silinen dosyaların kopyaları 90 gün: süre dosyanın tarihinden değil, `storage/deleted/TARIH` klasör adındaki günden sayılır; 90 günü dolan klasör bütünüyle silinir. Adı bu biçimde olmayan klasöre dokunulmaz.
 
 İstemci sürümü (Backup #39 sonrası): iş akışı `postgresql-client-17` kurar, `/usr/lib/postgresql/17/bin`'i sonraki adımların PATH'ine ekler ve `psql`, `pg_dump`, `pg_restore`'un bu dizinden ve 17 ana sürümünden geldiğini denetler; değilse ya da sunucu ana sürümü istemciden yeniyse yedeğe **başlamadan** hata verir. Sunucu 18'e geçerse iş akışındaki `PG_MAJOR`/`PG_BIN` güncellenir.
 
@@ -35,6 +36,26 @@ Güvenlik ve görünürlük:
 - Log'a kayıt sayısı, dosya boyutu, bağlantı adresi, kullanıcı adı veya dosya içeriği yazılmaz (depo herkese açık olduğu sürece Actions logları da herkese açıktır). Hata mesajlarında bağlantı adresi, sunucu, kullanıcı, rol ve veritabanı adı `<gizlendi>` olarak yazılır.
 - Storage adımında rclone varsayılan `NOTICE` log düzeyinde çalışır; aktarım istatistikleri `INFO` düzeyinde olduğu için yazılmaz ([rclone: `--stats-log-level`](https://rclone.org/docs/#stats-log-level)). Hata satırları da günlüğe yazılmaz (Backup #43: yollar kurum ve ilan kimliklerini içeriyordu): rclone çıktısı geçici dosyaya gider, ekrana `scripts/rclone-log-summary.sh` ile yalnız hata türleri ve HTTP durum kodlarının sayısı basılır; yol, UUID, kova yolu ve adres maskelenir.
 - İzin: yalnızca `contents: read`. Yedek kovası **özel** olmalıdır (orijinal fotoğraflar `media-originals` dahil).
+
+### Toplu silme uyarısı
+Sınır fotoğraf değil **dosya** sayar ve bütün ofislerin toplamına bakar. Bir fotoğraf en çok 7 dosyadır (özgün + 6 boyut); 20 fotoğraflı ilan yaklaşık 140, 50 fotoğraflı ilan 350 dosyadır.
+
+| Yedekteki dosya | Toplam sınırı | Yaklaşık karşılığı (20 fotoğraflı ilan) |
+| --- | --- | --- |
+| 2.500'e kadar | 500'den çok silme | Aynı gece 4 ilanın kalıcı silinmesi yedeği durdurur; elle onay gerekir |
+| 5.600 (40 ilan) | 1.120'den çok silme | 8 ilan geçer, 9 ilan durdurur |
+| 14.000 (100 ilan) | 2.800'den çok silme | 20 ilan geçer, 21 ilan durdurur |
+
+Depo büyüdükçe sınır da büyür: bir ofisin bütün dosyaları gitse bile toplamın beşte birini ve kovanın yarısını geçmiyorsa uyarı çıkmaz. Silinenler o durumda da `storage/deleted/TARIH` altında 90 gün durur.
+
+"Toplu silme" hatası çıkan gecede veritabanı yedeği alınmıştır; fotoğraf yedeği bir önceki gecenin hâliyle durur ve o günkü yeni dosyalar yedeklenmez. Aynı gün bakın:
+
+1. Hangi dosyalar gitmiş, kendi bilgisayarınızda listeleyin (yalnız okur; `supa` ve `dest` uzakları iş akışındaki ayarlarla tanımlı olmalı). Her kova için:
+   ```bash
+   rclone check "dest:$BUCKET/storage/current/media" supa:media --one-way --size-only --missing-on-dst silinenler.txt
+   ```
+2. **Beklenmeyen kayıp:** iş akışını onay kutusuyla çalıştırmayın. Önce kayıp dosyaları `storage/current`'tan geri yükleyin ("Fotoğraflar ve marka görselleri"); sonraki gece iş kendiliğinden yeşile döner.
+3. **Bilerek yapılan silme** (ör. bir ofisin kapatılması): Actions › elvankent-backup › **Run workflow** › "Toplu silme bilerek yapıldı" kutusunu işaretleyip bir kez çalıştırın. Onay yalnız o koşu içindir; silinenler yine `storage/deleted/TARIH` altında 90 gün durur.
 
 Zamanlama kuralları (GitHub): zamanlanmış iş akışı yalnızca varsayılan dalda çalışır; yoğunlukta gecikebilir veya düşürülebilir (gözlenen: 01:23 UTC yerine 06:37–07:38 UTC, yani 5–6 saat gecikme); herkese açık depoda 60 gün hiç etkinlik olmazsa GitHub zamanlanmış iş akışlarını kendiliğinden kapatır. Gece yedeğinin alınıp alınmadığını bu yüzden `elvankent-yedek-izleme` iş akışı ayrıca denetler.
 
@@ -71,9 +92,36 @@ Bağlantı adresini komut geçmişine yazmamak için değişkeni bir dosyadan ok
 2. `pg_restore --no-owner --single-transaction --dbname "postgresql://…HEDEF…" db-TARIH.dump` — **`--no-privileges` KULLANMAYIN.** Tek işlem: hata olursa hedefte yarım geri yükleme kalmaz.
 3. Son kontrol: `psql "…HEDEF…" -f supabase/ops/postflight_v2.sql` → tüm "durum"lar TAMAM (KARŞILAŞTIRIN satırları hariç). Özellikle 18, 23, 24, 25: yalnızca sunucuya açık fonksiyonların istemciye kapalı olduğunu doğrular.
 4. Parmak izi: `psql "…HEDEF…" -X -q -At -f supabase/ops/backup_fingerprint.sql | diff db-TARIH.fingerprint.txt -` → çıktı boş olmalı. Tablo sayıları: aynı şekilde `backup_table_counts.sql` ile `db-TARIH.tables.txt` (yedeği alan rolün göremediği tablolar listede yoktur; `scripts/restore-drill.sh` bunu kendisi süzer).
-5. Uygulamanın ortam değişkenlerini (Vercel) hedef projeye çevirin, `/api/health` ve bir ilan sayfasıyla smoke test yapın.
+5. **Silmeleri yineleyin** (aşağıdaki "Silmeleri yineleme"): yedekten sonra silinen ya da anonimleştirilen müşteriler geri gelmiştir. Uygulama hedefe bağlanmadan önce yapılır.
+6. Uygulamanın ortam değişkenlerini (Vercel) hedef projeye çevirin, `/api/health` ve bir ilan sayfasıyla smoke test yapın.
 
-Sağlayıcı yedeğiyle (Supabase › Database › Backups / PITR › Restore) geri yüklendiğinde de 3–5. adımlar aynen uygulanır. Parmak izi ve tablo sayıları sunucu dilinden ve saat diliminden bağımsızdır (Faz 3); farklı bir sunucuya yüklemede de birebir karşılaştırılır.
+Sağlayıcı yedeğiyle (Supabase › Database › Backups / PITR › Restore) geri yüklendiğinde de 3–6. adımlar aynen uygulanır. Parmak izi ve tablo sayıları sunucu dilinden ve saat diliminden bağımsızdır (Faz 3); farklı bir sunucuya yüklemede de birebir karşılaştırılır.
+
+### Silmeleri yineleme
+Silme defteri (`privacy_erasure_ledger`) aynı veritabanındadır; geri yüklenen defterde yedekten sonraki silmeler yoktur. Bu adım kendiliğinden çalışmaz, elle yapılır. Defterde ad ya da telefon yoktur, yalnız kayıt kimliği ve işlem vardır.
+
+Defteri bulabildiğiniz **en yeni** kaynaktan alın: canlı hâlâ açılıyorsa canlıdan (sağlayıcı yedeğiyle aynı projenin üzerine dönülecekse **geri yüklemeden önce**); açılmıyorsa en yeni gece yedeğinden (ayrı, boş bir veritabanına yükleyip oradan). Daha eski bir yedeğe dönseniz bile defter en yenisinden alınır.
+
+```bash
+psql "postgresql://…CANLI…" -X -q -v ON_ERROR_STOP=1 -c "\copy (select organization_id, subject_type, subject_id, action, created_at from public.privacy_erasure_ledger order by id) to 'silme-defteri.csv' csv"
+psql "postgresql://…HEDEF…" -X -q -At -v ON_ERROR_STOP=1 --single-transaction <<'SQL'
+create temp table defter (organization_id uuid, subject_type text, subject_id uuid, action text, created_at timestamptz);
+\copy defter from 'silme-defteri.csv' csv
+insert into public.privacy_erasure_ledger (organization_id, subject_type, subject_id, action, created_at)
+select d.* from defter d
+ where exists (select 1 from public.organizations o where o.id = d.organization_id)
+   and not exists (select 1 from public.privacy_erasure_ledger l where l.subject_id = d.subject_id and l.action = d.action);
+select public.privacy_reapply_erasures();
+select 'geri gelen silinmiş müşteri: ' || count(*) from public.privacy_erasure_ledger l join public.customers c on c.id = l.subject_id
+ where l.action = 'purge' or c.anonymized_at is null;
+SQL
+```
+İlk satır kaç müşterinin anonimleştirildiğini ve silindiğini yazar (`{"purged": m, "anonymized": n}`); son satır **0** olmalıdır. Komut ikinci kez çalıştırılırsa bir şey değiştirmez. Bitince `silme-defteri.csv` dosyasını silin.
+
+Sınırlar:
+- Canlı tamamen kaybolduysa son gece yedeğinden sonraki silmeler (en çok bir günlük; yedek gecikmişse daha uzun) defterden bulunamaz. O aralıktaki silme isteklerini yazışmalardan bulup panelde yeniden yapın.
+- Defter yalnız müşteri anonimleştirme ve kalıcı silmelerini tutar. Silinen ofisler için: [ofis-teslim-silme.md](operations/ofis-teslim-silme.md) › "Yedekten geri dönülürse".
+- Yedek, talep notu kuralından önce alınmışsa ek adım gerekir: `supabase/ops/lead_note_anonymize/README.md` › "Yedekten geri yükleme sonrası".
 
 ### Neden `--no-privileges` YOK
 FAZ 0 provasında `--no-privileges` ile alınan bir yedek boş veritabanına geri yüklendi: veritabanının yetki kısıtlamaları (REVOKE) kayboldu ve **yalnızca sunucu anahtarıyla çağrılması gereken 81 güvenlik fonksiyonu** (davet kabulü, alan adı işlemleri, şifre sıfırlama sınırı, KARAY talep kaydı…) anonim istemciye açıldı (11 → 92). Son kontrol bunu 18, 23, 24 ve 25. satırlarda HATA olarak yakaladı. Yetkiler korunarak alınan yedekte aynı geri yükleme 21/21 TAMAM ve parmak izi birebir aynı çıktı. İş akışı bu nedenle düzeltildi.
@@ -119,6 +167,7 @@ ADMIN_DB_URL="postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" bas
 | SHA-256 uyuşmadı (1. adım) | Veritabanı oluşturulmadı | Bu yedeği kullanmayın. Depodan yeniden indirin (indirme bozulmuş olabilir) ve tekrar deneyin; yine uyuşmuyorsa bir önceki gecenin yedeğine geçin ve olay notu düşün. |
 | Dump okunamadı (2. adım) | Veritabanı oluşturulmadı | Aynı. |
 | Geri yükleme hatası (4. adım) | Tek işlem: geçici veritabanı boş kalır ve otomatik silinir | Hata ilk 20 satırda yazılır (bağlantı adresi gizli). Sık nedenler: hedefte Supabase rolleri yok, `pg_restore` dump'tan eski sürüm, eklenti eksik. Düzeltip tekrarlayın. |
+| Geri yükleme yetki yüzünden durdu (4. adım): `permission denied to set parameter "log_min_messages"` | Tek işlem: hedef boş kalır | Neden: yükleyen hesap süper kullanıcı değil (`postgres`); yedekteki realtime fonksiyonları süper kullanıcı ister. Yerel yığında `ADMIN_DB_URL`'i `supabase_admin` hesabıyla verip yineleyin. Yeni bir Supabase projesinde bu hesap verilmez: orada tam `pg_restore` yerine Supabase'in resmî yöntemi (rol, şema ve veri ayrı) denenmelidir; bkz. "Tam geri yükleme" 1. adımdaki uyarı. |
 | Parmak izi veya tablo sayısı farkı (5–6, BÜTÜNLÜK: HATA) | Geçici veritabanı otomatik silinir | Farklı tabloların yalnızca adları yazılır. Bir önceki yedekle tekrarlayın; iki yedekte de fark varsa yedek betiği / şema sorununu araştırın. Canlıya geri yükleme **yapılmaz**. |
 | Son kontrolde HATA (8, çıkış 3; bütünlük TAMAM) | Geçici veritabanı silinir | HATA satırları yazılır. Şema geride iken "…uygulanmamış" satırları HATA değil BİLGİ'dir. 18, 23–25 yetki kaybı demektir: yedek `--no-privileges` ile alınmış olabilir. |
 | Betik yarıda kesildi (Ctrl+C, makine kapandı) | Geçici veritabanı kalmış olabilir | `select datname from pg_database where datname like 'karay_restore_drill_%';` → her biri için `drop database "<ad>" with (force);` |
@@ -136,6 +185,17 @@ dosyalarını karşılaştırır ve hepsini siler. Canlıya bağlanacak sırrı 
 3. Elle başlatma: Actions › `elvankent-restore-drill` › **Run workflow** (production dalı).
 
 Gereken sırlar: yalnız okuma yetkili `RESTORE_S3_ACCESS_KEY_ID` ve `RESTORE_S3_SECRET_ACCESS_KEY`. Üç ayda bir yineleyin.
+
+## Doğrulama kaydı (yerel, 30.12.2026)
+
+Sahte dosya ve sahte müşteriyle; canlı veritabanına ve canlı depoya bağlanılmadı.
+
+| Deneme | Sonuç |
+| --- | --- |
+| Silmeleri yineleme: üç müşterili kopya yedeklendi, sonra asılda biri anonimleştirildi, biri kalıcı silindi; yedek ayrı veritabanına yüklendi (PostgreSQL 17) | Geri yüklemede ikisi de geri geldi. Belgedeki komut `{"purged": 1, "anonymized": 1}` ve 0 yazdı; silinen yok, anonim olan anonim, üçüncü müşteri olduğu gibi. İkinci çalıştırma hiçbir şeyi değiştirmedi |
+| Silinen dosyanın kopyası: iş akışının adımları rclone v1.75.2 ile yerel S3 sunucusunda | 100 gün önce yüklenip silinen dosyanın kopyası temizlikten sonra duruyor; 90 ve 95 günlük silme klasörleri gitti, 89 günlük duruyor |
+| Toplu silme: aynı ortamda bir kovadaki 39 dosyanın 32'si silindi | Denetim hata ile durdu; yedekteki dosyalar aynı kaldı. Onayla çalıştırınca silinenler `storage/deleted` altına taşındı |
+| Toplam sınırı: aynı ortamda 40 ilan × 20 fotoğraf (5.600 dosya) | 4 ilanın silinmesi (560 dosya) geçti ve kopyaları `storage/deleted` altına taşındı. Kalan 5.040 dosyanın 1.120'si silinince denetim hata ile durdu; hiçbir dosya taşınmadı |
 
 ## Doğrulama kaydı (FAZ 3, yerel, 11.10.2026)
 
@@ -173,4 +233,4 @@ Yerel PostgreSQL 16.13 (pg_dump 16.13) ve Supabase benzeri yerel Storage. Produc
 
 Yerel prova Supabase'e benzeyen yerel bir PostgreSQL 16 yığınında yapıldı. Gerçek gece yedeği ayrıca bir test çalıştırıcısındaki yerel yığına yüklendi (KI-24). **Barındırılan yeni bir Supabase projesine geri yükleme henüz denenmedi.**
 
-**Geri yükleme tatbikatı:** 3 ayda bir son gece yedeğini test projesine geri yükleyip "Tam geri yükleme" 3–5'i uygulayın; sonucu bu tabloya ekleyin.
+**Geri yükleme tatbikatı:** 3 ayda bir son gece yedeğini test projesine geri yükleyip "Tam geri yükleme" 3–6'yı uygulayın; sonucu bu tabloya ekleyin.

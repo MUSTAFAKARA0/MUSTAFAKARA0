@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { confirmLeave } from '@/components/common/dirty-guard';
 import { AlarmClock, Bell, BellRing, CalendarDays, CheckCheck, ClipboardList, Inbox, Sparkles } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { markNotificationsRead } from '@/app/actions/admin-tasks';
@@ -112,6 +113,7 @@ export function NotificationBell() {
   }, [load]);
 
   async function openItem(n: NotificationItem) {
+    if (n.href && !confirmLeave(n.href)) return;
     setOpen(false);
     if (!n.read) {
       setItems((xs) => xs.map((x) => (x.id === n.id ? { ...x, read: true } : x)));

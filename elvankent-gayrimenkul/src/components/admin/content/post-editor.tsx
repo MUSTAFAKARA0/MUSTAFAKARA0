@@ -3,6 +3,7 @@
 import Link from '@/components/common/intent-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { CalendarClock, EyeOff, Save, Send, Trash2 } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
@@ -87,12 +88,7 @@ export function PostEditor({ initial, siteBase, siteHost, canUpload }: { initial
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
   // Kaydedilmemiş değişiklikle sayfadan ayrılma uyarısı
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  useDirtyGuard(dirty);
 
   const save = useCallback(
     async (nextStatus: 'draft' | 'published') => {

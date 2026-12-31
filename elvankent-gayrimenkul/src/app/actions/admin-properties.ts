@@ -126,6 +126,42 @@ function parcelWrite(patch: PropertyPatch): Pick<PropertyPatch, 'block_no' | 'pa
   };
 }
 
+async function saveLocation(ctx: OrgContext, id: string, location: PrivateLocation) {
+  const { data: prop } = await readOrThrow('İlanlar', ctx.supabase.from('properties').select('location_precision').eq('id', id).single());
+  const { error } = await ctx.supabase.from('property_locations').upsert(
+    {
+      property_id: id,
+      organization_id: ctx.org.id,
+      address: location.address,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      precision: prop?.location_precision ?? 'approximate',
+    },
+    { onConflict: 'property_id' },
+  );
+  assertNoDbError(error);
+}
+
+async function saveFeatures(ctx: OrgContext, id: string, ids: number[]) {
+  // Yalnız fark yazılır (P3-2): değişmeyen özellik silinip yeniden eklenmez; eşleşme olayları gereksiz yere pasife düşüp
+  // "yeniden uygun" olmaz, ikinci istek başarısız olursa da mevcut özellikler kaybolmaz
+  const { data: current, error: curError } = await ctx.supabase.from('property_features').select('feature_id').eq('property_id', id);
+  assertNoDbError(curError);
+  const have = new Set((current ?? []).map((r) => r.feature_id));
+  const removed = [...have].filter((f) => !ids.includes(f));
+  const added = ids.filter((f) => !have.has(f));
+  if (removed.length) {
+    const { error: delError } = await ctx.supabase.from('property_features').delete().eq('property_id', id).in('feature_id', removed);
+    assertNoDbError(delError);
+  }
+  if (added.length) {
+    const { error } = await ctx.supabase
+      .from('property_features')
+      .insert(added.map((feature_id) => ({ property_id: id, feature_id, organization_id: ctx.org.id })));
+    assertNoDbError(error);
+  }
+}
+
 /**
  * Otomatik kaydetme. İyimser eşzamanlılık: `updated_at` değişmişse (başka bir
  * kullanıcı/sekme kaydetmiş) kayıt yapılmaz ve "conflict" döner.
@@ -141,6 +177,7 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
 
     const patch = input.patch ? propertyPatchSchema.parse(input.patch) : {};
     const location = input.location ? locationSchema.parse(input.location) : null;
+    const featureIds = input.featureIds ? [...new Set(featureIdsSchema.parse(input.featureIds))] : null;
     // Kipte adres notu hiçbir alan yazılmadan reddedilir (veritabanı da reddeder)
     if (ctx.siteOnly && location?.address) throw new ActionError(SITE_ONLY_ADDRESS_MESSAGE, 'site_only_mode');
     if ('is_featured' in patch || 'show_on_homepage' in patch) {
@@ -151,7 +188,8 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
       if (!media || media.property_id !== id || media.status !== 'ready') throw new ActionError('Paylaşım görseli bu ilana ait olmalıdır.');
     }
 
-    if (Object.keys(patch).length > 0) {
+    // Yalnız konum ya da özellik değişse de sürüm (updated_at) ilerler: eşzamanlı değişiklik sessizce silinmez, çakışma verir
+    if (Object.keys(patch).length > 0 || location || featureIds) {
       const { data, error } = await ctx.supabase
         .from('properties')
         .update({ ...patch, ...parcelWrite(patch), updated_by: ctx.user.id })
@@ -162,48 +200,21 @@ export async function saveProperty(id: string, input: SaveInput): Promise<Action
       if (!data?.length) throw new ActionError('Bu ilan siz düzenlerken başka bir oturumda değiştirildi. Son hali yüklenecek.', 'conflict');
     }
 
-    if (location) {
-      const { data: prop } = await readOrThrow('İlanlar', ctx.supabase.from('properties').select('location_precision').eq('id', id).single());
-      const { error } = await ctx.supabase.from('property_locations').upsert(
-        {
-          property_id: id,
-          organization_id: ctx.org.id,
-          address: location.address,
-          latitude: location.latitude,
-          longitude: location.longitude,
-          precision: prop?.location_precision ?? 'approximate',
-        },
-        { onConflict: 'property_id' },
-      );
-      assertNoDbError(error);
-    }
-
-    if (input.featureIds) {
-      const ids = [...new Set(featureIdsSchema.parse(input.featureIds))];
-      // Yalnız fark yazılır (P3-2): değişmeyen özellik silinip yeniden eklenmez; eşleşme olayları gereksiz yere pasife düşüp
-      // "yeniden uygun" olmaz, ikinci istek başarısız olursa da mevcut özellikler kaybolmaz
-      const { data: current, error: curError } = await ctx.supabase.from('property_features').select('feature_id').eq('property_id', id);
-      assertNoDbError(curError);
-      const have = new Set((current ?? []).map((r) => r.feature_id));
-      const removed = [...have].filter((f) => !ids.includes(f));
-      const added = ids.filter((f) => !have.has(f));
-      if (removed.length) {
-        const { error: delError } = await ctx.supabase.from('property_features').delete().eq('property_id', id).in('feature_id', removed);
-        assertNoDbError(delError);
-      }
-      if (added.length) {
-        const { error } = await ctx.supabase
-          .from('property_features')
-          .insert(added.map((feature_id) => ({ property_id: id, feature_id, organization_id: ctx.org.id })));
-        assertNoDbError(error);
-      }
+    // Bu noktadan sonra sürüm ilerlemiştir: konum ya da özellik yazılamazsa yeni sürüm uyarıyla döner, yoksa yeniden deneme sahte çakışma verirdi
+    let failed: string | null = null;
+    try {
+      if (location) await saveLocation(ctx, id, location);
+      if (featureIds) await saveFeatures(ctx, id, featureIds);
+    } catch (error) {
+      failed = toActionFailure(error).error;
     }
 
     const { data: fresh, error: freshError } = await ctx.supabase.from('properties').select('updated_at, slug').eq('id', id).single();
     assertNoDbError(freshError);
     if (!fresh) throw new NotFoundError();
     invalidate(ctx.org.id);
-    return { updatedAt: fresh.updated_at, slug: fresh.slug };
+    const result = { updatedAt: fresh.updated_at, slug: fresh.slug };
+    return failed ? new PartialSuccess(result, failed) : result;
   });
 }
 
