@@ -10,6 +10,7 @@
  *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
  *  YM-09  gizlilik metni, iki kipte de, basılınca Google Haritalar'a gidildiğini söyler
  *  YM-10  hazır metin ile kod aynı şeyi söyler: künye, silme, sayılan veriler, favoriler, panel tercihi, IP özeti
+ *  YM-12  KVKK ve çerez metinleri, iki kipte de, açılan video ve sanal turda karşı siteye ulaşan bilgiyi ve onun çerezlerini söyler
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
 import { describe, test } from 'node:test';
@@ -92,6 +93,17 @@ describe('YM yasal sayfalar', () => {
     }
     assert.ok(findKarayPublicLegal('cerez-politikasi').sections.some((s) => s.body.includes(ADMIN_THEME_KEY)));
     for (const t of [kvkk, privacy, cookies]) assert.doesNotMatch(t, /geri döndürülemez/);
+  });
+
+  test('YM-12 KVKK ve çerez metinleri açılan videoyu anlatır', () => {
+    const alici = "- Bir ilandaki video ya da sanal turu açarsanız, IP adresiniz gibi bağlantı bilgileriniz YouTube, Vimeo ya da Matterport'a ulaşır.";
+    const cerez = 'Bir ilandaki video ya da sanal turu açarsanız o hizmet kendi çerezlerini kullanabilir.';
+    const say = (metin, satir) => metin.split('\n').filter((s) => s === satir).length;
+    for (const siteOnly of [false, true]) {
+      const aktarim = pageTemplate('kvkk', siteOnly).split('## 5. Aktarım\n')[1].split('\n## ')[0];
+      assert.equal(say(aktarim, alici), 1, `KVKK, yalnız site: ${siteOnly}`);
+      assert.equal(say(pageTemplate('cookies', siteOnly), cerez), 1, `çerez, yalnız site: ${siteOnly}`);
+    }
   });
 
   test('YM-02 boş yerler', () => {
