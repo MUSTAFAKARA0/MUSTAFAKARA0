@@ -30,6 +30,6 @@
 - [ ] `https://ALANADI/robots.txt` → `Sitemap:` satırı var
 - [ ] `https://ALANADI/sitemap.xml` → gerçek ilanlar ve kategori sayfaları; demo ilan yok
 - [ ] Rastgele bir ilanda: `<link rel="canonical">`, Open Graph görseli (`/ilan/…/og`), yapılandırılmış veri (Google Rich Results Test)
-- [ ] Panel › SEO: ana sayfa başlığı/açıklaması, paylaşım görseli
-- [ ] Google Search Console: alan adı mülkü → doğrulama (DNS TXT veya Panel › SEO doğrulama kodu) → site haritası gönder
-- [ ] Eski site adresleri için yönlendirmeler (Panel › SEO › Yönlendirmeler)
+- [ ] Panel › SEO ve yönlendirmeler: ana sayfa başlığı/açıklaması, paylaşım görseli
+- [ ] Google Search Console: alan adı mülkü → doğrulama (DNS TXT veya Panel › SEO ve yönlendirmeler › doğrulama kodu) → site haritası gönder
+- [ ] Eski site adresleri için yönlendirmeler (Panel › SEO ve yönlendirmeler › Yönlendirmeler)

@@ -3,7 +3,7 @@ import Link from '@/components/common/intent-link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { HelperMascot } from '@/components/brand/helper-mascot';
 import { AdminPageHeader, EmptyPanel } from '@/components/panel/ui';
-import { KarayLeadEditor } from '@/components/platform/karay-forms';
+import { KarayLeadDelete, KarayLeadEditor } from '@/components/platform/karay-forms';
 import { KARAY_LEADS_OPEN } from '@/modules/karay/availability';
 import { LEAD_STATUS } from '@/modules/karay/lead-status';
 import { Badge } from '@/components/ui/badge';
@@ -83,6 +83,7 @@ export default async function KarayLeadsPage({ searchParams }: PageProps<'/platf
                       {[r.company, formatDateTime(r.created_at)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
+                  <KarayLeadDelete id={r.id} />
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
                   {r.email && (

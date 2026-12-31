@@ -81,12 +81,11 @@ const paymentError = (code: string, message: string) => {
   const field = paymentErrorField(code);
   return new ActionError(message, code, field ? { [field]: [message] } : undefined);
 };
-const EXTENSION_UNAVAILABLE = 'Dönem uzatma kapalı: ödeme bilgisinin yazılacağı veritabanı güncellemesi (extension_type) henüz uygulanmadı. Hiçbir kayıt yazılmadı.';
 
 /**
  * Konsol: elle dönem uzatma (havale / EFT). Yalnız süper yönetici ve aal2 oturum. Olay kimliğini VERİTABANI üretir;
  * olay platform_apply_payment_event üzerinden uygulanır (PX). Gün İstanbul günü, o günün sonu kaydedilir.
- * Tür zorunludur; "havaleyle ödendi"de tutar ve ödeme tarihi de. Hepsi uzatmayla aynı işlemde yazılır (bekleyen geçiş UT);
+ * Tür zorunludur; "havaleyle ödendi"de tutar ve ödeme tarihi de. Hepsi uzatmayla aynı işlemde yazılır;
  * yazılacak yer yoksa uzatma da yapılmaz.
  */
 export async function extendSubscription(
@@ -116,7 +115,6 @@ export async function extendSubscription(
       ...(p.value.documentNo ? { p_document_no: p.value.documentNo } : {}),
       ...(n.value ? { p_note: n.value } : {}),
     });
-    if (error?.code === 'PGRST202') throw new ActionError(EXTENSION_UNAVAILABLE, 'extension_unavailable');
     const known = error?.message ? EXTEND_ERRORS[error.message] : undefined;
     if (known) throw paymentError(error!.message, known);
     assertNoDbError(error);
@@ -165,7 +163,6 @@ export async function correctExtension(eventId: string, expectedSeq: number, pay
       p_document_no: p.value.documentNo,
       p_reason: r.value,
     });
-    if (error?.code === 'PGRST202') throw new ActionError('Düzeltme henüz etkin değil (bekleyen veritabanı güncellemesi extension_type).', 'extension_unavailable');
     const known = error?.message ? CORRECT_ERRORS[error.message] : undefined;
     if (known) throw paymentError(error!.message, known);
     assertNoDbError(error);
@@ -175,14 +172,12 @@ export async function correctExtension(eventId: string, expectedSeq: number, pay
 }
 
 const REFUND_FORBIDDEN = 'İade kaydı yalnız iki adımlı doğrulanmış platform yöneticisine açıktır.';
-const REFUND_UNAVAILABLE = 'İade kaydı henüz etkin değil (bekleyen veritabanı güncellemesi payment_refund). Hiçbir kayıt yazılmadı.';
 const refundError = (code: string, message: string) => {
   const field = refundErrorField(code);
   return new ActionError(message, code, field ? { [field]: [message] } : undefined);
 };
 /** İade fonksiyonlarının retleri; bilinmeyen hata assertNoDbError'a kalır */
 function throwRefundError(error: { code?: string; message?: string } | null) {
-  if (error?.code === 'PGRST202') throw new ActionError(REFUND_UNAVAILABLE, 'refund_unavailable');
   if (error?.code === '42501') throw new ForbiddenError(REFUND_FORBIDDEN);
   const code = error?.message ?? '';
   if (Object.hasOwn(REFUND_ERRORS, code)) throw refundError(code, REFUND_ERRORS[code as keyof typeof REFUND_ERRORS]);

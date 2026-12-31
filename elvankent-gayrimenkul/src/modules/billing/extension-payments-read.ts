@@ -25,10 +25,10 @@ interface PaymentsQuery extends PromiseLike<{ data: CurrentPayment[] | null; err
 }
 
 /**
- * Elle uzatmaların GEÇERLİ türü, tutarı ve ödeme günü (bekleyen geçiş UT). Özgün satır düzeltilince değişmez; geçerli değeri veritabanı
+ * Elle uzatmaların GEÇERLİ türü, tutarı ve ödeme günü. Özgün satır düzeltilince değişmez; geçerli değeri veritabanı
  * verir (yalnız konsol; `orgId` null olabilir). Okunamazsa `failed` döner ve türlü
  * satırların türü ile tutarı boş bırakılır: düzeltilmiş bir kayıt eski hâliyle doğruymuş gibi gösterilmez.
- * `refunded`: geçerli iadelerin toplamı (bekleyen geçiş IK; yoksa iade de yoktur).
+ * `refunded`: geçerli iadelerin toplamı.
  */
 export async function withExtensionPayments<T extends Row>(
   client: { rpc: (...args: never[]) => unknown },
@@ -45,7 +45,7 @@ export async function withExtensionPayments<T extends Row>(
   ]);
   const refunded = (id: string) => sumAmounts((refunds.data ?? []).filter((r) => r.event_id === id).map((r) => Number(r.amount)));
   const current = new Map((data ?? []).map((c) => [c.id, c]));
-  const failed = Boolean(error) || Boolean(refunds.error && refunds.error.code !== 'PGRST202') || typed.some((r) => !current.has(r.id));
+  const failed = Boolean(error) || Boolean(refunds.error) || typed.some((r) => !current.has(r.id));
   return {
     failed,
     rows: rows.map((r) => {
@@ -74,7 +74,6 @@ export interface OfficePayment {
   /** Geçerli iadeler: yalnız tutar ve tarih */
   refunds?: { amount: number; refunded_on: string }[];
 }
-type OfficeExtension = Omit<CurrentPayment, 'corrections'> & Pick<OfficePayment, 'created_at' | 'occurred_at' | 'period_end'>;
 interface OfficeQuery<T> extends PromiseLike<{ data: T[] | null; error: { code?: string } | null }> {
   order: (column: string, options: { ascending: boolean }) => OfficeQuery<T>;
   limit: (count: number) => OfficeQuery<T>;
@@ -82,8 +81,7 @@ interface OfficeQuery<T> extends PromiseLike<{ data: T[] | null; error: { code?:
 
 /**
  * Ofis sahibinin ödeme geçmişi. Türü yazılı uzatma satırı ofise kapalıdır (özgün, düzeltilmiş olabilecek değeri ve yazanı taşır);
- * geçerli değeri ve iadeleri office_payments verir (bekleyen geçiş IK; yazanı olan türsüz satırlar da oradan gelir). O yoksa extension_payments
- * okunur (UT); o da yoksa (PGRST202) türü yazılı satır da yoktur. Başka hata `failed` döner.
+ * geçerli değeri ve iadeleri office_payments verir (yazanı olan türsüz satırlar da oradan gelir). Okunamazsa `failed` döner.
  */
 export async function officePayments(client: { rpc: (...args: never[]) => unknown }, rows: OfficePayment[], orgId: string, limit: number): Promise<{ rows: OfficePayment[]; failed: boolean }> {
   const read = <R>(fn: string) => (client as unknown as { rpc: (fn: string, args: Record<string, string>) => OfficeQuery<R> }).rpc(fn, { p_org: orgId }).order('created_at', { ascending: false }).limit(limit);
@@ -93,21 +91,5 @@ export async function officePayments(client: { rpc: (...args: never[]) => unknow
     return merged.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, limit);
   };
   const own = await read<OfficePayment>('office_payments');
-  if (own.error?.code !== 'PGRST202') return { rows: merge(own.data ?? []), failed: Boolean(own.error) };
-  const { data, error } = await read<OfficeExtension>('extension_payments');
-  const extensions = (data ?? []).map((e): OfficePayment => ({
-    id: e.id,
-    created_at: e.created_at,
-    occurred_at: e.occurred_at,
-    period_end: e.period_end,
-    kind: 'payment_succeeded',
-    status: 'succeeded',
-    provider: 'manual',
-    provider_event_id: `manual-ext-${e.id}`,
-    extension_type: e.extension_type,
-    amount: e.amount,
-    currency: e.currency,
-    paid_on: e.paid_on,
-  }));
-  return { rows: merge(extensions), failed: Boolean(error) && error?.code !== 'PGRST202' };
+  return { rows: merge(own.data ?? []), failed: Boolean(own.error) };
 }

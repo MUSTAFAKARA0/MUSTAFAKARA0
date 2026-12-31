@@ -3,23 +3,22 @@ import { isUuid } from '@/lib/utils';
 import { ActionError, ForbiddenError, assertNoDbError } from '@/platform/actions';
 import { parseExtensionPayment, PAYMENT_ERRORS, paymentErrorField, type ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { istanbulDay, istanbulDayEnd } from '@/modules/billing/istanbul-day';
-import { currentEnd, keptLateStart, movesPeriodForward, PAST_DUE_UNAVAILABLE, PERIOD_PATHS_UNAVAILABLE, PLAN_CONFIRM_CODE, planChangeWarning, TRIAL_PLAN_UNAVAILABLE, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
+import { currentEnd, movesPeriodForward, PLAN_CONFIRM_CODE, planChangeWarning, trialEndToKeep, type CurrentSubscription } from '@/modules/billing/plan-change';
 import { PLAN_AAL2_REQUIRED, renewalEndError, renewalEndFromDay } from '@/modules/billing/subscription-term';
 
 /**
- * Konsol "Plan ve abonelik" atamasının gövdesi (setOrganizationPlan eylemi; bekleyen migration ST). Süper yönetici
+ * Konsol "Plan ve abonelik" atamasının gövdesi (setOrganizationPlan eylemi). Süper yönetici
  * denetimi eylemde (requireSuperAdmin), buradaki denetimler veritabanından ÖNCE erken reddeder; asıl karar
- * platform_set_org_plan içindedir (aal2 süper yönetici, ödeme kilidi, dönem sınırı).
+ * platform_set_org_plan_typed içindedir (aal2 süper yönetici, ödeme kilidi, dönem sınırı).
  *
  * "Aktif" ataması ödemesiz en çok 400 günlük tam hak açar (P6 dönem uzatmayla aynı etki): yalnız iki adımlı doğrulanmış
  * (aal2) oturumda yapılır; MFA zorunluluğu bayrağı kapalı olsa bile. aal1 oturum veritabanına hiç gitmez.
  *
  * Mevcut süreyi kısaltan ya da baştan başlatan atama `confirmed` olmadan yapılmaz (PLAN_CONFIRM_CODE). Süren denemede yalnız paket
- * değişiyorsa platform_change_trial_plan çağrılır (bekleyen migration TP): paket ve bitiş tek veritabanı işlemindedir. Fonksiyon
- * yoksa iki adımlı yola DÜŞÜLMEZ, hiçbir şey yazılmaz.
+ * değişiyorsa platform_change_trial_plan çağrılır: paket ve bitiş tek veritabanı işlemindedir.
  *
- * Dönemi ileri alan atama ve deneme bitişi "ücretsiz / havaleyle ödendi" seçimi ister (elle uzatmayla aynı alanlar ve aynı kayıt; bekleyen
- * migration IK, tek işlemde yazılır). IK yoksa ileri alma kapalıdır, türsüz eski fonksiyona düşülmez; ileri almayan değişiklik eskisi gibi çalışır.
+ * Dönemi ileri alan atama ve deneme bitişi "ücretsiz / havaleyle ödendi" seçimi ister (elle uzatmayla aynı alanlar ve aynı kayıt;
+ * tek işlemde yazılır). Veritabanı hatasında türsüz eski fonksiyona düşülmez, hiçbir şey yazılmaz.
  */
 
 export { PLAN_AAL2_REQUIRED };
@@ -33,8 +32,6 @@ interface RpcClient {
   rpc: {
     (fn: 'platform_set_org_plan_typed', args: PlanArgs & PaymentArgs): RpcResult;
     (fn: 'platform_set_trial_end_typed', args: TrialEndArgs & PaymentArgs): RpcResult;
-    (fn: 'platform_set_trial_end', args: TrialEndArgs): RpcResult;
-    (fn: 'platform_set_org_plan', args: PlanArgs): RpcResult;
     (fn: 'platform_change_trial_plan', args: { p_org: string; p_plan: string; p_expected_plan: string; p_expected_trial_end: string }): RpcResult;
   };
 }
@@ -85,7 +82,6 @@ function throwPaymentError(error: { message?: string } | null) {
 async function changeTrialPlan(supabase: RpcClient, orgId: string, planId: string, expected: { plan: string; endsAt: string }): Promise<PlanAssignOutcome> {
   const { data, error } = await supabase.rpc('platform_change_trial_plan', { p_org: orgId, p_plan: planId, p_expected_plan: expected.plan, p_expected_trial_end: expected.endsAt });
   if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
-  if (error?.code === 'PGRST202') throw new ActionError(TRIAL_PLAN_UNAVAILABLE, 'trial_plan_unavailable');
   if (error?.message && ['subscription_changed', 'no_trial_subscription', 'trial_expired'].includes(error.message)) throw changedMeanwhile();
   assertNoDbError(error);
   return { result: (data as { result?: string } | null)?.result === 'unchanged' ? 'unchanged' : 'changed' };
@@ -119,16 +115,10 @@ export async function assignOrganizationPlan(session: { supabase: RpcClient; mfa
   const warning = planChangeWarning(current, subStatus, renewalEnd, now);
   if (warning && !input.confirmed) throw new ActionError(warning, PLAN_CONFIRM_CODE);
   const args: PlanArgs = { p_org: input.orgId, p_plan: planId, p_status: subStatus, ...(renewalAt ? { p_renewal_at: renewalAt } : {}) };
-  let { error } = await session.supabase.rpc('platform_set_org_plan_typed', { ...args, ...payment });
-  if (error?.code === 'PGRST202') {
-    if (forward || endUnknown) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
-    if (keptLateStart(current, subStatus, now)) throw new ActionError(PAST_DUE_UNAVAILABLE, 'past_due_unavailable');
-    ({ error } = await session.supabase.rpc('platform_set_org_plan', args));
-  }
+  const { error } = await session.supabase.rpc('platform_set_org_plan_typed', { ...args, ...payment });
   throwPaymentError(error);
   if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
   if (error?.message?.includes('invalid_renewal_at')) throw new ActionError('Dönem sonu bugünden sonra ve en çok 400 gün ileride olmalıdır.', 'invalid_renewal_at');
-  if (error?.code === 'PGRST202') throw new ActionError('Dönem sonu ayarı henüz etkin değil (bekleyen migration ST); "Aktif" atama yapılamaz.', 'renewal_unavailable');
   assertNoDbError(error);
   return { result: 'assigned' };
 }
@@ -141,7 +131,7 @@ export interface TrialEndInput {
   readCurrent: () => Promise<CurrentSubscription | null>;
 }
 
-/** Güncel denemenin bitişi (bekleyen migration H; plan, durum ve limit değişmez). İleri alınıyorsa tür ve ödeme bilgisi zorunludur. */
+/** Güncel denemenin bitişi (plan, durum ve limit değişmez). İleri alınıyorsa tür ve ödeme bilgisi zorunludur. */
 export async function setTrialEnd(session: { supabase: RpcClient; mfa: { aal: 'aal1' | 'aal2' } }, input: TrialEndInput, now: Date = new Date()): Promise<null> {
   if (!isUuid(input.orgId)) throw new ActionError('Ofis bulunamadı.');
   const endsAt = istanbulDayEnd(input.day);
@@ -152,16 +142,11 @@ export async function setTrialEnd(session: { supabase: RpcClient; mfa: { aal: 'a
   if (forward && session.mfa.aal !== 'aal2') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
   const payment = paymentArgs(forward, input.payment, now);
   const args: TrialEndArgs = { p_org: input.orgId, p_ends_at: endsAt.toISOString() };
-  let { error } = await session.supabase.rpc('platform_set_trial_end_typed', { ...args, ...payment });
-  if (error?.code === 'PGRST202') {
-    if (forward) throw new ActionError(PERIOD_PATHS_UNAVAILABLE, 'extension_unavailable');
-    ({ error } = await session.supabase.rpc('platform_set_trial_end', args));
-  }
+  const { error } = await session.supabase.rpc('platform_set_trial_end_typed', { ...args, ...payment });
   if (error?.code === '42501' || error?.message === 'forbidden') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
   throwPaymentError(error);
   if (error?.message?.includes('invalid_trial_end')) throw new ActionError('Deneme bitişi en az 1 gün, en çok 365 gün sonrası olmalıdır.', 'invalid_trial_end');
   if (error?.message?.includes('no_trial_subscription')) throw new ActionError('Bu ofisin etkin bir deneme aboneliği yok; önce planı "Deneme" durumunda atayın.', 'no_trial');
-  if (error?.code === 'PGRST202') throw new ActionError('Pilot süresi ayarı henüz etkin değil (bekleyen migration H).', 'trial_end_unavailable');
   assertNoDbError(error);
   return null;
 }

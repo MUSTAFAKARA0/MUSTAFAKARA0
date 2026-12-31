@@ -69,7 +69,7 @@ sahip ve yönetici rolünde). Adımlar ve ilgili ekranlar:
 | İletişim ve adres | Marka ve görünüm | Telefon + il veya açık adres |
 | Tasarım | Site › Tasarım | Tema seçili |
 | İlk ilan | İlanlar › Yeni ilan | En az bir yayındaki gerçek ilan (demo sayılmaz) |
-| Arama motoru (SEO) | Site › SEO | Site başlığı veya açıklaması |
+| Arama motoru (SEO) | Site › SEO görünürlüğü | Site başlığı veya açıklaması |
 | Değişiklikleri yayınla | Site | Yayınlanmış sürüm var, bekleyen taslak yok |
 | Alan adı | Site › Alan adı | Yalnızca planında özel alan adı varsa zorunlu |
 | Site yayına açıldı | — | KARAY'ın teslim adımı (zorunlu adımlara sayılmaz) |
