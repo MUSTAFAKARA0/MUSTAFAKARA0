@@ -9,7 +9,7 @@ import { Panel } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { ChoiceChip } from '@/components/ui/choice';
 import { Checkbox } from '@/components/ui/form-controls';
-import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, IMPORT_RESULT_LABELS, type ImportPreview, type ImportResponse, type ImportResultKind } from '@/modules/properties/listing-import-view';
+import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, IMPORT_RESULT_LABELS, type ImportColumnValues, type ImportPreview, type ImportResponse, type ImportResultKind } from '@/modules/properties/listing-import-view';
 
 const TONE: Record<ImportResultKind, PillTone> = { yeni: 'success', hata: 'danger', dosyada: 'warning', ofiste: 'neutral', sinir: 'warning', atlandi: 'neutral' };
 const RESULTS = Object.keys(IMPORT_RESULT_LABELS) as ImportResultKind[];
@@ -17,7 +17,7 @@ const NETWORK = 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edi
 
 type Busy = 'preview' | 'write' | null;
 
-export function ListingImport({ siteOnly }: { siteOnly: boolean }) {
+export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values: ImportColumnValues[] }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLParagraphElement>(null);
@@ -122,6 +122,20 @@ export function ListingImport({ siteOnly }: { siteOnly: boolean }) {
           <li>Mal sahibinin adını, telefonunu ya da başka kişisel bilgisini dosyaya yazmayın.</li>
           {siteOnly && <li>Açık adres alınmaz; o sütunu boş bırakın.</li>}
         </ul>
+        <details className="mt-4 rounded-xl border border-border" data-testid="import-values">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-foreground">Kabul edilen değerler</summary>
+          <dl className="space-y-3 border-t border-border p-4 text-sm leading-relaxed">
+            {values.map((v) => (
+              <div key={v.column}>
+                <dt className="font-semibold text-foreground">{v.column}</dt>
+                <dd className="text-muted-foreground">
+                  {v.values.join(', ')}
+                  {v.column === 'Kat' && ' (öteki katlarda da yalnız rakam)'}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
         <input
           ref={inputRef}
           type="file"

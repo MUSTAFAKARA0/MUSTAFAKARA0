@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describeAudit } from '@/modules/audit/labels';
 import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS } from '@/modules/properties/listing-import-view';
-import { gerekenIlceler, planla, SONUC } from '../../scripts/excel-kurallar.mjs';
+import { gerekenIlceler, kabulEdilenler, planla, SONUC } from '../../scripts/excel-kurallar.mjs';
 import { csvMetni, csvOku, PANEL_SINIR, SINIR, xlsxOku } from '../../scripts/excel-oku.mjs';
 import { csvYaz, ILAN_BASLIK, ilanSatiri, xlsxYaz, zipYaz } from '../support/xlsx-yaz.mjs';
 
@@ -98,6 +98,28 @@ describe('IA kural seçenekleri', () => {
     const p = plan({ mahallesizIpucu: 'seçeneği işaretleyin' }, s)[0].hatalar[0].m;
     assert.match(p, /seçeneği işaretleyin/);
     assert.doesNotMatch(p, /--/);
+  });
+
+  test('IA-10 listede olmayan değerde kabul edilenler söylenir; önce yakın adlar', () => {
+    const tipler = [...durumu.tipler, { id: 2, slug: 'konut-arsasi', name: 'Konut İmarlı Arsa', category: 'arsa' }, { id: 3, slug: 'ticari-arsa', name: 'Ticari İmarlı Arsa', category: 'arsa' }];
+    const hata = (d) => planla({ ilan: satirlar(ilanSatiri('P-1', d)) }, { ...durumu, tipler }, { simdi: new Date('2026-06-15T12:00:00Z') }).satirlar[0].hatalar[0]?.m;
+    assert.equal(hata({ 'Emlak Tipi': 'Arsa' }), '"Arsa" listede yok; yakın değerler: Konut İmarlı Arsa, Ticari İmarlı Arsa');
+    assert.equal(hata({ 'Emlak Tipi': 'Kulübe' }), '"Kulübe" listede yok (Daire, Konut İmarlı Arsa, Ticari İmarlı Arsa)');
+    assert.equal(hata({ 'İlan Türü': 'Devren' }), '"Devren" listede yok (Satılık, Kiralık)');
+    assert.equal(hata({ Durum: 'Aktif' }), '"Aktif" listede yok (Yayında, Satıldı, Kiralandı, Beklemede)');
+    assert.match(hata({ Kat: '5. Kat' }), /"5\. Kat" listede yok \(yalnız rakam: 1, 2, 3 …; ya da .*Zemin/);
+    // Ekrandaki listenin her değeri gerçekten kabul edilir
+    const liste = kabulEdilenler(tipler);
+    assert.deepEqual(liste.map((x) => x.sutun), ['İlan Türü', 'Emlak Tipi', 'Para Birimi', 'Kat', 'Durum']);
+    for (const { sutun, degerler } of liste) for (const v of degerler) assert.equal(hata({ [sutun]: v }), undefined, `${sutun}: ${v}`);
+  });
+
+  test('IA-11 çöp kutusundaki ilanda panel ne yapılacağını söyler; komut satırı iletisi değişmez', () => {
+    const [{ kayit }] = plan({}, ilanSatiri('P-1'));
+    const cop = { ...durumu, ilanlar: [{ id: kayit.id, silinmis: true }] };
+    const neden = (secim) => planla({ ilan: satirlar(ilanSatiri('P-1')) }, cop, { simdi: new Date('2026-06-15T12:00:00Z'), ...secim }).satirlar[0].neden;
+    assert.equal(neden({}), 'daha önce aktarılmış (şimdi çöp kutusunda)');
+    assert.equal(neden({ copIpucu: 'kalıcı silin' }), 'daha önce aktarılmış (şimdi çöp kutusunda); kalıcı silin');
   });
 });
 

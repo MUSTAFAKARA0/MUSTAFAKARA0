@@ -1643,6 +1643,7 @@
   "IMPORT_MAX_BYTES",
   "IMPORT_MAX_ROWS",
   "IMPORT_RESULT_LABELS",
+  "ImportColumnValues",
   "ImportPreview",
   "ImportResponse",
   "ImportResultKind",
@@ -1652,6 +1653,7 @@
   "ImportOptions",
   "ImportPlan",
   "listingImportTemplate",
+  "listingImportValues",
   "planListingImport",
   "writeListingImport"
  ],

@@ -164,7 +164,12 @@ const secenek = (etiketler, gizli = false) => {
     const m = metinOku(h);
     if (m.hata) return m;
     const v = harita.get(slugify(m.v));
-    return v === undefined ? olmaz(gizli ? `listede yok (${Object.values(etiketler).join(', ')})` : `${goster(m.v)} listede yok`) : deger(v);
+    if (v !== undefined) return deger(v);
+    const adlar = Object.values(etiketler);
+    if (gizli) return olmaz(`listede yok (${adlar.join(', ')})`);
+    const aranan = slugify(m.v);
+    const yakin = aranan.length > 2 ? adlar.filter((ad) => slugify(ad).includes(aranan)) : [];
+    return olmaz(`${goster(m.v)} listede yok${yakin.length ? `; yakın değerler: ${yakin.join(', ')}` : ` (${adlar.join(', ')})`}`);
   };
 };
 const ilanTuru = secenek(LISTING_TYPE_LABELS);
@@ -172,11 +177,16 @@ const musteriTipi = secenek(CUSTOMER_TYPE_LABELS, true); // müşteri sayfasınd
 const KAT_ADLARI = { ...FLOOR_LABELS, bahce: 'Bahçe', giris: 'Giriş', zemin: 'Zemin', cati: 'Çatı', villa: 'Villa', bodrum: 'Bodrum' };
 const katAdi = secenek({ ...Object.fromEntries(Object.entries(FLOOR_LABELS).filter(([k]) => !/^\d/.test(k))) });
 const katKisa = secenek(Object.fromEntries(Object.entries(KAT_ADLARI).filter(([k]) => !/^\d/.test(k))));
+const KAT_SECENEK = Object.entries(KAT_ADLARI).filter(([k]) => !/^\d/.test(k)).map(([, ad]) => ad);
 const kat = (h) => {
   const n = tamSayi(h);
   if (!n.hata) return n.v >= 1 ? deger(String(n.v)) : olmaz('0 yerine Zemin ya da Giriş yazın');
-  const k = katKisa(h);
-  return k.hata ? katAdi(h) : k;
+  for (const cevir of [katKisa, katAdi]) {
+    const k = cevir(h);
+    if (!k.hata) return k;
+  }
+  const m = metinOku(h);
+  return m.hata ? m : olmaz(`${goster(m.v)} listede yok (yalnız rakam: 1, 2, 3 …; ya da ${KAT_SECENEK.join(', ')})`);
 };
 const paraBirimi = (h) => {
   const m = metinOku(h);
@@ -186,6 +196,15 @@ const paraBirimi = (h) => {
 };
 const DURUMLAR = { yayinda: 'Yayında', satildi: 'Satıldı', kiralandi: 'Kiralandı', beklemede: 'Beklemede' };
 const durum = secenek(DURUMLAR);
+/** Seçmeli sütunlar ve kabul edilen değerler (panel ekranındaki liste); kurallarla aynı kaynaktan */
+export const kabulEdilenler = (tipler) =>
+  [
+    ['tur', Object.values(LISTING_TYPE_LABELS)],
+    ['tip', tipler.map((t) => t.name)],
+    ['currency', ['TRY', 'USD', 'EUR']],
+    ['floor', ['1', '2', '3', ...KAT_SECENEK]],
+    ['durum', Object.values(DURUMLAR)],
+  ].map(([k, degerler]) => ({ sutun: ILAN_SUTUN[k].ad, degerler }));
 
 const AYLAR = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
 /** Gün: tarih hücresi, GG.AA.YYYY, YYYY-AA-GG, "5 Ocak 2024". GG/AA/YYYY yalnız gün 12'den büyükse (ay/gün sırası belirsiz). */
@@ -459,8 +478,8 @@ const ORNEK = {
 /**
  * @param {{ ilan?: object[], musteri?: object[] }} sayfalar okunmuş satırlar; ilki başlık
  * @param {object} durumu ofisin veritabanındaki hâli (excel-aktar.mjs › durumOku)
- * @param {{ mahallesizKabul?: boolean, simdi: Date, mahallesizIpucu?: string, adresYasak?: string | null, iletisimDenetle?: boolean }} secim
- *   Son üçünü yalnız panel verir: mahalle hatasındaki öneri, dolu açık adresin hata metni, metinde telefon / e-posta denetimi
+ * @param {{ mahallesizKabul?: boolean, simdi: Date, mahallesizIpucu?: string, adresYasak?: string | null, copIpucu?: string, iletisimDenetle?: boolean }} secim
+ *   Son dördünü yalnız panel verir: mahalle hatasındaki öneri, dolu açık adresin hata metni, çöp kutusundaki ilanda ne yapılacağı, metinde telefon / e-posta denetimi
  */
 export function planla(sayfalar, durumu, secim) {
   const satirlar = [];
@@ -528,7 +547,7 @@ export function planla(sayfalar, durumu, secim) {
         : s.dosyada
           ? ['dosyada', s.dosyada]
           : eski
-            ? ['ofiste', `daha önce aktarılmış${eski.silinmis ? ' (şimdi çöp kutusunda)' : ''}`]
+            ? ['ofiste', `daha önce aktarılmış${eski.silinmis ? ` (şimdi çöp kutusunda)${secim.copIpucu ? `; ${secim.copIpucu}` : ''}` : ''}`]
             : silinen.has(id)
               ? ['ofiste', 'daha önce aktarılmış, kişisel verisi sonradan silinmiş']
               : s.sayfa === 'musteri' && s.telefon && ofisTel.has(s.telefon)

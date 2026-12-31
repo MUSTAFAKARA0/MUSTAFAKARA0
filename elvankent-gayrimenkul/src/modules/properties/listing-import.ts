@@ -4,13 +4,13 @@ import { fetchAll } from '@/lib/supabase/fetch-all';
 import { readOrThrow } from '@/lib/supabase/read';
 import { orgCanWrite } from '@/modules/crm/tasks';
 import { toCsv } from '@/modules/export/csv';
-import { IMPORT_MAX_BYTES, type ImportPreview, type ImportRow } from '@/modules/properties/listing-import-view';
+import { IMPORT_MAX_BYTES, type ImportColumnValues, type ImportPreview, type ImportRow } from '@/modules/properties/listing-import-view';
 import { getTaxonomy, neighborhoodsOfDistrict } from '@/modules/properties/taxonomy';
 import { ActionError, assertNoDbError } from '@/platform/actions';
 import type { OrgContext } from '@/platform/auth/session';
 import { SITE_ONLY_ADDRESS_MESSAGE } from '@/platform/features/site-only';
 import type { TablesInsert } from '@/types/supabase';
-import { basliklar, gerekenIlceler, planla, SAYFALAR } from '@/../scripts/excel-kurallar.mjs';
+import { basliklar, gerekenIlceler, kabulEdilenler, planla, SAYFALAR } from '@/../scripts/excel-kurallar.mjs';
 import { csvMetni, csvOku, Dur, PANEL_SINIR, xlsxOku } from '@/../scripts/excel-oku.mjs';
 import { slugify } from '@/lib/slug';
 
@@ -114,6 +114,7 @@ export async function planListingImport(ctx: OrgContext, buf: Buffer, options: I
         mahallesizKabul: options.skipNeighborhood,
         mahallesizIpucu: 'boş bırakmak için "Listede olmayan mahalleyi boş bırak" seçeneğini işaretleyin',
         adresYasak: ctx.siteOnly ? SITE_ONLY_ADDRESS_MESSAGE : null,
+        copIpucu: 'yeniden almak için ofis sahibi ya da yönetici ilanı çöp kutusundan kalıcı olarak silmeli ya da geri yükleyip panelden düzeltmeli',
         iletisimDenetle: true,
       },
     );
@@ -250,6 +251,12 @@ export async function writeListingImport(ctx: OrgContext, records: ImportPlan['r
   console.error('[ilan-aktar] açık adresler yazılamadı', { code: res.error.code });
   warnings.push(`Taslaklar eklendi ama açık adresler yazılamadı. Şu satırların adresini ilanın Konum adımında elle girin: ${satirNo(addresses.map((a) => a.row))}.`);
   return result();
+}
+
+/** Seçmeli sütunlarda kabul edilen değerler (yükleme ekranındaki liste) */
+export async function listingImportValues(): Promise<ImportColumnValues[]> {
+  const { propertyTypes } = await getTaxonomy();
+  return (kabulEdilenler(propertyTypes) as { sutun: string; degerler: string[] }[]).map((x) => ({ column: x.sutun, values: x.degerler }));
 }
 
 /** Boş şablon. Örnek satır yüklenirse atlanır; kipte açık adres sütunu ve örnek satır yoktur. */

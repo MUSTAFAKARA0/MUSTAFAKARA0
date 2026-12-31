@@ -14,6 +14,11 @@ export const IMPORT_RESULT_LABELS: Record<ImportResultKind, string> = {
   atlandi: 'Atlandı',
 };
 
+export interface ImportColumnValues {
+  column: string;
+  values: string[];
+}
+
 export interface ImportRow {
   /** Excel'deki satır numarası */
   no: number;

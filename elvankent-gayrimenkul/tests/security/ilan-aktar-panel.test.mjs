@@ -109,7 +109,7 @@ export async function resolve(s, c, n) { return s in stubs ? { url: 'data:text/j
     assert.equal((await gonder(ctx, dosya, { onay: iki.preview.stamp, 'hatalilari-atla': '1' })).status, 409);
     // Düzenlenip çöpe atılan ilan da yeniden yazılmaz
     ok(await A.u.sahip.client.from('properties').update({ deleted_at: new Date().toISOString() }).eq('id', p.id).select('id'));
-    assert.match(satirOf(await gonder(ctx, dosya), 2).messages[0].text, /çöp kutusunda/);
+    assert.match(satirOf(await gonder(ctx, dosya), 2).messages[0].text, /çöp kutusunda\); yeniden almak için .*kalıcı olarak silmeli/);
     assert.equal(await say(A), 1);
     assert.equal(await say(B), 0);
 
