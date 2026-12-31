@@ -1,6 +1,8 @@
 # Excel'den ilan ve müşteri aktarma
 
-Ofisin doldurduğu veri şablonunu (Excel ya da CSV) operatör bilgisayarından KARAYS'a alan betik: `npm run excel:aktar`. Panelde ekranı yoktur. Fotoğraf aktarmaz.
+Ofisin doldurduğu veri şablonunu (Excel ya da CSV) operatör bilgisayarından KARAYS'a alan betik: `npm run excel:aktar`. Fotoğraf aktarmaz.
+
+Ofis kendi ilanlarını panelden de alabilir: **İlanlar › Excel'den al** ([ADMIN_GUIDE.md](../ADMIN_GUIDE.md) › Excel'den ilan alma). Dosya okuma ve satır kuralları ortaktır (`scripts/excel-oku.mjs`, `scripts/excel-kurallar.mjs`), ilanın kimliği de aynı yolla türetilir; biriyle alınan ilanı öteki yeniden yazmaz. Panelin farkları: yalnız ilan alır, en fazla 4 MB ve 500 satır, Windows-1254 CSV'yi de okur, açık adresteki telefon ve e-postayı reddeder, geri alma dosyası üretmez (taslaklar listeden toplu silinir).
 
 ## Gerekenler
 

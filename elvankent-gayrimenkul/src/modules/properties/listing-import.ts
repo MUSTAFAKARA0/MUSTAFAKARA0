@@ -47,7 +47,7 @@ export interface ImportOptions {
 
 export interface ImportPlan {
   preview: ImportPreview;
-  records: { row: number; record: Kayit }[];
+  records: { row: number; slug: string; record: Kayit }[];
 }
 
 function dosyaOku(buf: Buffer): { satirlar: Satirlar; notlar: string[]; bicim: 'xlsx' | 'csv' } {
@@ -83,7 +83,7 @@ export async function planListingImport(ctx: OrgContext, buf: Buffer, options: I
     const [taxonomy, existing, canWrite] = await Promise.all([
       getTaxonomy(),
       fetchAll((a, b) =>
-        ctx.supabase.from('properties').select('id, reference_no, title, price, currency, listing_type, deleted_at').eq('organization_id', ctx.org.id).order('id').range(a, b),
+        ctx.supabase.from('properties').select('id, reference_no, slug, title, price, currency, listing_type, deleted_at').eq('organization_id', ctx.org.id).order('id').range(a, b),
       ),
       orgCanWrite(ctx),
     ]);
@@ -136,7 +136,8 @@ export async function planListingImport(ctx: OrgContext, buf: Buffer, options: I
     const blocked: string[] = [];
     if (!canWrite) blocked.push('Aboneliğiniz yeni kayda kapalı olduğu için ilan eklenemez.');
     if (counts.sinir) blocked.push(`Paketinizin ilan sınırı aşılıyor: ${counts.sinir} ilana yer yok. Dosyadan ilan çıkarın, eski ilanları silin ya da paketinizi yükseltin.`);
-    const records = rows.filter((s) => s.sonuc === 'yeni' && s.kayit).map((s) => ({ row: s.no, record: s.kayit! }));
+    const records = rows.filter((s) => s.sonuc === 'yeni' && s.kayit).map((s) => ({ row: s.no, slug: '', record: s.kayit! }));
+    assignSlugs(records, existing.data.map((x) => x.slug));
     return {
       records,
       preview: {
@@ -167,6 +168,19 @@ export async function planListingImport(ctx: OrgContext, buf: Buffer, options: I
   }
 }
 
+/**
+ * Aynı başlıklı ilanlara ilk seferde ayrı site adresi verir. Boş bırakılsa veritabanı da benzersiz yapar ama her ilan için sırayla
+ * "-2, -3 …" dener: aynı başlıklı birkaç yüz ilanda tek komut süre sınırını aşar.
+ */
+function assignSlugs(records: ImportPlan['records'], used: string[]): void {
+  const taken = new Set(used);
+  for (const r of records) {
+    const base = slugify(r.record.title) || 'ilan';
+    r.slug = taken.has(base) ? `${base.slice(0, 110).replace(/-+$/, '')}-${r.record.id.slice(0, 8)}` : base;
+    taken.add(r.slug);
+  }
+}
+
 /** Açık adres ayrı ve gizli tablodadır */
 function listingColumns(record: Kayit): Omit<Kayit, 'address'> {
   const { address, ...columns } = record;
@@ -181,12 +195,12 @@ export async function writeListingImport(ctx: OrgContext, records: ImportPlan['r
   const { data, error } = await ctx.supabase
     .from('properties')
     .upsert(
-      records.map(({ record }) => ({
+      records.map(({ record, slug }) => ({
         ...listingColumns(record),
         organization_id: ctx.org.id,
         location_precision: precision,
-        // Adres ve ilan numarasını veritabanı üretir; durum sabittir: bu ekran hiçbir zaman yayınlamaz
-        slug: '',
+        slug,
+        // İlan numarasını veritabanı üretir; durum sabittir: bu ekran hiçbir zaman yayınlamaz
         reference_no: '',
         status: 'draft' as const,
         created_by: ctx.user.id,
