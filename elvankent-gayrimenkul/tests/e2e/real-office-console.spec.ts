@@ -12,6 +12,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *   GOE-01  kod girilmemiş oturumda düğme yok, nedeni yazar; ofis sahibi konsolu göremez; kurgusal ofiste düğme yok
  *   GOE-02  masaüstü: yanlış kısa adla işlem olmaz; doğru adla şerit yalnız o ofiste kapanır; noindex ve DEMO etiketi durur; kayıt düşer
  *   GOE-03  telefon: işaret geri alınır, şerit yeniden görünür; kart ve pencere ekrana sığar
+ *   GOE-04  telefon: bağlantı koparsa pencere bunu yazar; yanıtı kaybolan işlem yinelenince ikinci kayıt oluşmaz
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -231,4 +232,47 @@ test('GOE-03 telefonda geri alınır; şerit yeniden görünür', async ({ page 
   await expect(page.getByText('Gerçek ofis işaretini kaldırdı').first()).toBeVisible();
   expect(await mark('ofis')).toEqual([]);
   await expect.poll(async () => (await get(host('ofis'), '/')).body.includes('DEMO ORTAMI')).toBe(true);
+});
+
+test('GOE-04 bağlantı koparsa pencere açık kalır ve ne yapılacağını yazar', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await platformLogin(page);
+  await page.goto(orgPage('komsu'));
+  await card(page).getByRole('button', { name: 'Gerçek ofis olarak işaretle' }).click();
+  const confirm = dialog(page).getByRole('button', { name: 'İşaretle' });
+  const alert = dialog(page).getByRole('alert');
+  const uyari = 'Bağlantı kurulamadı; işlem yapılmış olabilir. Sayfayı yenileyip durumu kontrol edin.';
+  await dialog(page).getByLabel('Ofisin kısa adı').fill(slugOf('komsu'));
+
+  // İstek hiç gitmedi
+  await context.setOffline(true);
+  await confirm.click();
+  await expect(alert).toHaveText(uyari);
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).toBeInViewport();
+  expect(await mark('komsu')).toEqual([]);
+  await context.setOffline(false);
+
+  // İstek gitti, yanıt kayboldu: işlem yapılmıştır; ekran "yapılmadı" demez
+  const orgUrl = (u: URL) => u.pathname === orgPage('komsu');
+  await page.route(orgUrl, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await dialog(page).getByLabel('Ofisin kısa adı').fill('');
+  await expect(alert).toHaveCount(0);
+  await dialog(page).getByLabel('Ofisin kısa adı').fill(slugOf('komsu'));
+  await confirm.click();
+  await expect(alert).toHaveText(uyari);
+  expect(await mark('komsu')).toEqual([false]);
+  await page.unroute(orgUrl);
+
+  // Aynı pencereden yineleme sorunsuz biter, tek kayıt kalır
+  await confirm.click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(card(page)).toHaveAttribute('data-state', 'on');
+  const kayit = ok(await service!.from('audit_logs').select('id').eq('organization_id', O.komsu.org).eq('action', 'organization.real_office_marked'));
+  expect(kayit).toHaveLength(1);
 });

@@ -32,7 +32,15 @@ export function RealOfficeControl({ orgId, orgName, slug, marked }: { orgId: str
       document.getElementById(FIELD)?.focus();
       return false;
     }
-    const res = await setOrganizationRealOffice(orgId, typed.trim(), !marked);
+    setError(null);
+    let res: Awaited<ReturnType<typeof setOrganizationRealOffice>>;
+    try {
+      res = await setOrganizationRealOffice(orgId, typed.trim(), !marked);
+    } catch {
+      // Yanıt gelmedi: istek sunucuya ulaşmış da olabilir, "değişmedi" denmez
+      setError('Bağlantı kurulamadı; işlem yapılmış olabilir. Sayfayı yenileyip durumu kontrol edin.');
+      return false;
+    }
     if (!res.ok) {
       setError(res.error);
       return false;
