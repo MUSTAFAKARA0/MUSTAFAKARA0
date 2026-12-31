@@ -213,7 +213,7 @@ function okunurYaz(kok, veri, dosyalar) {
   );
   yaz(
     'musteriler',
-    ['Ad soyad', 'Telefon', 'E-posta', 'Kaynak', 'Danışman', 'Aşama', 'Müşteri türü', 'Tercih edilen iletişim', 'Bölge', 'Notlar', 'KVKK onayı', 'Pazarlama izni', 'Arşivde', 'Silinmiş', 'Kayıt tarihi'],
+    ['Ad soyad', 'Telefon', 'E-posta', 'Kaynak', 'Danışman', 'Aşama', 'Müşteri türü', 'Tercih edilen iletişim', 'Bölge', 'Notlar', 'Aydınlatma metnini okudu', 'Pazarlama izni', 'Arşivde', 'Silinmiş', 'Kayıt tarihi'],
     s('customers').map((c) => [c.full_name, c.phone, c.email, etiket(crm.LEAD_SOURCE_LABELS, c.source), kisi(c.assigned_to), etiket(crm.LIFECYCLE_LABELS, c.lifecycle_stage), etiket(crm.CUSTOMER_TYPE_LABELS, c.customer_type), etiket(crm.PREFERRED_CONTACT_LABELS, c.preferred_contact), c.area, c.notes, zaman(c.kvkk_consent_at), zaman(c.marketing_consent_at), evet(Boolean(c.archived_at)), evet(Boolean(c.deleted_at)), zaman(c.created_at)]),
   );
   yaz(

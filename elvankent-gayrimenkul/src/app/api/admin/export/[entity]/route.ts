@@ -52,7 +52,7 @@ const COLUMNS: Record<Entity, Column[]> = {
     { key: 'email', label: 'E-posta' },
     { key: 'source', label: 'Kaynak' },
     { key: 'notes', label: 'Notlar' },
-    { key: 'kvkk_consent_at', label: 'KVKK onayı' },
+    { key: 'kvkk_consent_at', label: 'Aydınlatma metnini okudu' },
     { key: 'created_at', label: 'Kayıt tarihi' },
   ],
   talepler: [

@@ -24,3 +24,11 @@ export function sessionCookieOptions(env: { NODE_ENV?: string } = process.env) {
 }
 
 export const SESSION_COOKIE_OPTIONS = sessionCookieOptions();
+
+/** Oturum çerezinin ömrü. Her yenilemede (panel kullanıldıkça, yaklaşık saatte bir) baştan başlar; çerez sayfası aynı süreyi yazar. */
+export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+
+/** `@supabase/ssr` yazdığı her çereze kendi süresini (400 gün) koyar, `cookieOptions.maxAge` bunu değiştirmez; süre yazarken düzeltilir. */
+export function sessionCookieWrite<T extends { maxAge?: number }>(options: T): T {
+  return options.maxAge === 0 ? options : { ...options, maxAge: SESSION_MAX_AGE_SECONDS };
+}

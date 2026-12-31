@@ -3,7 +3,6 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import Link from '@/components/common/intent-link';
-import { confirmLeave } from '@/components/site-editor/dirty-guard';
 import { cn } from '@/lib/utils';
 
 export interface SiteTab {
@@ -14,7 +13,7 @@ export interface SiteTab {
 /**
  * Site editörü sekmeleri (KARAY Site Kontrol Merkezi ve ofis /admin/site ortak). Etkin sekme dolgulu; yayınlanmamış değişikliği olan
  * sekmede turuncu nokta. Telefonda yatay kaydırılır (sayfa taşmaz) ve etkin sekme
- * görünür alana kaydırılır. Kaydedilmemiş form varken sekme değiştirmek onay ister.
+ * görünür alana kaydırılır. Kaydedilmemiş form varken sekme değiştirmek onay ister (intent-link).
  */
 export function SiteTabs({ base, tabs, pending }: { base: string; tabs: readonly SiteTab[]; pending: string[] }) {
   const pathname = usePathname();
@@ -34,7 +33,6 @@ export function SiteTabs({ base, tabs, pending }: { base: string; tabs: readonly
               <Link
                 ref={active ? activeRef : undefined}
                 href={href}
-                onClick={confirmLeave}
                 aria-current={active ? 'page' : undefined}
                 title={isPending ? 'Bu bölümde yayınlanmamış değişiklik var' : undefined}
                 className={cn(

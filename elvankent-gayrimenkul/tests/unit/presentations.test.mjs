@@ -45,7 +45,7 @@ describe('P4-2 sunum yardımcıları', () => {
     assert.deepEqual(first({ phone: '123', email: 'x', kvkk: false }), { field: 'phone', message: 'Geçerli bir telefon numarası yazın.' });
     assert.deepEqual(first({ email: 'x' }), { field: 'email', message: 'Geçerli bir e-posta yazın.' });
     assert.deepEqual(first({ phone: '', email: 'x' }), { field: 'email', message: 'Geçerli bir e-posta yazın.' });
-    assert.deepEqual(first({ kvkk: false }), { field: 'kvkk', message: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' });
+    assert.deepEqual(first({ kvkk: false }), { field: 'kvkk', message: 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.' });
     assert.equal(appointmentFieldError([], base), null);
     assert.match(read('src/app/api/sunum/route.ts'), /status: 'invalid_form', message: first\?\.message \?\? 'Bilgileri kontrol edin\.', \.\.\.\(first && \{ field: first\.field \}\)/, 'yanıt geriye uyumlu: durum ve ileti aynı, alan eklenir');
   });

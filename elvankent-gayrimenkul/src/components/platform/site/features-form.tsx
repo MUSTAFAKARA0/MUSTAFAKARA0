@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { useSavedValue } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { SaveBar } from '@/components/site-editor/site-actions';
@@ -27,8 +28,9 @@ const toChoice = (v: boolean | undefined): Choice => (v === undefined ? 'default
  * süper admin tarafından açık/kapalı olarak zorlanır. Değişiklik anında geçerli olur
  * (sunucu tarafında da uygulanır: plan kontrolü ve site sayfaları aynı değeri kullanır).
  */
-export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: FeatureRow[]; initial: FeatureOverrides }) {
+export function FeaturesForm({ orgId, rows, initial: server }: { orgId: string; rows: FeatureRow[]; initial: FeatureOverrides }) {
   const router = useRouter();
+  const [initial, markSaved] = useSavedValue(server);
   const [values, setValues] = useState<FeatureOverrides>(initial);
   const [pending, setPending] = useState(false);
   const [, startTransition] = useTransition();
@@ -93,6 +95,7 @@ export function FeaturesForm({ orgId, rows, initial }: { orgId: string; rows: Fe
           setPending(false);
           if (!res.ok) return void toast.error(res.error);
           toast.success(res.message ?? 'Kaydedildi.');
+          markSaved(values);
           startTransition(() => router.refresh());
         }}
       />

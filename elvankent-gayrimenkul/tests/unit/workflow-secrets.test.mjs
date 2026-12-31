@@ -107,7 +107,30 @@ describe('CI: yerel yığın portları geçici port aralığından ayrılır (#1
       const i = ci.indexOf(ad);
       assert.ok(i > 0 && ci.lastIndexOf(ayir, i) > ci.lastIndexOf('\n  ', ci.lastIndexOf('runs-on:', i)), `${ad}: önce port ayırma`);
     }
+    // İşin ilk adımıdır: indirme ve kurulum bağlantıları portlardan birini önceden alırsa ayırma onu geri vermez (30.12)
+    for (const is of ['database', 'database-legacy-schema']) {
+      const j = ci.indexOf('    steps:\n', ci.indexOf(`\n  ${is}:\n`));
+      assert.ok(ci.slice(j + '    steps:\n'.length).startsWith('      - name: Yerel yığın portları'), `${is}: port ayırma ilk adım`);
+    }
     const live = readFileSync(path.join(root, 'elvankent-gayrimenkul/scripts/live-like-stack.sh'), 'utf8');
     assert.match(live, /s\/= 543\(\[0-9\]\{2\}\)\$\/= 553\\1\//, 'canlı benzeri yığın 553xx kullanır (ayrılan aralık)');
+  });
+
+  test('checkout öncesi komut adımları kendi klasörünü yazar (uygulama klasörü o anda yoktur, adım başlayamaz)', () => {
+    let sayi = 0;
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.yml'))) {
+      const wf = readFileSync(path.join(dir, f), 'utf8');
+      if (!/^ {4,8}working-directory: elvankent-gayrimenkul$/m.test(wf)) continue;
+      for (const is of wf.split(/^    steps:\n/m).slice(1)) {
+        const adimlar = is.split(/^(?=  \S)/m)[0].split(/^(?=      - )/m).filter((x) => x.startsWith('      - '));
+        const checkout = adimlar.findIndex((x) => x.includes('uses: actions/checkout@'));
+        for (const adim of checkout < 0 ? [] : adimlar.slice(0, checkout)) {
+          if (!/^(?:      - |        )run:/m.test(adim)) continue;
+          sayi++;
+          assert.match(adim, /^        working-directory: \.$/m, `${f}: ${adim.split('\n')[0].trim()}`);
+        }
+      }
+    }
+    assert.ok(sayi >= 3, `denetlenen adım: ${sayi}`);
   });
 });

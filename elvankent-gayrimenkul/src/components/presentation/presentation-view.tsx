@@ -436,7 +436,7 @@ function AppointmentDialog({
     const message =
       {
         invalid_form: String(d.message ?? 'Bilgileri kontrol edin.'),
-        consent_required: 'Devam etmek için KVKK aydınlatma metnini onaylayın.',
+        consent_required: 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.',
         contact_required: 'Size ulaşabilmemiz için telefon veya e-posta girin.',
         rate_limited: 'Bugün için çok fazla istek gönderildi. Lütfen ofisi arayın.',
         property_unavailable: 'Bu ilan artık yayında değil.',
@@ -501,10 +501,11 @@ function AppointmentDialog({
               <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
                 <input type="checkbox" name="kvkk" className="mt-0.5 size-5 shrink-0" required {...marked('kvkk', 'ps-kvkk')} />
                 <span>
+                  Randevu isteğimin yanıtlanması amacıyla kişisel verilerimin işlenmesine ilişkin{' '}
                   <a href="/kvkk" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                    KVKK aydınlatma metnini
-                  </a>{' '}
-                  okudum; iletişim bilgilerimin randevu isteğim için işlenmesini kabul ediyorum.
+                    KVKK Aydınlatma Metni
+                  </a>
+                  &apos;ni okudum.
                 </span>
               </label>
               <FieldError id="ps-kvkk-error" message={err('kvkk')} />

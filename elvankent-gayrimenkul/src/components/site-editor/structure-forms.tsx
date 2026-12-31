@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSavedValue } from "@/components/common/dirty-guard";
 import {
   ArrowDown,
   ArrowUp,
@@ -123,7 +124,7 @@ function RowControls({
 
 // --------------------------------------------------------------------------- Header
 export function HeaderForm({
-  initial,
+  initial: server,
   preview,
 }: {
   initial: HeaderConfig;
@@ -134,6 +135,7 @@ export function HeaderForm({
     name: string;
   };
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const [h, setH] = useState<HeaderConfig>(initial);
   const [ctaOn, setCtaOn] = useState(Boolean(initial.cta));
   const startCta = initial.cta ?? {
@@ -295,7 +297,9 @@ export function HeaderForm({
         <SaveBar
           pending={pending}
           dirty={dirty}
-          onSave={() => void save(value)}
+          onSave={async () => {
+            if (await save(value)) markSaved(value);
+          }}
           onReset={() => {
             setH(initial);
             setCtaOn(Boolean(initial.cta));
@@ -403,12 +407,13 @@ function LinkEditor({
 }
 
 export function NavigationForm({
-  initial,
+  initial: server,
   defaults,
 }: {
   initial: NavItemConfig[] | null;
   defaults: NavItemConfig[];
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const start = initial ?? defaults;
   const [items, setItems] = useState<NavItemConfig[]>(start);
   const { save, pending } = useSectionSave("navigation");
@@ -556,7 +561,9 @@ export function NavigationForm({
         pending={pending}
         dirty={dirty}
         canSave={canSave}
-        onSave={() => void save(items)}
+        onSave={async () => {
+          if (await save(items)) markSaved(items);
+        }}
         onReset={() => setItems(start)}
       />
     </div>
@@ -580,10 +587,11 @@ const SECTION_NAMES: Record<HomeSectionType, string> = {
 };
 
 export function HomeForm({
-  initial,
+  initial: server,
 }: {
   initial: HomeSectionConfig[] | null;
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const start = initial ?? DEFAULT_HOME_SECTIONS;
   const [sections, setSections] = useState<HomeSectionConfig[]>(start);
   const [open, setOpen] = useState<string | null>(null);
@@ -797,7 +805,9 @@ export function HomeForm({
         pending={pending}
         dirty={dirty}
         canSave={canSave}
-        onSave={() => void save({ sections })}
+        onSave={async () => {
+          if (await save({ sections })) markSaved(sections);
+        }}
         onReset={() => setSections(start)}
       />
     </div>
@@ -806,12 +816,13 @@ export function HomeForm({
 
 // --------------------------------------------------------------------------- Footer
 export function FooterForm({
-  initial,
+  initial: server,
   defaults,
 }: {
   initial: FooterConfig;
   defaults: NonNullable<FooterConfig["columns"]>;
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const [f, setF] = useState<FooterConfig>(initial);
   const { save, pending } = useSectionSave("footer");
   const columns = f.columns ?? [];
@@ -1051,7 +1062,9 @@ export function FooterForm({
       <SaveBar
         pending={pending}
         dirty={dirty}
-        onSave={() => void save(f)}
+        onSave={async () => {
+          if (await save(f)) markSaved(f);
+        }}
         onReset={() => setF(initial)}
       />
     </div>
@@ -1069,10 +1082,11 @@ const PAGE_META: Record<PageKey, { name: string; path: string }> = {
 };
 
 export function PagesForm({
-  initial,
+  initial: server,
 }: {
   initial: Partial<Record<PageKey, PageSettings>>;
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const [pages, setPages] = useState(initial);
   const [open, setOpen] = useState<PageKey | null>(null);
   const { save, pending } = useSectionSave("pages");
@@ -1212,7 +1226,9 @@ export function PagesForm({
       <SaveBar
         pending={pending}
         dirty={dirty}
-        onSave={() => void save(pages)}
+        onSave={async () => {
+          if (await save(pages)) markSaved(pages);
+        }}
         onReset={() => setPages(initial)}
       />
     </div>
@@ -1221,12 +1237,13 @@ export function PagesForm({
 
 // --------------------------------------------------------------------------- SEO
 export function SeoForm({
-  initial,
+  initial: server,
   fallback,
 }: {
   initial: SeoConfig;
   fallback: { title: string; description: string };
 }) {
+  const [initial, markSaved] = useSavedValue(server);
   const [s, setS] = useState<SeoConfig>(initial);
   const { save, pending } = useSectionSave("seo");
   const dirty = !sameValue(s, initial);
@@ -1345,7 +1362,9 @@ export function SeoForm({
         <SaveBar
           pending={pending}
           dirty={dirty}
-          onSave={() => void save(s)}
+          onSave={async () => {
+            if (await save(s)) markSaved(s);
+          }}
           onReset={() => setS(initial)}
         />
       </div>

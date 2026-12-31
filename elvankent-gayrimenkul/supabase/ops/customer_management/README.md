@@ -33,6 +33,8 @@ tetikleyici silinip yeniden kurulur); onaylayın.
 
 ## Yedekten geri yükleme (KVKK)
 
+Hazır komut ve sınırları: `docs/BACKUP_RESTORE.md` › "Silmeleri yineleme". Özeti:
+
 Silme defteri aynı veritabanındadır: yedek alındıktan SONRA yapılan anonimleştirme / kalıcı silmeler geri yüklenen defterde yoktur.
 Bu yüzden geri yüklemeden ÖNCE canlı defter dışa aktarılır (SQL Editor: `select organization_id, subject_type, subject_id, action,
 created_at from public.privacy_erasure_ledger` → CSV), geri yüklemeden sonra eksik satırlar defter tablosuna service_role ile

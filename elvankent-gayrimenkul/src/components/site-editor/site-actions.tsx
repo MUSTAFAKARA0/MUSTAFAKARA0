@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field, Input } from '@/components/ui/form-controls';
 import { cn } from '@/lib/utils';
-import { beginSaveRefresh, hasUnsavedChanges, useDirtyGuard, waitForSaveRefresh } from '@/components/site-editor/dirty-guard';
+import { beginSaveRefresh, hasUnsavedChanges, useDirtyGuard, waitForSaveRefresh } from '@/components/common/dirty-guard';
 import type { ActionResult } from '@/platform/actions';
 import type { BrandInput } from '@/site-editor/brand-input';
 import type { SavedDraft } from '@/site-editor/types';

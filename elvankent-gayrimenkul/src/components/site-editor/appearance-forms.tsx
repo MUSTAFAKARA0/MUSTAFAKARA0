@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useSavedValue } from '@/components/common/dirty-guard';
 import { LivePreview, type Brand } from '@/theme-engine/preview/live-preview';
 import { Check, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -54,7 +55,8 @@ const STYLE_OPTIONS: { key: Exclude<keyof StyleConfig, 'slots' | 'origin'>; labe
   { key: 'motion', label: 'Hareket dili', options: [['none', 'Yok'], ['subtle', 'Ölçülü (kaydırınca beliren bölümler)'], ['expressive', 'Belirgin (+ karşılama alanı ve kart girişleri)']] },
 ];
 
-export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+export function ThemeForm({ draft: server, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+  const [draft, markSaved] = useSavedValue(server);
   const [theme, setTheme] = useState<ThemeId>(draft.theme);
   const [style, setStyle] = useState<StyleConfig>(draft.style);
   const [usePalette, setUsePalette] = useState(false);
@@ -166,7 +168,11 @@ export function ThemeForm({ draft, brand, darkAllowed, name }: { draft: SiteConf
         onSave={async () => {
           if (themeDirty && !(await themeSave.save(theme))) return;
           if (styleDirty && !(await styleSave.save(style))) return;
-          if (usePalette && (await colorsSave.save(paletteColors))) setUsePalette(false);
+          if (usePalette) {
+            if (!(await colorsSave.save(paletteColors))) return;
+            setUsePalette(false);
+          }
+          markSaved({ ...draft, theme, style, colors });
         }}
         onReset={() => {
           setTheme(draft.theme);
@@ -217,7 +223,8 @@ const TOKEN_LABELS: Record<keyof ColorTokens, string> = {
   error: 'Hata',
 };
 
-export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+export function ColorsForm({ draft: server, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+  const [draft, markSaved] = useSavedValue(server);
   const initial = draft.colors;
   const [colors, setColors] = useState<ColorsConfig>(initial);
   const { save, pending } = useSectionSave('colors');
@@ -296,7 +303,9 @@ export function ColorsForm({ draft, brand, darkAllowed, name }: { draft: SiteCon
           <SaveBar
             pending={pending}
             dirty={dirty}
-            onSave={() => void save(colorsToSave(colors))}
+            onSave={async () => {
+              if (await save(colorsToSave(colors))) markSaved({ ...draft, colors });
+            }}
             onReset={() => setColors(initial)}
           />
         </>
@@ -344,7 +353,8 @@ export function ColorInput({ label, value, onChange, locked = false }: { label: 
 }
 
 // --------------------------------------------------------------------------- Tipografi
-export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+export function TypographyForm({ draft: server, brand, darkAllowed, name }: { draft: SiteConfig; brand: Brand; darkAllowed: boolean; name: string }) {
+  const [draft, markSaved] = useSavedValue(server);
   const initial = draft.typography;
   const [t, setT] = useState<TypographyConfig>(initial);
   const { save, pending } = useSectionSave('typography');
@@ -394,7 +404,7 @@ export function TypographyForm({ draft, brand, darkAllowed, name }: { draft: Sit
             </Field>
           </div>
           <p className="mt-4 text-[13px] text-muted-foreground">Performans için yalnızca bu listedeki yazı tipleri kullanılabilir ve yalnızca seçilen yazı tipi indirilir.</p>
-          <SaveBar pending={pending} dirty={dirty} onSave={() => void save(t)} onReset={() => setT(initial)} />
+          <SaveBar pending={pending} dirty={dirty} onSave={async () => void ((await save(t)) && markSaved({ ...draft, typography: t }))} onReset={() => setT(initial)} />
         </>
       }
       preview={<LivePreview config={{ ...draft, typography: t }} brand={brand} darkAllowed={darkAllowed} name={name} />}

@@ -303,7 +303,7 @@ const ACTION_LABELS: Record<string, string> = {
   cancelled: 'İptal edildi',
   transferred: 'Devredildi',
   merged: 'Müşteri birleştirildi',
-  anonymized: 'Müşteri anonimleştirildi',
+  anonymized: 'Müşterinin kişisel bilgileri silindi',
 };
 const FIELD_LABELS: Record<string, string> = {
   title: 'başlık',

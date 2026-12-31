@@ -69,7 +69,7 @@ const ACTION_LABELS: Record<string, string> = {
   updated: 'Güncellendi',
   status: 'Durum değişti',
   merged: 'Birleştirmeyle taşındı',
-  anonymized: 'Anonimleştirildi',
+  anonymized: 'Kişisel bilgiler silindi',
 };
 const SOURCE_LABELS: Record<string, string> = { panel: 'Panel', web: 'Web formu', lead: 'Talepten' };
 const PRIORITY_LABELS: Record<string, string> = { high: 'Yüksek', normal: 'Normal', low: 'Düşük' };

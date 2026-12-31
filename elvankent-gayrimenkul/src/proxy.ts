@@ -15,7 +15,7 @@ import { dayKeyedPath } from '@/modules/properties/closed-day';
 import { hstsForHost } from '@/platform/tenant/hsts';
 import { robotsTagForHost } from '@/platform/tenant/robots-tag';
 import { isIndexable } from '@/lib/site-env';
-import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
+import { SESSION_COOKIE_OPTIONS, sessionCookieWrite } from '@/lib/supabase/cookie-options';
 
 /**
  * İstek yönlendirici (Next.js 16 proxy, Node.js çalışma zamanı).
@@ -82,7 +82,7 @@ async function withSession(request: NextRequest, requestHeaders: Headers, rewrit
         // Yenilenen çerezler hem sunucu bileşenlerine (istek) hem tarayıcıya (yanıt) iletilir
         requestHeaders.set('cookie', request.cookies.toString());
         response = build();
-        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, sessionCookieWrite(options));
       },
     },
   });
@@ -116,6 +116,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // alan adında /platform, /api/platform ve /karay hiç işlenmez, çerez yazılmaz.
   const { route } = resolveRequestSurface(pathname, host, SURFACE_CONFIG);
   if (route.kind === 'not-found') return notFound();
+
+  // Güvenlik bildirim dosyası (public/.well-known) her alan adında aynıdır; site sayfasına çevrilmez
+  if (pathname === '/.well-known/security.txt') return NextResponse.next();
 
   const tenantKey = tenantKeyForHost(host, HOST_CONFIG);
   const requestHeaders = new Headers(request.headers);
