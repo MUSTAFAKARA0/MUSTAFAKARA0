@@ -64,8 +64,10 @@ function videoRef(url: URL): string | null {
 }
 
 function tourRef(url: URL): string | null {
-  if (!MATTERPORT_HOSTS.includes(url.hostname)) return null;
   const path = url.pathname.split('/').filter(Boolean);
+  // Matterport'un herkese açık tur sayfası: discover.matterport.com/space/kimlik
+  if (url.hostname === 'discover.matterport.com') return path[0] === 'space' ? `matterport:${path[1] ?? ''}` : null;
+  if (!MATTERPORT_HOSTS.includes(url.hostname)) return null;
   if (path[0] === 'show') return `matterport:${url.searchParams.get('m') ?? ''}`;
   if (path[0] === 'models') return `matterport:${path[1] ?? ''}`;
   return path[0] === 'discover' && path[1] === 'space' ? `matterport:${path[2] ?? ''}` : null;

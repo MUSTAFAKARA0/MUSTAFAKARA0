@@ -21,7 +21,7 @@ describe('ilan videosu ve sanal turu', () => {
       ['https://vimeo.com/manage/videos/76979871/8272103f6e', 'vimeo:76979871:8272103f6e'], ['https://vimeo.com/channels/staffpicks/76979871', 'vimeo:76979871'], ['https://vimeo.com/showcase/1234/video/76979871', 'vimeo:76979871'],
       ['https://vimeo.com/76979871?share=copy', 'vimeo:76979871'], ['vimeo:76979871:8272103f6e', 'vimeo:76979871:8272103f6e'],
     ]) assert.equal(embedRef('video', u), ref, u);
-    for (const u of [`https://my.matterport.com/show/?m=${MP}`, `https://my.matterport.com/show?play=1&m=${MP}&brand=0`, `https://my.matterport.com/models/${MP}?section=media`, `https://matterport.com/discover/space/${MP}`, `matterport:${MP}`]) assert.equal(embedRef('tour', u), `matterport:${MP}`, u);
+    for (const u of [`https://my.matterport.com/show/?m=${MP}`, `https://my.matterport.com/show?play=1&m=${MP}&brand=0`, `https://my.matterport.com/models/${MP}?section=media`, `https://matterport.com/discover/space/${MP}`, `https://discover.matterport.com/space/${MP}`, `https://discover.matterport.com/space/${MP}?utm=x`, `matterport:${MP}`]) assert.equal(embedRef('tour', u), `matterport:${MP}`, u);
   });
 
   test('LV-02 başka site, benzer alan adı, başka protokol, kod ve eksik kimlik reddedilir', () => {
@@ -32,7 +32,7 @@ describe('ilan videosu ve sanal turu', () => {
       'https://www.youtube.com/embed/videoseries?list=PLx', 'https://www.youtube.com/embed/live_stream?channel=x', 'https://vimeo.com/kullanici', 'https://vimeo.com/showcase/1234', `https://vimeo.com/${'9'.repeat(13)}`, `https://my.matterport.com/show/?m=${MP}`, `youtube:${YT}:ek`, 'vimeo:1:ZZZZZZ', `https://youtu.be/${YT}?${'a'.repeat(500)}`,
     ];
     for (const u of bad) assert.equal(embedRef('video', u), null, u);
-    for (const u of [`https://www.youtube.com/watch?v=${YT}`, 'https://my.matterport.com/show/', `https://my.matterport.com/show/?m=${MP}<`, `https://my.matterport.com.example.com/show/?m=${MP}`, `matterport:${MP}\n`]) assert.equal(embedRef('tour', u), null, u);
+    for (const u of [`https://www.youtube.com/watch?v=${YT}`, 'https://my.matterport.com/show/', `https://my.matterport.com/show/?m=${MP}<`, `https://my.matterport.com.example.com/show/?m=${MP}`, `https://discover.matterport.com.example.com/space/${MP}`, 'https://discover.matterport.com/space/kisa', `https://discover.matterport.com/gallery/${MP}`, `https://my.matterport.com/space/${MP}`, `matterport:${MP}\n`]) assert.equal(embedRef('tour', u), null, u);
   });
 
   test('LV-03 gömme adresi kimlikten kurulur: çerezsiz YouTube, izlemesiz Vimeo; tanınmayan kayıt gösterilmez', () => {
