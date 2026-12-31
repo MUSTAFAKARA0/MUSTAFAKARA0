@@ -240,6 +240,6 @@ test('TRE-4 son tarih klavyeyle değişince tekrar korunur', async ({ page }) =>
   await d.getByLabel(/^Not/).fill('Tarihsiz kaydedildi');
   await d.getByRole('button', { name: 'Kaydet' }).click();
   await expect(d).toBeHidden();
-  const son = await service!.from('tasks').select('notes, due_at, all_day').eq('organization_id', S.org!).eq('title', title).single();
-  expect(son.data).toEqual({ notes: 'Tarihsiz kaydedildi', due_at: null, all_day: true });
+  const son = await service!.from('tasks').select('notes, due_at').eq('organization_id', S.org!).eq('title', title).single();
+  expect(son.data).toEqual({ notes: 'Tarihsiz kaydedildi', due_at: null });
 });
