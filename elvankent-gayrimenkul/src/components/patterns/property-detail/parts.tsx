@@ -130,7 +130,7 @@ export function MetaLine({ p }: { p: PropertyDetail }) {
 export function Actions({ p, m, className }: { p: PropertyDetail; m: DetailModel; className?: string }) {
   if (m.preview) return null;
   return (
-    <div className={className ?? 'flex shrink-0 gap-2'}>
+    <div className={className ?? 'flex shrink-0 flex-wrap gap-2'}>
       <FavoriteButton propertyId={p.id} title={p.title} variant="outline" />
       <ShareButton propertyId={p.id} url={m.url} path={m.sharePath} title={p.title} variant="outline" />
       <CompareToggle propertyId={p.id} variant="outline" className="hidden sm:inline-flex" />

@@ -56,7 +56,7 @@ Kullanıcı, ilan ve depolama sınırları pakete göre değişir. Güncel paket
 
 - **Davet:** Ekibe e-postayla davet edilirsiniz. Bağlantıyı açıp şifrenizi belirler ve **Daveti kabul et ve hesabımı etkinleştir** dersiniz; zaten hesabınız varsa mevcut şifrenizle **Daveti kabul et**. Bağlantı 72 saat geçerlidir ve bir kez kullanılır. Süresi dolduysa ofis yöneticinizden yenisini isteyin.
 - **Giriş yap:** e-posta ve şifre. İki adımlı doğrulama açıksa ardından telefonunuzdaki 6 haneli kod istenir. Girişten sonra **Bugün** ekranı açılır.
-- **Şifremi unuttum:** e-postanıza tek kullanımlık bağlantı gelir. Şifre en az 10 karakter olmalı, harf ve rakam içermelidir.
+- **Şifremi unuttum:** e-postanıza tek kullanımlık bağlantı gelir. Şifre en az 10 karakter olmalı, harf ve rakam içermelidir. Yeni şifre kaydedilince e-postanıza bağlantısız bir bilgi iletisi gelir; değişikliği siz yapmadıysanız ofis yöneticinize ya da KARAYS'a başvurun.
 - **Hesabım** (menünün sol altındaki hesap simgesinden; telefonda önce menüyü açın): ad soyad, **Şifre değiştir**, **İki adımlı doğrulama** ve bildirim tercihleri.
 - **İki adımlı doğrulama kurma:** Hesabım › **Kur** › **Kuruluma başla**; telefonunuzdaki doğrulama uygulamasıyla QR kodu okutup kodu girin. Telefonunuzu kaybederseniz ofis sahibinden sıfırlamasını isteyin.
 - **Sabah özeti e-postası şu anda kapalıdır.** Hesabım'da "Yakında" yazar ve açılamaz; önceden açtıysanız kapatabilirsiniz.

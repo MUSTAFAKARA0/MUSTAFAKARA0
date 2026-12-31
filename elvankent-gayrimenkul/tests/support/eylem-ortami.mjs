@@ -32,7 +32,8 @@ const taklit = {
   '@/platform/tenant/tenant': `const s = globalThis.__eylem;
     export const getTenantFromRequest = async () => s.kiraci;
     export const getTenant = async () => s.kiraci;
-    export const getTenantKeyFromRequest = async () => null;`,
+    export const getTenantKeyFromRequest = async () => null;
+    export const trustedRequestOrigin = async () => 'http://localhost';`,
   '@/site-config/load': `const s = globalThis.__eylem;
     export const acceptsVisitorWrites = async () => s.yazmaAcik;
     export const isSiteOpen = async () => s.kiraci?.siteState === 'open';`,

@@ -37,7 +37,7 @@ export function InformationFirstDetail({ tenant, p, parcel, similar, around, mod
               <p className="numeric text-price font-bold tracking-tight text-foreground">{m.priceLabel}</p>
               <PriceFacts p={p} />
             </div>
-            <Actions p={p} m={m} className="mt-5 flex gap-2" />
+            <Actions p={p} m={m} className="mt-5 flex flex-wrap gap-2" />
             </div>
             <div className="mt-6 max-lg:order-3 max-lg:mt-0">
               <ContactBlock tenant={tenant} p={p} m={m} summary={false} />

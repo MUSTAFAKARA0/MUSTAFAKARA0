@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { useSavedValue } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
@@ -91,7 +92,7 @@ export function FeaturesForm({ orgId, rows, initial: server }: { orgId: string; 
           setPending(true);
           const payload: Record<string, boolean | null> = {};
           for (const r of rows) payload[r.key] = values[r.key] ?? null;
-          const res = await setSiteFeatures(orgId, payload);
+          const res = await reachServer(() => setSiteFeatures(orgId, payload));
           setPending(false);
           if (!res.ok) return void toast.error(res.error);
           toast.success(res.message ?? 'Kaydedildi.');

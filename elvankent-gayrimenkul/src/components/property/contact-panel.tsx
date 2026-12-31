@@ -36,9 +36,10 @@ export function ContactButtons({ propertyId, tel, whatsapp, phoneLabel }: Pick<C
         </Button>
       )}
       {tel && (
-        <Button asChild variant="outline" size="lg" className="w-full">
+        // Tek satıra sığmayan numara (320 px, geniş yazı tipi) kutuyu sayfadan taşırmaz: "Arayın:" sonrasında alt satıra iner
+        <Button asChild variant="outline" size="lg" className="h-auto min-h-12 w-full px-3 whitespace-normal">
           <a href={tel} onClick={() => trackEvent(propertyId, 'phone_click')}>
-            <Phone /> <span className="numeric">{phoneLabel ? `Arayın: ${phoneLabel}` : 'Arayın'}</span>
+            <Phone /> <span className="numeric">{phoneLabel ? <>Arayın: <span className="whitespace-nowrap">{phoneLabel}</span></> : 'Arayın'}</span>
           </a>
         </Button>
       )}

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -33,14 +34,7 @@ export function RealOfficeControl({ orgId, orgName, slug, marked }: { orgId: str
       return false;
     }
     setError(null);
-    let res: Awaited<ReturnType<typeof setOrganizationRealOffice>>;
-    try {
-      res = await setOrganizationRealOffice(orgId, typed.trim(), !marked);
-    } catch {
-      // Yanıt gelmedi: istek sunucuya ulaşmış da olabilir, "değişmedi" denmez
-      setError('Bağlantı kurulamadı; işlem yapılmış olabilir. Sayfayı yenileyip durumu kontrol edin.');
-      return false;
-    }
+    const res = await reachServer(() => setOrganizationRealOffice(orgId, typed.trim(), !marked));
     if (!res.ok) {
       setError(res.error);
       return false;

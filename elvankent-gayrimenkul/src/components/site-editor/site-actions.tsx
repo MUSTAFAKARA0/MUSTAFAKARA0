@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { reachServer, TRY_AGAIN } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Eye, Rocket, Save, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ export function SiteEditorProvider({ actions, draftToken = null, children }: { a
     latest.current = draftToken;
   }, [draftToken]);
   const run = async (call: (token: string | null) => Promise<Saved>): Promise<Saved> => {
-    const res = await call(latest.current);
+    const res = await reachServer(() => call(latest.current));
     if (res.ok && res.data?.draftToken) latest.current = res.data.draftToken;
     return res;
   };
@@ -92,7 +93,7 @@ export function PreviewButton({ action, size = 'sm', path = '/', label = 'Önizl
         // Sekme tıklama anında açılır (açılır pencere engelleyicisine takılmaz), adres sonra verilir
         const tab = window.open('about:blank', '_blank');
         setPending(true);
-        const res = await action(path);
+        const res = await reachServer(() => action(path), TRY_AGAIN);
         setPending(false);
         if (!res.ok) {
           tab?.close();
@@ -133,7 +134,7 @@ export function PublishButton({ action, disabled, size = 'sm' }: { action: Publi
         description="Taslaktaki görünüm canlı siteye alınır ve yeni bir sürüm oluşturulur. Gerekirse Geçmiş sekmesinden önceki sürüme dönebilirsiniz."
         confirmLabel="Yayınla"
         onConfirm={async () => {
-          const res = await action(note);
+          const res = await reachServer(() => action(note));
           if (!res.ok) {
             toast.error(res.error);
             return false;
@@ -169,7 +170,7 @@ export function DiscardDraftButton({ action, disabled }: { action: DiscardAction
         confirmLabel="Geri al"
         destructive
         onConfirm={async () => {
-          const res = await action();
+          const res = await reachServer(action);
           if (!res.ok) {
             toast.error(res.error);
             return false;

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { KeyRound } from 'lucide-react';
 import { setOrgDesignFamilies } from '@/app/actions/site-builder';
@@ -56,7 +57,7 @@ export function FamilyAccessForm({ orgId, available, granted, families }: { orgI
               loading={pending}
               onClick={async () => {
                 setPending(true);
-                const res = await setOrgDesignFamilies(orgId, [...selected]);
+                const res = await reachServer(() => setOrgDesignFamilies(orgId, [...selected]));
                 setPending(false);
                 if (!res.ok) return void toast.error(res.error);
                 toast.success(res.message ?? 'Kaydedildi.');

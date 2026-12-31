@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { AlertTriangle, CalendarPlus } from 'lucide-react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/form-controls';
@@ -67,7 +68,7 @@ export function ExtensionForm({
     if (invalid) return;
     setNotice(null);
     setPending(true);
-    const res = await extendSubscription(orgId, day, payment, note);
+    const res = await reachServer(() => extendSubscription(orgId, day, payment, note));
     setPending(false);
     if (!res.ok) {
       setError(res.fieldErrors?.period_end?.[0] ?? null);

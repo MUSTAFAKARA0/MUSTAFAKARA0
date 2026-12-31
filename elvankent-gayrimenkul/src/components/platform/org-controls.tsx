@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/form-controls';
@@ -104,7 +105,7 @@ function PlanFields({
     setPending(true);
     try {
       const seenTrial = status === 'trialing' && trialEndsAt ? { plan: current ?? '', endsAt: trialEndsAt } : null;
-      const res = await setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed, seenTrial, forward ? payment.value : null);
+      const res = await reachServer(() => setOrganizationPlan(orgId, plan, sub, sub === 'active' ? renewal : null, confirmed, seenTrial, forward ? payment.value : null));
       if (!res.ok) {
         if (res.code === PLAN_CONFIRM_CODE && !confirmed) {
           setQuestion(res.error);
@@ -257,14 +258,14 @@ export function CreateOrgForm({ plans }: { plans: { id: string; name: string }[]
         setPending(true);
         setErrors({});
         setFormError(null);
-        const res = await createOrganization({
+        const res = await reachServer(() => createOrganization({
           name: String(fd.get('name') ?? ''),
           slug: String(fd.get('slug') ?? ''),
           prefix: String(fd.get('prefix') ?? ''),
           plan: String(fd.get('plan') ?? ''),
           owner_name: String(fd.get('owner_name') ?? ''),
           owner_email: String(fd.get('owner_email') ?? ''),
-        });
+        }));
         setPending(false);
         if (!res.ok) {
           const next: Record<string, string> = {};
@@ -336,7 +337,7 @@ export function TrialEndForm({ orgId, endsAt, termRule }: { orgId: string; endsA
         e.preventDefault();
         if (forward && !payment.check()) return;
         setPending(true);
-        const res = await setOrganizationTrialEnd(orgId, day, forward ? payment.value : null);
+        const res = await reachServer(() => setOrganizationTrialEnd(orgId, day, forward ? payment.value : null));
         setPending(false);
         if (!res.ok) {
           if (!payment.reject(res.code ?? '', res.error)) toast.error(res.error);

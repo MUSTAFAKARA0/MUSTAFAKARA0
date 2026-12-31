@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { runMonitoringTest } from '@/app/actions/platform-monitoring';
@@ -26,7 +27,7 @@ export function MonitoringTest() {
         loading={pending}
         onClick={async () => {
           setPending(true);
-          const res = await runMonitoringTest();
+          const res = await reachServer(() => runMonitoringTest());
           setPending(false);
           if (!res.ok) return void toast.error(res.error);
           setResults(res.data);

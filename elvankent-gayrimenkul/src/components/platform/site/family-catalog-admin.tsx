@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { setDesignFamilyEnabled } from '@/app/actions/site-builder';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +83,7 @@ export function FamilyCatalogAdmin({ available, families }: { available: boolean
                   disabled={!available || pending !== null}
                   onCheckedChange={async (value) => {
                     setPending(f.id);
-                    const res = await setDesignFamilyEnabled(f.id, value);
+                    const res = await reachServer(() => setDesignFamilyEnabled(f.id, value));
                     setPending(null);
                     if (!res.ok) return void toast.error(res.error);
                     toast.success(res.message ?? 'Kaydedildi.');

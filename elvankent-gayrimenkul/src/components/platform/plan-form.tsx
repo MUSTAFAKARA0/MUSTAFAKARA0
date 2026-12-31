@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,7 +47,7 @@ export function PlanForm({ plan, features }: { plan: PlanValues; features?: read
         e.preventDefault();
         setPending(true);
         setErrors({});
-        const res = await updatePlan({ id: plan.id, ...v });
+        const res = await reachServer(() => updatePlan({ id: plan.id, ...v }));
         setPending(false);
         if (!res.ok) {
           const next: Record<string, string> = {};

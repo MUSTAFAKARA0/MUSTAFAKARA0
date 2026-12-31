@@ -21,6 +21,7 @@ import { actionAnswer } from './action-answer';
  *  LD-08  broşür telefonda okunur; masaüstünde ve baskıda üç sütun ve yanında QR
  *  LD-09  çok uzun tek sözcüklü başlık 360 px'te hiçbir tasarım ailesinde taşmaz
  *  LD-10  aynı başlık "benzer ilanlar" kartında da taşmaz; beş kart düzeninin hepsi denenir
+ *  LD-13  bütün alanları dolu ilan sayfası 320, 360 ve 390 px'te hiçbir tasarım ailesinde ve detay düzeninde yana taşmaz
  *  LD-11  fiyat süzgeci yalnız ₺ ilanları gösterir; dışarıda dövizli ilan kaldıysa site ve panel aynı notu yazar
  *  LD-12  aidat ve depozitonun para birimi fiyattan ayrı seçilir; site, karşılaştırma, broşür ve kopya aynı işareti taşır; geçiş yokken ₺ kalır
  */
@@ -516,6 +517,47 @@ test('LD-10 çok uzun tek sözcüklü başlık benzer ilan kartında 360 px ekra
     if (over > 0) bad.push(`${f.id}: ${Math.round(over)} px`);
   }
   expect([...layouts].sort()).toEqual(['compact', 'editorial', 'horizontal', 'overlay', 'standard']);
+  expect(bad).toEqual([]);
+});
+
+test('LD-13 bütün alanları dolu ilan sayfası dar telefonda yana taşmaz', async ({ page }) => {
+  test.setTimeout(240_000);
+  const db = service!;
+  const features = ok(await db.from('features').select('id'));
+  const embedsReady = !(await db.from('properties').select('video_ref').limit(1)).error;
+  if (!embedsReady && process.env.CI) throw new Error('CI: listing_embeds geçişi uygulanmamış');
+  const embeds = embedsReady ? { video_ref: 'youtube:AbCdEf12345', tour_ref: 'matterport:AbCdEf12345' } : {};
+  const common = { price: 128750000, price_negotiable: true, block_no: BLOCK, parcel_no: PARCEL, deed_status: 'kat-irtifaki', usage_status: 'mulk-sahibi', credit_eligible: true, investment_suitable: true, swap_available: true, ...(ready ? EXTRAS : {}), ...embeds, status: 'published' };
+  const home = { ...common, gross_m2: 1450, net_m2: 1180, room_count: 10, living_room_count: 2, floor: 'yuksek-giris', total_floors: 24, building_age: 12, heating: 'merkezi-pay-olcer', parking: 'acik-kapali', in_complex: true, complex_name: 'Deneme Bahçeli Konutları Sitesi', dues: 24500, deposit: 350000, facades: ['kuzey', 'guney', 'dogu', 'bati'], views: ['sehir', 'doga', 'park', 'gol', 'dag'] };
+  const land = { ...common, type: 'tarla', category: 'arsa', gross_m2: 5250000, zoning_status: 'konut-ticari', floor_area_ratio: 1.25, height_limit: 'Serbest' };
+  const bad: string[] = [];
+  const layouts = new Set<string>();
+  for (const [i, f] of CATALOG.entries()) {
+    const key = `aile${i}`;
+    layouts.add(f.style.slots?.listingDetail ?? 'standard');
+    await listing(key, 'Genis', home);
+    await listing(key, 'GenisArsa', land);
+    for (const name of ['Genis', 'GenisArsa']) {
+      const { id, slug } = O[key].props[name];
+      ok(await db.from('property_features').insert(features.map((x) => ({ property_id: id, feature_id: x.id, organization_id: O[key].org }))).select('feature_id'));
+      await page.setViewportSize({ width: 320, height: 780 });
+      expect((await page.goto(site(key, `/ilan/${slug}`)))?.status(), f.id).toBe(200);
+      await expect(page.locator('#benzer')).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 780 });
+        const over = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth;
+          const px = document.documentElement.scrollWidth - view;
+          if (px <= 0) return null;
+          const wide = [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > view + 0.5 && !e.closest('[aria-hidden]')).at(-1);
+          return `${px} px (${wide?.tagName.toLowerCase()} "${wide?.textContent?.trim().slice(0, 30)}")`;
+        });
+        if (over) bad.push(`${f.id} ${name} ${width}: ${over}`);
+      }
+    }
+  }
+  expect([...layouts].sort()).toEqual(['immersive', 'information-first', 'map-first', 'standard']);
   expect(bad).toEqual([]);
 });
 

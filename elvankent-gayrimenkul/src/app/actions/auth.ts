@@ -1,6 +1,6 @@
 'use server';
 
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
@@ -13,7 +13,7 @@ import { resolveIpHashSalt } from '@/lib/ip-hash-salt';
 import { serverEnv } from '@/lib/server-env';
 import { createServiceClient, createSessionClient } from '@/lib/supabase/server';
 import { isEmailConfigured } from '@/modules/notifications/email';
-import { sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
+import { notifyPasswordChanged, sendPasswordResetEmail } from '@/modules/notifications/auth-emails';
 import { logSecurityEvent } from '@/platform/audit';
 import { noAccessMessage } from '@/platform/auth/no-access';
 import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
@@ -266,6 +266,9 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
   if (error) {
     return { error: authPasswordErrorMessage(error.message) };
   }
+  // Bilgi e-postası yanıttan SONRA gider: gönderim gecikse ya da düşse de şifre değişikliği başarılıdır, kişi bekletilmez.
+  // İlk şifrenin belirlendiği davet akışları (invitation.ts, member-accept.ts) bir değişiklik olmadığı için ileti göndermez.
+  after(() => notifyPasswordChanged(session.user.email, `password-changed/${randomUUID()}`));
   // G-SEC-11 (M-2): bayrak temizlenemezse sessiz kalınmaz (kişi Hesabım'a kilitli kalırdı): bir kez yeniden denenir, olmazsa açık ileti
   // G-SEC-11 (C-1): bayrak yalnız sunucuda ve yalnız bu istekte şifre değişikliği başarılı olduktan sonra temizlenir (service_role).
   // Oturum kullanıcısının clear_password_change_required() yetkisi bekleyen migration'la kaldırılır (20270614000003); o uygulanana
