@@ -16,11 +16,12 @@ const CELL =
 export const parseRadarCell = (v: string | undefined): string | null => (v && CELL.test(v) ? v : null);
 export const isTrendCell = (cell: string) => TREND.includes(cell.split(':')[0]);
 
-/** Liste adresi: Radar süzgeçlerinin tamamı + hücre; eğilimde ekrandaki istenen dönem sabit tarih olarak yazılır */
+/** Liste adresi: Radar süzgeçleri ve seçili dönem + hücre (Radar'a dönüşte dönem kaybolmaz); eğilimde ekrandaki istenen dönem sabit tarih olarak yazılır */
 export function radarListHref(q: RadarQuery, cell: string, period: { from: string; to: string } | null = null, page = 1): string {
-  const s = radarSearch(q, {}, false);
+  const s = radarSearch(q);
   s.set('hucre', cell);
   if (period && isTrendCell(cell)) {
+    s.delete('donem');
     s.set('bas', period.from);
     s.set('bit', period.to);
   }

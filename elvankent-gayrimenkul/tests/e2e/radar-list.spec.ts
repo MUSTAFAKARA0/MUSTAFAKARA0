@@ -162,6 +162,12 @@ test('RL-01 sahip: sayı, liste, adres, geri tuşu', async ({ page }) => {
   await count(page, 33);
   await page.goBack();
   await expect(page).toHaveURL(/bolum=profil/);
+  // Seçili dönem eğilim dışındaki sayıda da kaybolmaz: liste → Radar'a dön → Eğilim aynı 90 günü gösterir
+  await page.goto('/admin/analitik?sekme=talep&bolum=profil&donem=90');
+  await budget.getByRole('row', { name: /^2 M – 4 M/ }).getByRole('link', { name: '33 müşteri, listeyi aç' }).click();
+  await count(page, 33);
+  await page.getByRole('link', { name: "Talep Radar'a dön" }).click();
+  await expect(page).toHaveURL(/\/admin\/analitik\?sekme=talep&bolum=profil&donem=90$/);
   // Eğilim: 33 yeni talep; dönem adreste sabit tarih
   await page.goto('/admin/analitik?sekme=talep&bolum=egilim&donem=90');
   await page.locator('.pn-kpi').filter({ hasText: 'Yeni talep' }).click();

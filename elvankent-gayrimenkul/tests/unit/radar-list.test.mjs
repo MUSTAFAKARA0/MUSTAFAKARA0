@@ -40,6 +40,15 @@ describe('hücre adı ve adres', () => {
     assert.deepEqual(again.filters, q.filters);
     assert.equal(radarHref(again), radarHref(q));
   });
+  test('seçili dönem eğilim dışındaki sayılarda da kaybolmaz', () => {
+    const period = { from: '2026-10-03', to: '2026-12-31' };
+    for (const sp of [{ bolum: 'profil', donem: '90' }, { bolum: 'bosluk', bas: '2026-05-01', bit: '2026-09-30' }]) {
+      const q = parseRadarQuery(sp);
+      const u = new URL(radarListHref(q, 'butce:2000000', period, 2), 'http://x');
+      assert.deepEqual(Object.fromEntries(u.searchParams), { ...sp, hucre: 'butce:2000000', sayfa: '2' });
+      assert.equal(radarHref(parseRadarQuery(Object.fromEntries(u.searchParams))), radarHref(q));
+    }
+  });
   test('eğilim hücresi dönemi sabit tarihle taşır', () => {
     const u = new URL(radarListHref(parseRadarQuery({ bolum: 'egilim', donem: '90' }), 'yeni:2026-12-07', { from: '2026-10-01', to: '2026-12-29' }), 'http://x');
     assert.deepEqual(Object.fromEntries(u.searchParams), { bolum: 'egilim', hucre: 'yeni:2026-12-07', bas: '2026-10-01', bit: '2026-12-29' });

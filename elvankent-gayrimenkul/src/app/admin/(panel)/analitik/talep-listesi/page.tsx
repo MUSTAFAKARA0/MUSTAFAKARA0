@@ -119,7 +119,8 @@ export default async function RadarListPage({ searchParams }: PageProps<'/admin/
             ))}
           </ul>
           <p className="text-[12.5px] leading-relaxed text-muted-foreground" data-testid="radar-list-note">
-            {radarListNote(mode, f.scope)} Liste şu anki kayıtlardan hesaplanır; siz Radar&apos;a baktıktan sonra değişen kayıtlar sayıyı değiştirebilir.
+            {radarListNote(mode, f.scope)}
+             Liste şu anki kayıtlardan hesaplanır; siz Radar&apos;a baktıktan sonra değişen kayıtlar sayıyı değiştirebilir.
           </p>
         </div>
         {rows.length === 0 ? (
