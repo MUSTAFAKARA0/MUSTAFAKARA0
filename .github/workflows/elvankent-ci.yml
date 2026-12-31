@@ -177,6 +177,12 @@ jobs:
     env:
       E2E_PART: ${{ matrix.part }}
     steps:
+      - name: Yerel yığın portları geçici port aralığından ayrılır
+        # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
+        # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
+        # İlk adımdır: ayırma yeni bağlantıları engeller, önceden alınmış portu geri vermez; geç yapılınca 54324 dolu kaldı (CI, 30.12).
+        working-directory: .
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # KI-23 canlı denetim provası tarihî demo paketlerini git geçmişinden okur (scripts/canli-denetim-prova.sh)
@@ -203,10 +209,6 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - name: Yerel yığın portları geçici port aralığından ayrılır
-        # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
-        # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - name: Yerel Supabase (migration'lar sıfırdan uygulanır)
         run: |
           set -euo pipefail
@@ -367,6 +369,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Yerel yığın portları geçici port aralığından ayrılır
+        # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
+        # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
+        # İlk adımdır: ayırma yeni bağlantıları engeller, önceden alınmış portu geri vermez; geç yapılınca 54324 dolu kaldı (CI, 30.12).
+        working-directory: .
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -391,10 +399,6 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - name: Yerel yığın portları geçici port aralığından ayrılır
-        # 543xx (ana yığın) ve 553xx (canlı benzeri yığın) Linux'un geçici port aralığında (32768–60999): yoğun E2E sırasında
-        # bir giden bağlantı bu portlardan birini alabiliyor ve yığın "address already in use" ile başlayamıyordu (#184, #195).
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,55320-55329
       - name: Yerel Supabase (PENDING=none; supabase/pending UYGULANMAZ)
         run: |
           set -euo pipefail

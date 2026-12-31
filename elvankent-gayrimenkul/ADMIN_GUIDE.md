@@ -14,7 +14,7 @@ Menüde yalnızca rolünüzün ve paketinizin izin verdiği bölümler görünü
 | İlan silme, geri yükleme | ✓ | ✓ | – | – | – |
 | Müşteri, talep, görev, eşleşme görme | ✓ | ✓ | ✓ | – | ✓ |
 | Müşteri, talep, görev ekleme ve düzenleme | ✓ | ✓ | ✓ | – | – |
-| Müşteri ve talep silme, anonimleştirme | ✓ | ✓ | – | – | – |
+| Müşteri ve talep silme, kişisel bilgileri silme | ✓ | ✓ | – | – | – |
 | Randevu yönetme, sunum hazırlama | ✓ | ✓ | ✓ | – | – |
 | Analitik | ✓ | ✓ | ✓ | – | ✓ |
 | Blog, sayfa ve bölge içerikleri; SEO | ✓ | ✓ | – | ✓ | – |
@@ -113,7 +113,7 @@ Müşteri kartının sekmeleri:
 - **Arama kriterleri:** **Yeni kriter** ile müşterinin ne aradığını yazın (amaç, tür, bölge, bütçe, alan, oda, zorunlu ve tercih edilen özellikler). Eşleşmeler ve Talep Radar bu kriterlerle çalışır. **Uygun ilanlar** aynı sekmededir.
 - **Görevler** ve **Zaman çizelgesi:** Profesyonel ve Kurumsal.
 - **Profil:** müşteri tipi, yaşam döngüsü, etiketler, ek iletişim, sorumlu danışman.
-- **Yönetim:** arşivleme, olası kopya kayıtları **Birleştir**, **Kişisel verileri indir (JSON)**, **Anonimleştir (KVKK)**, çöp kutusuna taşıma. **Kalıcı olarak sil** yalnız sahiptedir. Anonimleştirme ve kalıcı silme geri alınamaz.
+- **Yönetim:** arşivleme, olası kopya kayıtları **Birleştir**, **Kişisel verileri indir (JSON)**, **Kişisel bilgileri sil (KVKK)**, çöp kutusuna taşıma. **Kalıcı olarak sil** yalnız sahiptedir. Kişisel bilgileri silme ve kalıcı silme geri alınamaz.
 
 Notlara sağlık, din gibi özel nitelikli kişisel bilgi yazmayın.
 

@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { updateTag } from 'next/cache';
 import { z } from 'zod';
 import { cacheTags } from '@/lib/cache-tags';
+import { createServiceClient } from '@/lib/supabase/server';
+import { cleanStoredOriginal } from '@/modules/media/metadata';
 import { readOrThrow } from '@/lib/supabase/read';
 import { classifyFinalizeError, decideAfterFinalizeError, finalizeMedia, isMissingRpc, markMediaFailed } from '@/modules/media/finalize';
 import { countOtherReadyPhotos, isValidReplaceTarget, photoLimitReached } from '@/modules/media/photo-limit';
@@ -367,6 +369,24 @@ async function processMedia(ctx: OrgContext, media: ProcessInput, rotate: Rotati
     console.error('[media] processing failed', { mediaId: media.id });
     await markFailed(ctx, media, 'Görsel işlenemedi.');
     throw new ActionError('Görsel işlenirken bir sorun oluştu. Lütfen tekrar deneyin.', 'processing');
+  }
+
+  // Yeni yüklemede özgün dosyadan konum ve kişisel üst veri silinir. Hazır fotoğrafın (döndürme) özgün dosyasına dokunulmaz.
+  // Başarısız satırın yükleme yuvası kapalıdır: temiz kopya sistem istemcisiyle yazılır (yol, yetkisi doğrulanmış satırdan gelir)
+  if (!isReady) {
+    const originals = (createServiceClient() ?? ctx.supabase).storage.from(MEDIA_BUCKETS.originals);
+    const cleaned = await cleanStoredOriginal(originals, media.original_path, input, processed.mime);
+    if (cleaned === 'unreadable') {
+      const message = 'Fotoğraftaki konum bilgisi silinemedi. Fotoğrafı JPEG olarak kaydedip tekrar yükleyin.';
+      if (!isReady) await ctx.supabase.storage.from(MEDIA_BUCKETS.originals).remove([media.original_path]);
+      await markFailed(ctx, media, message);
+      throw new ActionError(message, 'unsupported');
+    }
+    if (cleaned === 'kept') throw new ActionError('Fotoğraf şu an işlenemedi (depolama geçici olarak yanıt vermedi). Biraz sonra "Tekrar dene"ye basın.', 'processing');
+    if (cleaned === 'lost') {
+      await markFailed(ctx, media, 'Temizlenen özgün dosya depolamaya yazılamadı.');
+      throw new ActionError('Dosya yüklemesi tamamlanmamış görünüyor. "Tekrar dene" ile yeniden yükleyin.', 'not_uploaded');
+    }
   }
 
   await pruneStaleBases(ctx, media);

@@ -11,6 +11,8 @@ migration ve dağıtım ayrıntıları kopyalanmaz, ilgili ana belgeye bağlant�
 | [incident-response.md](incident-response.md) | **Bir sorun çıkınca ilk açılacak sayfa:** belirti, ilk adım, süre, kişi; hazır iletiler. Altında teknik adımlar ve izleme eşikleri |
 | [backup-restore.md](backup-restore.md) | Yedek, geri yükleme, tek müşteri verisinin kurtarılması |
 | [ofis-teslim-silme.md](ofis-teslim-silme.md) | Deneme bitince ofisin verisini teslim ederken ve silerken |
+| [calisan-silme.md](calisan-silme.md) | Ofisten ayrılan tek çalışan hesabının silinmesini isteyince |
+| [fotograf-konum-bilgisi.md](fotograf-konum-bilgisi.md) | Fotoğraflardaki konum bilgisi sorulduğunda; eski dosyalar için seçenekler |
 
 Müşteri durumu (KARAY konsolu › Ofisler) mevcut kayıtlardan hesaplanır, ayrı bir durum alanı yoktur:
 

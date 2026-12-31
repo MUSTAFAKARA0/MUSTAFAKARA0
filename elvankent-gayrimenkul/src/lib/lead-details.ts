@@ -38,7 +38,7 @@ export function leadDetailRows(details: unknown): [string, string][] {
     if (value !== null) rows.push([label, value]);
   }
   const consentAt = asDate(d.submitted_consent_at);
-  if (consentAt) rows.push(['Bu formdaki KVKK onayı', formatDateTime(consentAt)]);
+  if (consentAt) rows.push(['Bu formda aydınlatma metnini okudu', formatDateTime(consentAt)]);
   // Formdaki telefon / e-posta mevcut müşteriyle eşleşti: izin kendiliğinden yazılmaz, ofis doğrular
   if (d.marketing_consent_requested === true) rows.push(['Pazarlama izni', 'Formda istendi; kaydetmeden önce kişiyle doğrulayın']);
   return rows;

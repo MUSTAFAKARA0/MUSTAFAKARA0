@@ -57,7 +57,7 @@ export const publicLeadSchema = z
     valuationRooms: optionalText(10),
     valuationAge: z.coerce.number().int().min(0).max(200).optional().or(z.literal('').transform(() => undefined)),
     valuationCondition: z.enum(VALUATION_CONDITIONS.map((c) => c.value) as [string, ...string[]]).optional().or(z.literal('').transform(() => undefined)),
-    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+    kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.' }),
   })
   .superRefine((d, ctx) => {
     if (!d.phone && !d.email) {

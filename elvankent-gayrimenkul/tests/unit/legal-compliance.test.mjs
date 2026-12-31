@@ -42,10 +42,13 @@ describe('LC-02 EİDS: ofis sitesinde sosyal ağ paylaşım düğmesi yok', () =
     for (const re of [/wa\.me\/\?text=/, /facebook\.com\/sharer/, /x\.com\/intent/, /navigator\.share\(/]) assert.doesNotMatch(t, re);
     assert.match(t, /İlan bağlantısını kopyala/);
   });
-  test('kullanım koşulları EİDS yükümlülüğünü müşteriye yazar; KARAYS yer sağlayıcıdır', () => {
+  test('kullanım koşulları EİDS yükümlülüğünü müşteriye yazar; KARAYS altyapıyı sağlar, sıfatı hakkında kesin söz söylemez', () => {
     const t = doc('kullanim-kosullari');
     assert.match(t, /Elektronik İlan Doğrulama Sistemi \(EİDS\)/);
-    assert.match(t, /5651 sayılı Kanun kapsamında yer sağlayıcı/);
+    assert.match(t, /Sitenin yazılım ve barındırma altyapısını KARAYS sağlar; içeriği Müşteri oluşturur\./);
+    const ofis = read('src/modules/content/default-pages.ts');
+    assert.match(ofis, /Site altyapısı KARAYS tarafından sağlanmaktadır\./);
+    for (const metin of [KARAY_LEGAL.flatMap((d) => d.sections.map((s) => s.body)).join('\n'), ofis]) assert.doesNotMatch(metin, /yer sağlayıcı/i);
     assert.match(t, /ücretsiz kullanım \(pilot\/deneme\) dönemlerinde/);
   });
 });

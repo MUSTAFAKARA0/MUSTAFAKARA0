@@ -81,6 +81,12 @@ Hata kayıtları, Sentry/webhook iletimi ve Speed Insights: [OPERATIONS.md](../O
 Yerel doğrulama kaydı (FAZ 1): sunucu + veritabanı açıkken 200 / `db: ok`; veritabanı ağ geçidi
 durdurulunca 503 / `db: error`; yanıtta anahtar, URL, sürüm yok.
 
+## Güvenlik bildirimi
+
+Dışarıdan bildirim adresi `/.well-known/security.txt` dosyasında yazar (`public/.well-known/security.txt`; bütün alan adlarında aynıdır).
+Dosyanın bitiş tarihi (`Expires`) en çok bir yıl ileri olabilir: her yıl Aralık başında yenileyin. İletişim adresi değişirse
+`src/modules/karay/legal.ts` › `KARAYS_COMPANY` ile birlikte değiştirin.
+
 ## Kayıt
 
 Her olay için organizasyon sayfasındaki **KARAY notları**na (müşteriye özelse) ya da işletme defterine: başlangıç / bitiş saati, etki, kök neden, alınan önlem, kime ne zaman haber verildi.

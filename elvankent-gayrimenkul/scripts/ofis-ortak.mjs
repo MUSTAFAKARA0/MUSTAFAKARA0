@@ -1,5 +1,5 @@
 /**
- * Ofis teslim (ofis-teslim.mjs) ve silme (ofis-sil.mjs) betiklerinin ortak kuralları.
+ * Ofis teslim (ofis-teslim.mjs), ofis silme (ofis-sil.mjs) ve çalışan silme (calisan-sil.mjs) betiklerinin ortak kuralları.
  *
  * Tablo listesi elle tutulmaz: ofise ait tablolar her çalışmada veritabanı şemasından bulunur (organization_id / org_id sütunu,
  * organizations'a yabancı anahtar ya da bunlara dolaylı bağ). Ofisle ilgisi olmadığı bilinen tablolar GENEL_TABLOLAR'dadır; ikisine
@@ -549,15 +549,18 @@ export function digerKosulu(kapsam, t, kimlik) {
 export const hesapBaglari = (katalog) => katalog.baglar.filter((b) => b.sema === 'public' && b.sutunlar.length === 1 && b.tablo !== 'profiles' && ((b.hedefSema === 'auth' && b.hedef === 'users') || (b.hedefSema === 'public' && b.hedef === 'profiles')));
 export const uuidDizisi = (l) => `array[${l.map(metin).join(', ')}]::uuid[]`;
 
-/** Ofisin DIŞINDA kalan her şeyin özeti: işlemden önce ve sonra karşılaştırılır, tek satır değişmişse işlem geri alınır */
-export function digerOzetSql({ katalog, kapsam, kimlik, silinecek = [] }) {
+/**
+ * Ofisin DIŞINDA kalan her şeyin özeti: işlemden önce ve sonra karşılaştırılır, tek satır değişmişse işlem geri alınır.
+ * `ofissizSerbest`: ofissiz işlem kaydında değişmesi beklenen öteki sütunlar (çalışan silmede adın yazılı olduğu etiketler)
+ */
+export function digerOzetSql({ katalog, kapsam, kimlik, silinecek = [], ofissizSerbest = [] }) {
   const hesapSutunlari = (tablo) => hesapBaglari(katalog).filter((b) => b.tablo === tablo).map((b) => b.sutunlar[0]);
   return [
     ...kapsam.kapsam.flatMap((t) => {
       const tam = `public.${ad(t.ad)}`;
       const satirlar = [`select ${metin(t.ad)}, ${ozetSql(tam, digerKosulu(kapsam, t, kimlik))}`];
       // Ofissiz satırlar (platform işlem kaydı): silinen hesabın kimliği boşalır, başka hiçbir alan değişmez
-      if (t.tur === 'dogrudan') satirlar.push(`select ${metin(`${t.ad} (ofissiz)`)}, ${ozetSql(tam, `t.${ad(t.sutun)} is null`, `(to_jsonb(t) - array[${hesapSutunlari(t.ad).map(metin).join(', ')}]::text[])::text`)}`);
+      if (t.tur === 'dogrudan') satirlar.push(`select ${metin(`${t.ad} (ofissiz)`)}, ${ozetSql(tam, `t.${ad(t.sutun)} is null`, `(to_jsonb(t) - array[${[...hesapSutunlari(t.ad), ...ofissizSerbest].map(metin).join(', ')}]::text[])::text`)}`);
       return satirlar;
     }),
     ...kapsam.genel.map((t) => `select ${metin(t)}, ${ozetSql(`public.${ad(t)}`, 'true')}`),

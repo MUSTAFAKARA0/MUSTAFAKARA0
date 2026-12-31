@@ -127,7 +127,11 @@ async function openHalf(page: Page, path: string, slow: boolean): Promise<{ scri
   const rest = half.hold(path);
   return { scripts: await openSlowly(page, half.url + path), rest };
 }
-const photo = () => sharp({ create: { width: 1600, height: 900, channels: 3, background: '#7a8c6e' } }).jpeg().toBuffer();
+const photo = () =>
+  sharp({ create: { width: 1600, height: 900, channels: 3, background: '#7a8c6e' } })
+    .withExif({ IFD0: { Artist: 'KisiselIz' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '39/1 55/1 0/1' } })
+    .jpeg()
+    .toBuffer();
 /**
  * Uygulamanın kullandığı React ile küçük sayfa: liste, onay kutusu, dosya ve iki kaydetme düğmesi olan form. `tek`: form (a) ile
  * geç gelen parça köktedir. `iki`: geç gelen parça ayrı bir formla (k) aynı Suspense sınırındadır, form (a) hazır köktedir.
@@ -642,7 +646,12 @@ for (const [name, use] of [
       await expect(cards).toHaveCount(1, { timeout: 90_000 });
       await letRetry(page);
       await expect(cards).toHaveCount(1);
-      expect((await db.from('media_assets').select('id').eq('property_id', X.listing)).data).toHaveLength(1);
+      const { data: rows } = await db.from('media_assets').select('id, original_path').eq('property_id', X.listing);
+      expect(rows).toHaveLength(1);
+      // Kapalı depodaki özgün dosyada konum ve kişi bilgisi kalmaz
+      expect((await photo()).includes('KisiselIz')).toBe(true);
+      const original = await db.storage.from('media-originals').download(rows![0].original_path!);
+      expect(Buffer.from(await original.data!.arrayBuffer()).includes('KisiselIz')).toBe(false);
       expect(await input.evaluate((el: HTMLInputElement) => el.files!.length)).toBe(0);
     });
 

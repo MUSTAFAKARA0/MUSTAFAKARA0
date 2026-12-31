@@ -401,7 +401,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
         tone: 'warning',
       };
     case 'customer.anonymized':
-      return { text: 'Bir müşteri kaydını anonimleştirdi', detail: null, tone: 'warning' };
+      return { text: 'Bir müşterinin kişisel bilgilerini sildi', detail: null, tone: 'warning' };
     case 'customer.purged':
       return { text: 'Bir müşteri kaydını kalıcı olarak sildi', detail: null, tone: 'danger' };
     case 'crm.transferred':
