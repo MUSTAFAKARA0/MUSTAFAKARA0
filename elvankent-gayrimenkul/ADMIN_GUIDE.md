@@ -248,6 +248,10 @@ KARAYS konsolu ofis panelinden ayrıdır ve kendi girişi vardır; ofis alan adl
 
 - **Yeni ofis:** ofisi açın → sahibe davet otomatik gider → ofis kurulumu tamamlar → siteyi kontrol edip **Web Siteleri** içinden site durumunu **Yayında** yapın.
 - **Dönem uzatma** ödeme almaz; yalnız dönem sonunu ileri alır, kaydını tutar ve iki adımlı doğrulama ister.
+- **Gerçek ofis:** demo kurulumunda her ofisin sitesinde ve panelinde "DEMO ORTAMI" şeridi görünür. İlk gerçek müşteriniz bu kurulumda başlıyorsa ofis sayfasındaki **Gerçek ofis** kartından **Gerçek ofis olarak işaretle**yi seçin, açılan pencereye ofisin kısa adını yazıp onaylayın.
+  - Şerit yalnız o ofiste kapanır. İlan üstündeki DEMO etiketi ve sitenin arama motorlarına kapalı olması (noindex) **değişmez**.
+  - **İşareti geri al** ile şerit yeniden açılır. İki işlem de kısa ad onayı ve iki adımlı doğrulama ister, sistem kayıtlarına yazılır.
+  - Hiçbir ofis kendiliğinden işaretlenmez; örnek veriyle kurulan kurgusal ofis işaretlenemez.
 - **Askıya alma** ofisin sitesini ve panelini hemen kapatır, veriyi silmez. Varsayılan ofis askıya alınamaz.
 - **Site düzenleyicisi** ofisle aynı taslağı kullanır: birinin yayını, diğerinin bekleyen değişikliklerini de yayınlar.
 - **Tasarımı yeniden açma:** kurulumda kilitlenen tasarım, ofis sayfasındaki **Tasarım ve paleti yeniden aç** ile açılır.

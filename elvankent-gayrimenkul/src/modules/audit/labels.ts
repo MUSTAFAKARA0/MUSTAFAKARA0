@@ -426,6 +426,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} ofisini oluşturdu`, detail: null, tone: 'neutral' };
     case 'organization.status_changed':
       return { text: `${target} ofisinin durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
+    case 'organization.real_office_marked':
+      return { text: 'Ofisi gerçek ofis olarak işaretledi', detail: 'Demo şeridi bu ofiste kapandı', tone: 'warning' };
+    case 'organization.real_office_unmarked':
+      return { text: 'Gerçek ofis işaretini kaldırdı', detail: 'Demo şeridi bu ofiste yeniden görünür', tone: 'warning' };
     case 'organization.site_only_enabled':
       return { text: 'Ofisi yalnız site ve ilan kipine aldı', detail: 'Müşteri bölümleri ve ziyaretçi formları kapandı', tone: 'warning' };
     case 'organization.site_only_disabled':

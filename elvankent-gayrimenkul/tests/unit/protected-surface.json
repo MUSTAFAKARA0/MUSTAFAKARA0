@@ -207,6 +207,7 @@
   "rotateDomainVerificationAction",
   "sendOwnerInvitationAction",
   "setOrganizationPlan",
+  "setOrganizationRealOffice",
   "setOrganizationSiteOnly",
   "setOrganizationStatus",
   "setOrganizationTrialEnd",
@@ -1462,6 +1463,10 @@
   "listPlans",
   "listPlatformOrgs",
   "listPlatformSites"
+ ],
+ "src/modules/platform/real-office.ts": [
+  "RealOfficeState",
+  "realOfficeState"
  ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",

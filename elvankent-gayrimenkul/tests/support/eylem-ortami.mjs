@@ -30,6 +30,7 @@ const taklit = {
     export const unstable_cache = (f) => f;`,
   'next/server': 'export const after = (f) => void globalThis.__eylem.sonra.push(f);',
   '@/platform/tenant/tenant': `const s = globalThis.__eylem;
+    export const getTenant = async () => s.kiraci;
     export const getTenantFromRequest = async () => s.kiraci;
     export const getTenantKeyFromRequest = async () => null;`,
   '@/site-config/load': `const s = globalThis.__eylem;
