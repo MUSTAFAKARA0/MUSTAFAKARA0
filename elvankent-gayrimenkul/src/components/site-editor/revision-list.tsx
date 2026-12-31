@@ -1,7 +1,10 @@
-import { History, RotateCcw } from 'lucide-react';
+import { GitCompareArrows, History, RotateCcw } from 'lucide-react';
+import Link from '@/components/common/intent-link';
 import { ActionButton } from '@/components/panel/action-controls';
 import { EmptyPanel } from '@/components/panel/ui';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { previousCompareHref } from '@/components/site-editor/revision-compare';
 import { formatDateTime } from '@/lib/format';
 import type { ActionResult } from '@/platform/actions';
 
@@ -16,11 +19,14 @@ export function RevisionList({
   currentVersion,
   publisher,
   rollback,
+  base,
 }: {
   rows: { version: number; note: string | null; created_at: string }[];
   currentVersion: number;
   publisher?: Map<number, string>;
   rollback: (version: number) => Promise<ActionResult<{ version: number }>>;
+  /** Geçmiş sayfasının adresi ("Farkı gör" bağlantısı) */
+  base: string;
 }) {
   if (rows.length === 0) return <EmptyPanel icon={History} title="Henüz yayın yok" description="İlk yayından sonra sürümler burada listelenir." />;
   return (
@@ -42,6 +48,13 @@ export function RevisionList({
               {publisher?.get(r.version) ? ` · ${publisher.get(r.version)}` : ''}
             </p>
           </div>
+          {r.version > 1 && (
+            <Button asChild size="xs" variant="ghost">
+              <Link href={previousCompareHref(base, r.version)} aria-label={`Farkı gör: Sürüm ${r.version} ile önceki sürüm`}>
+                <GitCompareArrows /> Farkı gör
+              </Link>
+            </Button>
+          )}
           {r.version !== currentVersion && (
             <ActionButton
               size="xs"
