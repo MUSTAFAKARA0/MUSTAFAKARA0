@@ -26,6 +26,9 @@ const plan = (secim, ...s) => planla({ ilan: satirlar(...s) }, durumu, { simdi: 
 /** Yalnız Türkçe harfleri ve ASCII'yi Windows-1254'e çevirir */
 const w1254 = (s) => Buffer.from([...s].map((c) => ({ ğ: 0xf0, Ğ: 0xd0, ı: 0xfd, İ: 0xdd, ş: 0xfe, Ş: 0xde })[c] ?? c.charCodeAt(0)));
 
+/** Aynı numaranın yaygın başka yazımları */
+const YAZIMLAR = ['0555.000.00.01', '0(555)0000001', '0555/000 00 01', '00905550000001', '0090 555 000 00 01', '0555 00 00 001', '0 555 0 000 001', '0555 – 000 00 01', '0555—0000001', '312 000 00 01', '5550000001', 'x@örnek.com', 'x@posta.a.example.com'].map((x) => `Kurgu Sk. No:3 ${x}`);
+
 describe('IA okuyucu seçenekleri', () => {
   test('IA-01 csv: Windows-1254 yalnız istenince; komut satırı UTF-8 ister, ikili ve UTF-16 dosya iki yolda da reddedilir', () => {
     const b = w1254('Başlık;İlçe\r\nGeniş, ışıklı köşe;Çubuk ĞÜŞİÖÇ\r\n');
@@ -52,15 +55,19 @@ describe('IA okuyucu seçenekleri', () => {
 });
 
 describe('IA kural seçenekleri', () => {
-  test('IA-03 telefon ve e-posta: adres hücresinde hata, başlık ve açıklamada uyarı; komut satırında denetlenmez', () => {
+  test('IA-03 telefon ve e-posta: adres ve başlıkta hata, açıklamada uyarı; komut satırında denetlenmez', () => {
     const s = (d) => plan({ iletisimDenetle: true }, ilanSatiri('P-1', { Mahalle: 'Elvankent', ...d }))[0];
-    for (const v of ['Kurgu Sk. No:3 0555 000 00 01', 'Kurgu Sk. (0312) 000 00 01', '+90 555 000 0001', 'kisi@example.test']) {
+    for (const v of ['Kurgu Sk. No:3 0555 000 00 01', 'Kurgu Sk. (0312) 000 00 01', '+90 555 000 0001', 'kisi@example.test', ...YAZIMLAR]) {
       const r = s({ 'Açık Adres (gizli)': v });
       assert.equal(r.sonuc, 'hata', v);
       assert.match(r.hatalar[0].m, /kişi bilgisi alınmaz/);
       assert.doesNotMatch(r.hatalar[0].m, /0001|00 01|example/, 'hücre değeri iletide yok');
     }
     for (const v of ['Kurgu Mah. 1555. Sk. No:120/14', 'Etimesgut 06790 No: 5', '2023 ada 15 parsel, 145 m2, 4500000 TL']) assert.equal(s({ 'Açık Adres (gizli)': v }).sonuc, 'yeni', v);
+    for (const v of ['Kiralık daire 5000 TL, 120 m2, 3+1', 'Satılık 500.000.000 2+1 daire', '05.03.2024-10.04.2024 arası satılık', '2023 ada 0215/12 parsel 1450 m2 arsa']) assert.equal(s({ Başlık: v }).sonuc, 'yeni', v);
+    const b = s({ Başlık: 'Sahibi Kurgu Kisi 0555 000 00 01 daire' });
+    assert.deepEqual([b.sonuc, b.hatalar[0].sutun], ['hata', 'Başlık'], 'başlık işlem kaydına da yazılır');
+    assert.doesNotMatch(b.hatalar[0].m, /00 01/);
     const a = s({ Açıklama: 'Güney cepheli geniş daire, sahibinden bilgi için 0555 000 00 01 numarasını arayın.' });
     assert.equal(a.sonuc, 'yeni');
     assert.ok(a.uyarilar.some((u) => u.sutun === 'Açıklama' && /mal sahibinin/.test(u.m)));

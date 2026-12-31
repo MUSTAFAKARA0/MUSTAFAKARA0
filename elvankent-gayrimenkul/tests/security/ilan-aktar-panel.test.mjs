@@ -243,6 +243,19 @@ export async function resolve(s, c, n) { return s in stubs ? { url: 'data:text/j
     assert.doesNotMatch(JSON.stringify(kayit), /Gizli Kişi/);
   });
 
+  it('IAP-11 telefon ya da e-posta geçen başlık alınmaz: gerçek işlem kaydında da görünmez', async () => {
+    const H = await W.org('h', { sahip: 'owner' });
+    const ctx = await baglam(H, 'sahip');
+    const dosya = kitap([ilanSatiri('L-1', { Başlık: 'Sahibi Kurgu Kisi 0555 000 00 01 daire' }), ilanSatiri('L-2'), ilanSatiri('L-3', { Başlık: 'Kurgu daire kisi@example.test' })]);
+    const on = await gonder(ctx, dosya);
+    assert.deepEqual([on.preview.counts.yeni, on.preview.counts.hata], [1, 2]);
+    const r = await gonder(ctx, dosya, { onay: on.preview.stamp, 'hatalilari-atla': '1' });
+    assert.deepEqual([r.status, r.added], [201, 1], r.error);
+    const kayitlar = ok(await service.from('audit_logs').select('action, target_label, metadata').eq('organization_id', H.id));
+    assert.match(kayitlar.find((k) => k.action === 'property.created').target_label, / · Kurgusal satılık daire L-2$/, 'ilan başına olağan kayıt başlığı taşır');
+    assert.doesNotMatch(JSON.stringify(kayitlar), /0555|Kurgu Kisi|kisi@|Kurgu Sk/);
+  });
+
   it('IAP-09 en büyük dosya, bütün başlıklar aynıyken de tek seferde yazılır', async () => {
     const G = await W.org('g', { sahip: 'owner' }, { plan_id: 'kurumsal' });
     const ctx = await baglam(G, 'sahip');

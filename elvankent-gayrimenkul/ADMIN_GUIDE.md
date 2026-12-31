@@ -110,7 +110,7 @@ Elinizdeki ilan listesini tek seferde panele alırsınız: **İlanlar › Excel'
 
 İlanlar **taslak** gelir; fotoğraflarını ekleyip yayınlarsınız. Taslaklar da paketinizin ilan sınırına sayılır; sınır aşılıyorsa hiçbiri eklenmez. Portföy numarası aynı kalan ilan yeniden eklenmez, var olan ilan değişmez: aynı dosyayı güvenle yeniden yükleyebilirsiniz. Panele elle girilmiş ilanlar portföy numarasıyla tanınmaz; başlığı ve fiyatı aynıysa yalnız uyarı çıkar.
 
-Müşteri ve mal sahibi bilgisi alınmaz: bu bilgileri dosyaya yazmayın. Tanınmayan sütunlar okunmaz, açık adreste telefon ya da e-posta varsa satır hatalıdır. Yüklenen dosya saklanmaz.
+Müşteri ve mal sahibi bilgisi alınmaz: bu bilgileri dosyaya yazmayın. Tanınmayan sütunlar okunmaz. Başlıkta ya da açık adreste telefon ya da e-posta bulunursa satır hatalı sayılır, açıklamada bulunursa uyarı çıkar. Bu denetim yaygın yazımları yakalar, hepsini değil; kişi adını da tanımaz. Dosyayı göndermeden kendiniz de bakın. Yüklenen dosya saklanmaz.
 
 ## Müşteri ilişkileri
 

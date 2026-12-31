@@ -347,8 +347,21 @@ function yerBul(o, h, durumu, secim) {
   return yer;
 }
 
-/** Telefon ya da e-posta biçimi (tekrar sayıları sınırlı: uzun metinde de doğrusal) */
-const ILETISIM = /(?<!\d)(?:(?:\+?90|0)[\s().-]{0,3}[2-5]|5)\d{2}[\s().-]{0,3}\d{3}[\s.-]{0,3}\d{2}[\s.-]{0,3}\d{2}(?!\d)|[\w.+-]@[\w-]{1,63}\.[a-z]{2}/i;
+/**
+ * Metinde telefon ya da e-posta (tekrar sayıları sınırlı: uzun metinde de doğrusal). Yaygın yazımları yakalar, hepsini değil.
+ * Başında 0 / 90 / 0090 olan numarada hanelerin nasıl bölündüğüne bakılmaz; gün.ay.yıl ile başlayan sayı dizisi numara sayılmaz.
+ */
+const AYRAC = String.raw`[\s().\/_\-\u2010-\u2015\u2212]`;
+const ILETISIM = new RegExp(
+  [
+    String.raw`(?<!\d)(?!\d\d[.\/\-][01]\d[.\/\-](?:19|20)\d\d)(?:(?:00|\+)?90|0)${AYRAC}{0,3}[2-5](?:${AYRAC}{0,3}\d){9}(?!\d)`,
+    String.raw`(?<!\d)5\d{2}${AYRAC}{0,3}\d{3}${AYRAC}{0,3}\d{2}${AYRAC}{0,3}\d{2}(?!\d)`,
+    // Baştaki 0'ı yazılmamış sabit hat: yalnız 3-3-2-2 bölünmüşse (fiyat ve ada / parsel ile karışmasın)
+    String.raw`(?<!\d)[2-4]\d{2}[\s)\-]{1,3}\d{3}[\s\-]{1,3}\d{2}[\s\-]{1,3}\d{2}(?!\d)`,
+    String.raw`[\p{L}\p{N}_.+\-]@(?:[\p{L}\p{N}_\-]{1,63}\.){1,4}\p{L}{2}`,
+  ].join('|'),
+  'iu',
+);
 
 function ilanSatiri(satir, durumu, secim) {
   const { h } = satir;
@@ -393,7 +406,9 @@ function ilanSatiri(satir, durumu, secim) {
   if (secim.adresYasak && adres?.address) o.hata('address', secim.adresYasak);
   if (secim.iletisimDenetle) {
     if (ILETISIM.test(adres?.address ?? '')) o.hata('address', 'telefon ya da e-posta var; kişi bilgisi alınmaz, hücrede yalnız adres kalsın');
-    for (const k of ['title', 'description']) if (ILETISIM.test(veri?.[k] ?? '')) o.uyari(k, 'telefon ya da e-posta var; bu metin sitede görünür, mal sahibinin bilgisiyse silin');
+    // Başlık sitede görünür ve ilanın işlem kaydına da yazılır: uyarı yetmez
+    if (ILETISIM.test(veri?.title ?? '')) o.hata('title', 'telefon ya da e-posta var; başlıktan silin');
+    if (ILETISIM.test(veri?.description ?? '')) o.uyari('description', 'telefon ya da e-posta var; bu metin sitede görünür, mal sahibinin bilgisiyse silin');
   }
   if (satir.hatalar.length) return;
   if (!h.price) o.uyari('price', 'boş; yayından önce panelde girilmeli');
