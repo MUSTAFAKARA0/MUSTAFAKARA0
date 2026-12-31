@@ -179,7 +179,6 @@ describe('SU yalnız site ve ilan kipi', () => {
     assert.equal(siteOnlyRecordSummary(null), '');
     const action = read('src/app/actions/platform.ts').split('function setOrganizationSiteOnly(')[1].split(/^export /m)[0];
     assert.ok(action.indexOf('requireSuperAdmin()') < action.indexOf("rpc('platform_set_site_only'"));
-    assert.match(action, /PGRST202/);
   });
 
   test('SU-10 görüntülenme sayacı', () => {

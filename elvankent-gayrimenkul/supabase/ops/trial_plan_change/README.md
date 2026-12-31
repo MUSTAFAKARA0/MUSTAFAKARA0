@@ -18,7 +18,7 @@ yeni satırı **eski bitişle** açar, denetim kaydını yazar. Hepsi tek işlem
 | Denetim | `subscription.trial_plan_changed`: eski ve yeni paket, deneme bitişi |
 | Bağımlılık | Yalnız ana migration'lar; başka bekleyen dosyaya bağlı değil |
 | Değişmeyen | `platform_set_org_plan`, `platform_set_trial_end`, ödeme olayları, tablolar, politikalar, mevcut veri |
-| Kod sırası | Serbest. Fonksiyon yokken konsol, denemedeki ofiste paket değişikliğini kapalı gösterir ve **hiçbir şey yazmaz** |
+| Kod sırası | Serbest. Fonksiyon yokken konsol, denemedeki ofiste paket değişikliğini kapalı gösterir ve **hiçbir şey yazmaz**. **31.12.2026'dan sonraki kod bu paketi kurulu varsayar**: paket geri alınırsa ilgili konsol işlemi hata verir ve hiçbir şey yazmaz; önce eski uygulama sürümüne dönülür. |
 | Geri alma | `05_rollback.sql` yalnız fonksiyonu kaldırır; abonelik satırları ve denetim kayıtları kalır |
 
 **Bilinen sınırlar**

@@ -85,7 +85,14 @@ describe('PC yetki temizliği: uygulama kodu kaldırılan yetkilere dayanmaz', (
     assert.ok(files.length > 100, `taranan dosya: ${files.length}`);
     for (const f of files) {
       const s = read(f);
-      assert.doesNotMatch(s, /from\(['"]platform_leads['"]\)\s*\.(insert|delete|upsert)\(/, `${f}: platform_leads istemci yazımı`);
+      // Oturum istemcisinde bu yetki yoktur; tek yazım, süper yönetici denetiminden sonra sunucu istemcisiyle silmedir (talep silme)
+      const yazim = [...s.matchAll(/([\w.]+)\s*\.from\(['"]platform_leads['"]\)\s*\.(insert|delete|upsert)\(/g)].map((m) => `${m[1]} ${m[2]}`);
+      const beklenen = f.endsWith('src/app/actions/karay-admin.ts') ? ['service delete'] : [];
+      assert.deepEqual(yazim, beklenen, `${f}: platform_leads yazımı`);
+      if (beklenen.length) {
+        const eylem = s.slice(s.indexOf('function deleteKarayLead('), s.indexOf(".from('platform_leads').delete("));
+        assert.match(eylem, /await requireSuperAdmin\(\)[^]*const service = createServiceClient\(\)/, 'önce yetki, sonra sunucu istemcisi');
+      }
       assert.doesNotMatch(s, /\btruncate\s+(table\s+)?public\./i, `${f}: TRUNCATE`);
       if (/createAnonClient|createPublicClient/.test(s)) {
         assert.doesNotMatch(s, /from\(['"]platform_(leads|settings)['"]\)/, `${f}: anonim istemciyle platform tablosu`);

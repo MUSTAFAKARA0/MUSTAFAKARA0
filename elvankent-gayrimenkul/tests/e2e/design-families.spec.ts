@@ -66,12 +66,13 @@ test.use({
 
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 // Ankara merkezinde örnek test konumları (gerçek ilan değil; test sonunda silinir)
+// En dıştaki noktalar kesin konumludur: haritanın açılış ölçeği (FAM-02'deki işaret sayısı) her koşuda aynı kalsın
 const SPOTS: [number, number, 'exact' | 'approximate'][] = [
   [39.9208, 32.8541, 'exact'],
   [39.9105, 32.8622, 'approximate'],
-  [39.9031, 32.8397, 'exact'],
+  [39.9031, 32.8397, 'approximate'],
   [39.8913, 32.8558, 'exact'],
-  [39.9334, 32.8712, 'approximate'],
+  [39.9334, 32.8712, 'exact'],
   [39.9168, 32.8289, 'exact'],
 ];
 const FOLDERS = ['villa', 'apartment-facade', 'living-room', 'house-garden', 'duplex-facade', 'kitchen'];

@@ -4,7 +4,7 @@ import { confirmSessionLeave } from '@/components/common/dirty-guard';
 import Link from '@/components/common/intent-link';
 import { NavProgress } from '@/components/common/nav-progress';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useState, useSyncExternalStore, useTransition } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import { BarChart3, Building, Building2, CalendarDays, CalendarRange, Check, ChevronDown, ChevronsUpDown, ExternalLink, FolderHeart, Globe, Home, Images, Inbox, KanbanSquare, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPinned, Menu, Newspaper, Palette, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Sun, UserCog, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/theme-toggle';
 import { Monogram } from '@/components/brand/logo';
@@ -296,7 +296,7 @@ function SearchBox({ className, id, siteOnly }: { className?: string; id: string
 }
 
 /** Ray + menü sütunu (masaüstünde sabit, telefonda açılır sayfa içinde aynısı) */
-function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'> & { onNavigate?: () => void; idPrefix: string }) {
+function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix, listReady = true }: Pick<ShellProps, 'nav' | 'org' | 'orgs' | 'user' | 'siteUrl' | 'badges'> & { onNavigate?: () => void; idPrefix: string; listReady?: boolean }) {
   const pathname = usePathname();
   const activeSection = nav.findIndex((s) => s.items.some((it) => isActive(it, pathname)));
   const jump = (i: number) => {
@@ -338,13 +338,32 @@ function Sidebar({ nav, org, orgs, user, siteUrl, badges, onNavigate, idPrefix }
       <div className="pn-column">
         <OrgSwitcher org={org} orgs={orgs} userRole={user.roleLabel} />
         <div className="pn-side-scroll">
-          <NavList nav={nav} badges={badges} onNavigate={onNavigate} idPrefix={idPrefix} />
+          {listReady && <NavList nav={nav} badges={badges} onNavigate={onNavigate} idPrefix={idPrefix} />}
         </div>
         {/* Hiyerarşi: ofis, KARAYS altyapısının müşterisidir (platform yönetimine erişim yoktur); logo yok, yalnız küçük not */}
         <p className="pn-side-sep pn-credit">KARAYS altyapısıyla çalışır</p>
       </div>
     </div>
   );
+}
+
+/**
+ * Telefon menüsünün içi iki adımda çizilir: önce ray ve ofis adı (açılan sayfa hemen görünür), bağlantı listesi bir sonraki
+ * karede. Yavaş telefonda ilk dokunuşun yanıtı kısalır. İlk odak yine "Kapat" düğmesindedir; liste gelince odak yer değiştirmez.
+ */
+function MobileSidebar(props: Omit<React.ComponentProps<typeof Sidebar>, 'listReady'>) {
+  const [listReady, setListReady] = useState(false);
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setListReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  return <Sidebar {...props} listReady={listReady} />;
 }
 
 /** Telefon menüsü: açık/kapalı durumu burada tutulur; menü açılırken kabuğun geri kalanı (gizli masaüstü menüsü dahil) yeniden çizilmez */
@@ -359,7 +378,7 @@ function MobileMenu({ nav, org, orgs, user, siteUrl, badges }: Pick<ShellProps, 
       </DialogTrigger>
       <SheetContent side="left" title={org.name} description="Yönetim menüsü" hideHeader className="pn-sheet p-0 [&>div:nth-child(2)]:p-0">
         <div className="pn-side h-full">
-          <Sidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
+          <MobileSidebar nav={nav} org={org} orgs={orgs} user={user} siteUrl={siteUrl} badges={badges} onNavigate={() => setOpen(false)} idPrefix="cep" />
         </div>
       </SheetContent>
     </Dialog>

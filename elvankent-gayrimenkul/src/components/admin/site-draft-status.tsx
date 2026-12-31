@@ -45,7 +45,7 @@ export function pendingSectionLabels(site: SiteAdmin): string[] {
     home: 'Ana sayfa',
     footer: 'Alt bölüm',
     pages: 'Sayfalar',
-    seo: 'SEO',
+    seo: 'SEO görünürlüğü',
   };
   return [...new Set(site.pendingSections.map((k) => NAMES[k]).filter((x): x is string => !!x))];
 }

@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/choice';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { submitLead, type LeadFormState } from '@/app/actions/public';
 import { useHydrated } from '@/hooks/use-local-list';
+import { focusFirstInvalid } from '@/lib/field-errors';
 import { cn } from '@/lib/utils';
 import { VALUATION_CONDITIONS } from '@/modules/crm/constants';
 
@@ -69,6 +70,7 @@ const SUBMIT_LABELS: Record<LeadFormKind, string> = {
 export function LeadForm({ kind, property, compact, className }: LeadFormProps) {
   const [state, formAction, pending] = useActionState(submitLead, initialState);
   const mountedAt = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const elapsedRef = useRef<HTMLInputElement>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
@@ -78,6 +80,11 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
   useEffect(() => {
     mountedAt.current = Date.now();
   }, []);
+
+  // Sunucu alanı reddedince odak ilk hatalı alana gider: ekran okuyucu ve klavye kullanan kişi hatayı aramaz
+  useEffect(() => {
+    if (state.status === 'error') focusFirstInvalid(formRef.current);
+  }, [state]);
 
   if (state.status === 'success') return <FormSuccess message={state.message} icon={kind === 'appointment' ? CalendarCheck : undefined} className={className} />;
 
@@ -90,6 +97,7 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       onSubmit={() => {
         // FormData bu işleyiciden sonra oluşturulur; değerleri doğrudan yazıyoruz
@@ -136,7 +144,7 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Brüt alan (m²)" htmlFor={fid('valuationM2')} error={err.valuationM2} optional>
-              <Input id={fid('valuationM2')} name="valuationM2" inputMode="numeric" maxLength={7} defaultValue={v.valuationM2} />
+              <Input id={fid('valuationM2')} name="valuationM2" inputMode="numeric" maxLength={7} defaultValue={v.valuationM2} aria-invalid={Boolean(err.valuationM2)} aria-describedby={described('valuationM2')} />
             </Field>
             <Field label="Oda sayısı" htmlFor={fid('valuationRooms')} optional>
               <Select id={fid('valuationRooms')} name="valuationRooms" defaultValue={v.valuationRooms ?? ''}>
@@ -149,7 +157,7 @@ export function LeadForm({ kind, property, compact, className }: LeadFormProps) 
               </Select>
             </Field>
             <Field label="Bina yaşı" htmlFor={fid('valuationAge')} error={err.valuationAge} optional>
-              <Input id={fid('valuationAge')} name="valuationAge" inputMode="numeric" maxLength={3} defaultValue={v.valuationAge} />
+              <Input id={fid('valuationAge')} name="valuationAge" inputMode="numeric" maxLength={3} defaultValue={v.valuationAge} aria-invalid={Boolean(err.valuationAge)} aria-describedby={described('valuationAge')} />
             </Field>
             <Field label="Durumu" htmlFor={fid('valuationCondition')} optional>
               <Select id={fid('valuationCondition')} name="valuationCondition" defaultValue={v.valuationCondition ?? ''}>

@@ -9,6 +9,7 @@ import { expect, type Locator } from '@playwright/test';
  * Yarı yüklü sayfa: sunucu yanıtının SONU bekletilir (yavaş bağlantı). HTML ve sayfa verisinin başı gelmiştir; React alanları çizer
  * ama sayfayı devralamaz ve gelen olayları durdurur. Uygulamanın önüne konan küçük bir vekil sunucuyla kurulur; üründe test kancası yoktur.
  * `hold(yol)` sonraki belge isteğini, sayfa verisinin son satırından keser; dönen işlev kalanını gönderir.
+ * `hold(yol, metin)` HTML'i metnin hemen ardından keser: tarayıcı o ana kadar gelen yarım sayfayı çizer.
  */
 const FLIGHT = /<script>self\.__next_f\.push\((\[1,"(?:[^"\\]|\\.)*"\])\)<\/script>/g;
 const push = (text: string) => `<script>self.__next_f.push(${JSON.stringify([1, text]).replace(/</g, '\\u003c')})</script>`;
@@ -25,10 +26,16 @@ export function splitAtLastRow(html: string): [string, string] {
   return [html.slice(0, start) + push(text.slice(0, row)), push(text.slice(row)) + html.slice(end)];
 }
 
+function splitAfter(html: string, text: string): [string, string] {
+  const at = html.indexOf(text);
+  if (at < 0) throw new Error(`HTML içinde bulunamadı: ${text}`);
+  return [html.slice(0, at + text.length), html.slice(at + text.length)];
+}
+
 export class HalfLoadedServer {
   url = '';
   private server: Server;
-  private held: { path: string; ready: (send: () => void) => void } | null = null;
+  private held: { path: string; after?: string; ready: (send: () => void) => void } | null = null;
 
   constructor(private target: string) {
     this.server = createServer((req, res) => this.forward(req, res));
@@ -42,8 +49,8 @@ export class HalfLoadedServer {
     await new Promise((r) => this.server.close(r));
   }
   /** Sonraki belge isteğinin sonunu bekletir. Dönen işlev kalanı gönderir (sunucunun yanıtı bitmediyse onu bekler) */
-  hold(pathname: string): () => Promise<void> {
-    const tail = new Promise<() => void>((ready) => (this.held = { path: pathname, ready }));
+  hold(pathname: string, after?: string): () => Promise<void> {
+    const tail = new Promise<() => void>((ready) => (this.held = { path: pathname, after, ready }));
     return async () => (await tail)();
   }
   private forward(req: IncomingMessage, res: ServerResponse) {
@@ -64,7 +71,8 @@ export class HalfLoadedServer {
       const chunks: Buffer[] = [];
       answer.on('data', (c: Buffer) => chunks.push(c));
       answer.on('end', () => {
-        const [first, rest] = splitAtLastRow(Buffer.concat(chunks).toString('utf8'));
+        const html = Buffer.concat(chunks).toString('utf8');
+        const [first, rest] = held.after ? splitAfter(html, held.after) : splitAtLastRow(html);
         res.writeHead(answer.statusCode!, head);
         res.write(first);
         held.ready(() => void res.end(rest));

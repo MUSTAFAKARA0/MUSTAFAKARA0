@@ -7,6 +7,7 @@ import { cleanupFailures } from '@/modules/media/cleanup-status';
 import { mediaFolderOf, pathsOwnedByOrg, queueItemIsSafe, removeMediaFiles, removeMediaFolder } from '@/modules/media/server';
 import { MEDIA_BUCKETS } from '@/modules/media/variants';
 import { sweepStray, type StraySweepDeps } from '@/modules/media/stray-sweep';
+import { detailedHealth } from '@/modules/monitoring/detailed';
 import { reportError } from '@/modules/monitoring/report';
 import type { DB } from '@/lib/supabase/server';
 
@@ -111,6 +112,14 @@ function strayDeps(service: DB): StraySweepDeps {
 
 const REPORT_CONTEXT = { kind: 'server', path: '/api/cron/media-cleanup', method: 'GET', routePath: '/api/cron/media-cleanup', routeType: 'route', source: 'cron' } as const;
 
+/** Günlük sağlık denetimi: bozuk bölümler tek bildirimde yazılır (yalnız bölüm adı; hata iletisi yok) */
+async function reportHealth() {
+  const { ok, checks } = await detailedHealth();
+  const broken = Object.entries(checks).filter(([, state]) => state !== 'ok').map(([name]) => name);
+  if (!ok) await reportError({ ...REPORT_CONTEXT, name: 'HealthCheckFailed', message: `Günlük sağlık denetiminde bozuk bölüm: ${broken.join(', ')}` });
+  return checks;
+}
+
 /** Çalışma başına tek bildirim. Süpürmenin liste hatasını sweepStray kendisi bildirir; burada yinelenmez */
 async function reportFailures(failures: readonly string[]): Promise<void> {
   const own = failures.filter((f) => !f.startsWith('stray_list_'));
@@ -123,6 +132,8 @@ async function reportFailures(failures: readonly string[]): Promise<void> {
  *     silinir (yetim dosya kalmaz).
  *  2. Silme kuyruğu boşaltılır; başıboş dosyalar (KI-38) silinir.
  *  3. 2 yıldan eski denetim kayıtları temizlenir.
+ *  4. Ayrıntılı sağlık denetimi (/api/health/ayrinti ile aynı): bozuk bölüm varsa tek bildirim gider, sağlıklıyken ses
+ *     çıkmaz. Temizliğin sonucunu (200 / 500) değiştirmez.
  * Yalnızca `Authorization: Bearer CRON_SECRET` başlığıyla çalışır. Bir adım hata verirse diğerleri yine çalışır, yanıt
  * 500 ve `failures` listesidir (S-14; değerlendirme: src/modules/media/cleanup-status.ts); izleme kanalına tek bildirim gider.
  */
@@ -193,6 +204,7 @@ export async function GET(request: Request) {
   const failures = cleanupFailures({ staleFailed, queue, auditPurgeError: Boolean(purged.error), presentationsPurgeError, stray });
   if (failures.length) console.error('[media-cleanup] run finished with errors', { failures });
   await reportFailures(failures);
+  const health = await reportHealth();
   return Response.json(
     {
       ok: failures.length === 0,
@@ -204,6 +216,7 @@ export async function GET(request: Request) {
       presentationsPurged: presentations.error ? null : presentations.data,
       queue,
       stray,
+      health,
     },
     { status: failures.length === 0 ? 200 : 500 },
   );

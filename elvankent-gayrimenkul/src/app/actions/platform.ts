@@ -152,7 +152,6 @@ export async function setOrganizationSiteOnly(orgId: string, enabled: boolean): 
     const session = await requireSuperAdmin();
     if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
     const { error } = await session.supabase.rpc('platform_set_site_only', { p_org: orgId, p_enabled: z.boolean().parse(enabled) });
-    if (error?.code === 'PGRST202') throw new ActionError('Bu kip henüz kullanılamıyor: veritabanı güncellemesi uygulanmamış. Hiçbir şey değişmedi.');
     if (error?.message === 'site_only_has_records') {
       const found = siteOnlyRecordSummary(error.details);
       throw new ActionError(`Kip açılmadı: ofiste kayıt var${found ? ` (${found})` : ''}. Hiçbir kayıt silinmedi ya da değiştirilmedi.`, 'has_records');

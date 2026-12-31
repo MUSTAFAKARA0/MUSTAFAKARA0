@@ -236,6 +236,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Yetkisiz işlem denemesi engellendi', detail: typeof m.permission === 'string' ? `Gerekli yetki: ${PERMISSION_LABELS[m.permission as Permission] ?? m.permission}` : null, tone: 'danger' };
     case 'property.created':
       return { text: `${target} ilanını oluşturdu`, detail: null, tone: 'neutral' };
+    case 'property.imported':
+      return { text: `Excel / CSV dosyasından ${Number(m.added) || 0} taslak ilan ekledi`, detail: null, tone: 'neutral' };
     case 'property.updated':
       return { text: `${target} ilanını güncelledi`, detail: fieldList(m.fields), tone: 'neutral' };
     case 'property.status_changed':
@@ -442,6 +444,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} planını güncelledi`, detail: null, tone: 'neutral' };
     case 'platform.lead_updated':
       return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${pick(PLATFORM_LEAD_STATUS, m.old_status)} → ${pick(PLATFORM_LEAD_STATUS, m.new_status)}` : null, tone: 'neutral' };
+    case 'platform.lead_deleted':
+      return { text: 'KARAYS talebini sildi', detail: null, tone: 'warning' };
     case 'platform.settings_updated':
       return { text: 'KARAYS ayarlarını güncelledi', detail: null, tone: 'neutral' };
     case 'subscription.changed':
