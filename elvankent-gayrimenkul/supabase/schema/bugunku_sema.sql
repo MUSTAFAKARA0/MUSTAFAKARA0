@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270625000001_task_repeat.sql
--- Kaynak özeti (sha256): 5dbbfdaea5ec2effe26b0033772c3d092c210aa7fa7b967fea29737377109ea7
+-- Kaynak özeti (sha256): 88c1ed88e8c04d7c57eb4170b12080f31b8eb85a21e526ca06aa27f32509bd00
 -- Sayılar: 91 tablo, 337 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -4384,7 +4384,7 @@ $$;
 CREATE FUNCTION public.crm_save_task(p_id uuid, p_version integer, p_request uuid, p_data jsonb) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    AS $$
+    AS $_$
 declare
   v_uid uuid := (select auth.uid());
   r public.tasks;
@@ -4481,7 +4481,13 @@ begin
     if p_data ? 'property_id' then r.property_id := (p_data ->> 'property_id')::uuid; end if;
     if p_data ? 'appointment_id' then r.appointment_id := (p_data ->> 'appointment_id')::uuid; end if;
     if p_data ? 'repeat_rule' then r.repeat_rule := p_data ->> 'repeat_rule'; end if;
-    if p_data ? 'repeat_until' then r.repeat_until := (p_data ->> 'repeat_until')::date; end if;
+    if p_data ? 'repeat_until' then
+      -- Yalnız YYYY-AA-GG: date türü 'infinity' ve 'tomorrow' gibi değerleri de kabul eder
+      if (p_data ->> 'repeat_until') !~ '^\d{4}-\d{2}-\d{2}$' or (p_data ->> 'repeat_until')::date > date '2100-12-31' then
+        raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitiş tarihi geçersiz.';
+      end if;
+      r.repeat_until := (p_data ->> 'repeat_until')::date;
+    end if;
   exception when invalid_text_representation or datetime_field_overflow or invalid_datetime_format or cannot_coerce then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Geçersiz değer.';
   end;
@@ -4593,7 +4599,7 @@ begin
   perform public._crm_task_event(r, 'updated', v_changes);
   return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated');
 end;
-$$;
+$_$;
 
 --
 -- Name: crm_scope_guard(); Type: FUNCTION; Schema: public; Owner: -

@@ -32,6 +32,9 @@ export type TaskRepeat = (typeof TASK_REPEATS)[number];
 export type RepeatOption = 'none' | TaskRepeat;
 export const TASK_REPEAT_LABELS: Record<RepeatOption, string> = { none: 'Tekrar yok', daily: 'Her gün', weekly: 'Her hafta', monthly: 'Her ay' };
 
+/** Tekrar bitişinin üst sınırı (crm_save_task ile aynı) */
+const REPEAT_UNTIL_MAX = '2100-12-31';
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -58,7 +61,7 @@ export const taskInputSchema = z
     repeat: z.enum(['none', ...TASK_REPEATS], { error: 'Tekrar seçin.' }).optional(),
     repeatUntil: z
       .string()
-      .refine((v) => v === '' || (DATE_RE.test(v) && realDate(v)), { error: 'Geçerli bir tarih seçin.' })
+      .refine((v) => v === '' || (DATE_RE.test(v) && realDate(v) && v <= REPEAT_UNTIL_MAX), { error: 'Geçerli bir tarih seçin.' })
       .optional(),
     assignedTo: z.uuid({ error: 'Sorumlu seçin.' }).nullable().optional(),
     customerId: z.uuid().nullable().optional(),

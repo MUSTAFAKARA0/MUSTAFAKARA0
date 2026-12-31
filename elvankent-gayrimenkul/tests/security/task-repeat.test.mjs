@@ -93,6 +93,7 @@ describe('TR tekrarlayan görev', () => {
       ['son tarihsiz', { repeat_rule: 'daily' }],
       ['bitiş son tarihten önce', { ...tumGun(gun(3)), repeat_rule: 'daily', repeat_until: gun(2) }],
       ['bitiş biçimsiz', { ...tumGun(gun(3)), repeat_rule: 'daily', repeat_until: 'yarın' }],
+      ...['infinity', 'tomorrow', '5000000-01-01', '2101-01-01', '20280101'].map((v) => [`bitiş ${v}`, { ...tumGun(gun(3)), repeat_rule: 'daily', repeat_until: v }]),
     ]) assert.ok(rejectedWith(await save(O, { data: { ...base, ...data } }), 'invalid_task'), ad);
     for (const alan of ['repeat_day', 'repeat_next']) assert.ok(rejectedWith(await save(O, { data: { ...base, [alan]: null } }), 'invalid_task'), alan);
 

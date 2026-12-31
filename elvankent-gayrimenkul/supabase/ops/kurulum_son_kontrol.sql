@@ -122,7 +122,7 @@ with beklenen(ozet, tur, ad) as (
   ('a47b355778b92a42f6bf964181ba263a', 'işlev', 'crm_radar_trend(p_org uuid, p_from date, p_to date, p_as_of timestamp with time zone, p_filters jsonb)'),
   ('48e1c84c73e1a054f24056c8ef89419b', 'işlev', 'crm_reorder_stages(p_org uuid, p_ids uuid[])'),
   ('9942ad4f74e686038de0cd68125bb9ef', 'işlev', 'crm_save_criteria(p_id uuid, p_customer uuid, p_lead uuid, p_version integer, p_request uuid, p_data jsonb)'),
-  ('06e2e6868309f50b42f28a018c37c9c4', 'işlev', 'crm_save_task(p_id uuid, p_version integer, p_request uuid, p_data jsonb)'),
+  ('2a506964bc448ad06008c71e40bb7ca3', 'işlev', 'crm_save_task(p_id uuid, p_version integer, p_request uuid, p_data jsonb)'),
   ('c13effdb95c5fd06d0d9cd31285e20a2', 'işlev', 'crm_scope_guard()'),
   ('21bdbd64c16e9a617966ef089097151c', 'işlev', 'crm_set_criteria_status(p_id uuid, p_version integer, p_status text)'),
   ('be51b3d910b76c4a2750eec3398e6467', 'işlev', 'crm_set_morning_digest(p_org uuid, p_enabled boolean)'),

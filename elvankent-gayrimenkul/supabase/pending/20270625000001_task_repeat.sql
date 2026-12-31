@@ -226,7 +226,13 @@ begin
     if p_data ? 'property_id' then r.property_id := (p_data ->> 'property_id')::uuid; end if;
     if p_data ? 'appointment_id' then r.appointment_id := (p_data ->> 'appointment_id')::uuid; end if;
     if p_data ? 'repeat_rule' then r.repeat_rule := p_data ->> 'repeat_rule'; end if;
-    if p_data ? 'repeat_until' then r.repeat_until := (p_data ->> 'repeat_until')::date; end if;
+    if p_data ? 'repeat_until' then
+      -- Yalnız YYYY-AA-GG: date türü 'infinity' ve 'tomorrow' gibi değerleri de kabul eder
+      if (p_data ->> 'repeat_until') !~ '^\d{4}-\d{2}-\d{2}$' or (p_data ->> 'repeat_until')::date > date '2100-12-31' then
+        raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitiş tarihi geçersiz.';
+      end if;
+      r.repeat_until := (p_data ->> 'repeat_until')::date;
+    end if;
   exception when invalid_text_representation or datetime_field_overflow or invalid_datetime_format or cannot_coerce then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Geçersiz değer.';
   end;

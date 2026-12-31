@@ -18,6 +18,7 @@ describe('form', () => {
     assert.deepEqual(hata({ repeat: 'weekly' }), ['repeat', 'Tekrar için son tarih seçin.']);
     assert.deepEqual(hata({ repeat: 'weekly', dueDate: '2027-01-31', repeatUntil: '2027-01-30' }), ['repeatUntil', 'Bitiş, son tarihten önce olamaz.']);
     assert.deepEqual(hata({ repeat: 'weekly', dueDate: '2027-01-31', repeatUntil: '2027-02-30' }), ['repeatUntil', 'Geçerli bir tarih seçin.']);
+    assert.deepEqual(hata({ repeat: 'weekly', dueDate: '2027-01-31', repeatUntil: '2101-01-01' }), ['repeatUntil', 'Geçerli bir tarih seçin.']);
     assert.equal(hata({ repeat: 'yearly', dueDate: '2027-01-31' })[0], 'repeat');
     for (const d of [{ repeat: 'monthly', dueDate: '2027-01-31', repeatUntil: '2027-01-31' }, { repeat: 'daily', dueDate: '2027-01-31', repeatUntil: '' }, { repeat: 'none' }]) assert.equal(hata(d), null, JSON.stringify(d));
     const d = taskInputSchema.parse({ title: 'Kira' });
