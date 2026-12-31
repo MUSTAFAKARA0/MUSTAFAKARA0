@@ -138,6 +138,8 @@ const FIELD_LABELS: Record<string, string> = {
   share_denominator: 'payda',
   crop_info: 'ekili / dikili ürün',
   transit_distance_m: 'durağa mesafe',
+  video_ref: 'video bağlantısı',
+  tour_ref: 'sanal tur bağlantısı',
   closed_on: 'satış / kiralama tarihi',
   og_media_id: 'paylaşım görseli',
   created_by: 'ilanı ekleyen',

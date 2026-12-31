@@ -90,6 +90,7 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 2. **Konum:** il, ilçe, mahalle, açık adres (gizli) ve harita noktası. **Sitede gösterim:** *Yaklaşık konum (~200 m)* önerilir; *Sadece mahalle* ya da *Tam konum* seçilebilir. Tam konum için mülk sahibinin onayını alın. Açık adres ziyaretçiye gösterilmez. **Ziyaretçi böyle görecek** kutusu sitedeki haritayı seçiminize göre anında gösterir. Nokta girilmezse mahallenin noktası, o yoksa ilçe ya da il merkezi “yaklaşık” yazısıyla çıkar. **İlçe merkezine dön** yalnız haritayı kaydırır, noktayı değiştirmez.
 3. **Özellikler:** alan, oda, bina, arsa / imar, tapu bilgileri ve olanaklar.
 4. **Fotoğraflar:** sürükleyip bırakın ya da **Fotoğraf seç**. JPG, PNG, WEBP, AVIF veya HEIC; dosya başına en fazla 50 MB, en az 600×400 px, ilan başına 50 fotoğraf. Büyük dosyalar kesintiden sonra kaldığı yerden sürer. Fotoğraf menüsünde **Kapak fotoğrafı yap, Açıklamayı düzenle, Sola / Sağa döndür, Fotoğrafı değiştir, Öne al, Arkaya al, Sil** vardır.
+   Fotoğrafların altındaki **Video ve sanal tur** bölümüne isteğe bağlı bağlantı eklenir; ayrıntısı aşağıdadır.
 5. **Açıklama:** ilan metni.
 6. **SEO:** arama önizlemesi, başlık, meta açıklama, ilan adresi, paylaşım görseli.
 7. **Yayınlama:** kontrol listesi, **Yayınla / Onaya gönder / Satıldı olarak işaretle / Kiralandı olarak işaretle / Arşivle**, vitrin seçenekleri, QR kod (PNG ve baskı için SVG), PDF broşür, performans, fiyat ve işlem geçmişi.
@@ -97,6 +98,21 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 Yayın için gerekenler: başlık (en az 10 karakter), açıklama (en az 50 karakter), fiyat, il ve ilçe, en az bir fotoğraf.
 
 Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilana uyan müşterileri gösterir (Profesyonel ve Kurumsal).
+
+### İlana video ve sanal tur ekleme
+
+Taşınmazın videosunu ya da üç boyutlu turunu ilan sayfasında, fotoğrafların altında ayrı bir bölümde gösterir.
+
+1. Videoyu YouTube ya da Vimeo'ya, turu Matterport'a yükleyin. Başka sitelerin bağlantısı kabul edilmez. YouTube'da görünürlük **Herkese açık** ya da **Liste dışı** olmalı; **Özel** video sitede açılmaz.
+2. İlanı açın, **Fotoğraflar** adımında aşağı inin. Bağlantıyı **Video bağlantısı** ya da **Sanal tur bağlantısı** kutusuna yapıştırıp **Ekle**'ye basın. İlan başına bir video ve bir tur eklenir.
+3. Yanındaki adrese tıklayıp doğru video olduğunu kontrol edin. Vazgeçerseniz **Videoyu kaldır** ya da **Sanal turu kaldır**.
+
+- Taslaktaki ilanın videosunu yalnız ofis görür. İlan yayındaysa eklenen ya da kaldırılan bağlantı kaydedilince sitede değişir.
+- Ziyaretçi **Videoyu oynat** ya da **Sanal turu aç** düğmesine basmadan video sitesine bağlanılmaz; düğmenin altında hangi siteye bağlanılacağı yazar.
+- Kabul edilmeyen bağlantı kutuda kalırsa bütün adımlarda uyarı çıkar. Düzeltene ya da silene kadar ilandaki değişiklikler kaydedilmez ve ilan yayınlanmaz.
+- **Kopyasını oluştur** fotoğraflar gibi videoyu ve turu da kopyalamaz; yeni ilana kendi videosunu ekleyin.
+- Video ve tur broşürde, müşteri sunumunda ve Excel / CSV dökümünde yer almaz.
+- Bölüm görünmüyorsa özellik ofisinizde henüz açılmamıştır.
 
 **Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
 

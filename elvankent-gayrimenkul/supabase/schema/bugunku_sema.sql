@@ -2,8 +2,8 @@
 -- BUGÜNKÜ ŞEMA (yalnız okumak için). ELLE DEĞİŞTİRMEYİN, HİÇBİR VERİTABANINDA ÇALIŞTIRMAYIN.
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
--- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270623000001_fee_currency.sql
--- Kaynak özeti (sha256): dae90a3f7bc2c0749cb87115682673264f5827447bfc8665b8033b72629cd5ab
+-- Kaynak: 96 dosya (supabase/migrations: 31, supabase/pending: 65); sonuncusu 20270624000001_listing_embeds.sql
+-- Kaynak özeti (sha256): 93f79769e3d916abb2b9157c32fb53e7a5fd8bc160b05ffd9ed32f48a3ae16cb
 -- Sayılar: 91 tablo, 335 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -14464,6 +14464,8 @@ END) STORED,
     transit_distance_m integer,
     dues_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
     deposit_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
+    video_ref text,
+    tour_ref text,
     CONSTRAINT properties_balcony_count_check CHECK (((balcony_count >= 0) AND (balcony_count <= 20))),
     CONSTRAINT properties_bathroom_count_check CHECK (((bathroom_count >= 0) AND (bathroom_count <= 20))),
     CONSTRAINT properties_block_no_check CHECK ((char_length(block_no) <= 20)),
@@ -14499,8 +14501,10 @@ END) STORED,
     CONSTRAINT properties_title_check CHECK (((char_length(title) >= 3) AND (char_length(title) <= 120))),
     CONSTRAINT properties_toilet_count_check CHECK (((toilet_count >= 0) AND (toilet_count <= 20))),
     CONSTRAINT properties_total_floors_check CHECK (((total_floors >= 0) AND (total_floors <= 200))),
+    CONSTRAINT properties_tour_ref_check CHECK ((tour_ref ~ '^matterport:[A-Za-z0-9]{11}$'::text)),
     CONSTRAINT properties_transit_distance_m_check CHECK (((transit_distance_m >= 0) AND (transit_distance_m <= 100000))),
     CONSTRAINT properties_usage_status_check CHECK ((usage_status = ANY (ARRAY['bos'::text, 'kiracili'::text, 'mulk-sahibi'::text]))),
+    CONSTRAINT properties_video_ref_check CHECK ((video_ref ~ '^(youtube:[A-Za-z0-9_-]{11}|vimeo:[0-9]{1,12}(:[0-9a-f]{6,20})?)$'::text)),
     CONSTRAINT properties_views_check CHECK ((views <@ ARRAY['sehir'::text, 'doga'::text, 'park'::text, 'gol'::text, 'dag'::text, 'cadde'::text, 'deniz'::text])),
     CONSTRAINT properties_zoning_status_check CHECK ((zoning_status = ANY (ARRAY['konut'::text, 'ticari'::text, 'konut-ticari'::text, 'sanayi'::text, 'tarla'::text, 'bag-bahce'::text, 'turizm'::text, 'diger'::text])))
 );
@@ -14534,6 +14538,18 @@ COMMENT ON COLUMN public.properties.dues_currency IS 'Aidatın para birimi. İla
 --
 
 COMMENT ON COLUMN public.properties.deposit_currency IS 'Depozitonun para birimi. İlanın fiyatından ayrı seçilir; seçilmemişse TRY.';
+
+--
+-- Name: COLUMN properties.video_ref; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.video_ref IS 'İlanın videosu: izinli site ve kimlik (youtube:…, vimeo:…). Adres değildir; gömme adresi uygulamada kurulur.';
+
+--
+-- Name: COLUMN properties.tour_ref; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.tour_ref IS 'İlanın sanal turu: izinli site ve kimlik (matterport:…). Adres değildir; gömme adresi uygulamada kurulur.';
 
 --
 -- Name: property_events; Type: TABLE; Schema: public; Owner: -

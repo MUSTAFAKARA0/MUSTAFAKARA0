@@ -2669,6 +2669,8 @@ export type Database = {
           share_denominator: number | null
           crop_info: string | null
           transit_distance_m: number | null
+          video_ref: string | null
+          tour_ref: string | null
           floor_position: string | null
           og_media_id: string | null
           dues_currency: Database['public']['Enums']['currency_code']
@@ -2752,6 +2754,8 @@ export type Database = {
           share_denominator?: number | null
           crop_info?: string | null
           transit_distance_m?: number | null
+          video_ref?: string | null
+          tour_ref?: string | null
           floor_position?: never
           og_media_id?: string | null
           dues_currency?: Database['public']['Enums']['currency_code']
@@ -2835,6 +2839,8 @@ export type Database = {
           share_denominator?: number | null
           crop_info?: string | null
           transit_distance_m?: number | null
+          video_ref?: string | null
+          tour_ref?: string | null
           floor_position?: never
           og_media_id?: string | null
           dues_currency?: Database['public']['Enums']['currency_code']

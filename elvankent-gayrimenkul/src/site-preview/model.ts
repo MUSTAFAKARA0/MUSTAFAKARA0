@@ -264,6 +264,7 @@ function sampleDetail(cards: PropertyCard[], orgId: string): PreviewModel['detai
     shareDenominator: null,
     cropInfo: null,
     transitDistanceM: null,
+    embeds: [],
     images,
     features: [],
     ogImage: images[0],
