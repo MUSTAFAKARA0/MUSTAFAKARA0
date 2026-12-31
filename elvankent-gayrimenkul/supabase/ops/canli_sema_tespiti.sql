@@ -134,7 +134,8 @@ with checks(sira, dosya, kosul) as (
   (95, 'pending/20270623000001_fee_currency.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'deposit_currency')),
   (96, 'pending/20270624000001_listing_embeds.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'properties' and column_name = 'tour_ref')),
   (97, 'pending/20270625000001_task_repeat.sql', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tasks' and column_name = 'repeat_rule')),
-  (98, 'pending/20270626000001_demand_radar_list.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'crm_radar_customers'))
+  (98, 'pending/20270626000001_demand_radar_list.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'crm_radar_customers')),
+  (99, 'pending/20270627000001_real_office_console.sql', exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'platform_set_real_office'))
 ),
 mig as (select * from checks where sira <= 31),
 first_missing as (select min(sira) as s from mig where not kosul),

@@ -271,6 +271,7 @@ with beklenen(ozet, tur, ad) as (
   ('df6bea58b28f06c35da137b9e67e5326', 'işlev', 'platform_set_org_plan(p_org uuid, p_plan text, p_status subscription_status, p_renewal_at timestamp with time zone)'),
   ('c3e20f5df2380c4512833801b38d3061', 'işlev', 'platform_set_org_plan_typed(p_org uuid, p_plan text, p_status subscription_status, p_renewal_at timestamp with time zone, p_type text, p_amount numeric, p_paid_on date, p_document_no text)'),
   ('4e18ed05c8dc2a0990a858049f35fc61', 'işlev', 'platform_set_org_status(p_org uuid, p_status org_status)'),
+  ('16de6a4d28cb0ddc0e4015696a9a5d25', 'işlev', 'platform_set_real_office(p_org uuid, p_slug text, p_real boolean)'),
   ('4b956ba5cd55bfaea1e0ca0e991e4ef8', 'işlev', 'platform_set_site_only(p_org uuid, p_enabled boolean)'),
   ('23479296e8ca0a5b9f80c0ed25858f47', 'işlev', 'platform_set_trial_end(p_org uuid, p_ends_at timestamp with time zone)'),
   ('f67ddfe5f05169ea64d4bd6cb766f2e9', 'işlev', 'platform_set_trial_end_typed(p_org uuid, p_ends_at timestamp with time zone, p_type text, p_amount numeric, p_paid_on date, p_document_no text)'),

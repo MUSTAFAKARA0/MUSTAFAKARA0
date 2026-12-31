@@ -4482,6 +4482,10 @@ export type Database = {
         Args: { p_key: string }
         Returns: boolean
       }
+      platform_set_real_office: {
+        Args: { p_org: string; p_real: boolean; p_slug: string }
+        Returns: string
+      }
       platform_set_site_only: {
         Args: { p_enabled: boolean; p_org: string }
         Returns: string

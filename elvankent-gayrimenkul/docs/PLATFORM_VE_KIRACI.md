@@ -109,19 +109,19 @@ Renkler: Lacivert `#0B1B3A` (butonlar, başlık zemini), Sinyal Mavisi `#2F6BFF`
 
 Demo ortamında (`SITE_ENV=demo` ya da önizleme) her ofisin sitesinde ve panelinde "DEMO ORTAMI" şeridi görünür. Şerit yalnız "gerçek ofis" diye **açıkça** işaretlenen ofiste kapanır; işaret yoksa, süresi dolmuşsa ya da okunamazsa görünür kalır. İlan üstündeki DEMO etiketi, arama motoru ayarı (noindex) ve platform konsolundaki şerit işaretten etkilenmez.
 
-İşaret, ofis hakları tablosunda `org.demo` için kapalı bir kayıttır. Konsolda düğmesi yoktur; canlıda yazmak ayrı onay ve yedek ister:
+İşaret **Konsol › Ofisler › ofis › Gerçek ofis** kartından konur ve geri alınır. Ön koşul: `real_office_console` paketi (`supabase/ops/real_office_console/README.md`); uygulanmamışsa düğme görünmez, işaret eskisi gibi okunur.
 
-```sql
--- Aç: şerit bu ofiste kapanır. Beklenen: 1 satır. 0 satır: kısa ad yanlış ya da ofis kurgusal (org.demo açık); kurgusal ofise dokunulmaz
-insert into public.org_feature_grants (organization_id, feature_key, enabled, reason)
-select id, 'org.demo', false, 'Gerçek ofis: demo şeridi kapalı' from public.organizations where slug = 'OFIS-KISA-ADI'
-on conflict (organization_id, feature_key) do update set enabled = false, reason = excluded.reason, expires_at = null
-  where not org_feature_grants.enabled;
--- Geri al: şerit yeniden görünür
-delete from public.org_feature_grants g using public.organizations o where g.organization_id = o.id and o.slug = 'OFIS-KISA-ADI' and g.feature_key = 'org.demo' and not g.enabled;
-```
+| Kural | Nerede |
+| --- | --- |
+| Yalnız süper yönetici, iki adımlı doğrulanmış oturum | Sunucu işlemi ve `platform_set_real_office` |
+| Ofisin kısa adı yazılarak onay | Pencere, sunucu işlemi ve veritabanı |
+| İki yön de işlem kaydına yazılır, kişisel veri yazılmaz | Konsol › Sistem kayıtları ve ofisin kayıtları |
+| Kurgusal ofis (`org.demo` açık) işaretlenemez | Veritabanı |
+| Hiçbir ofis kendiliğinden işaretlenmez | — |
 
-Sonuç genelde 5–10 dakikada görünür (ofis verisi ve sayfa önbelleği); az açılan sayfa ilk ziyarette eski hâlini gösterebilir. Kurgusal ofisin `org.demo` kaydı ayrıca gerçek kişilere e-posta gitmesini engeller: bu kayıt kapatılmaz ya da silinmez, yanlışlıkla değişirse `enabled = true` geri yazılır.
+Veritabanındaki karşılığı, ofis hakları tablosunda (`org_feature_grants`) `org.demo` için kapalı bir satırdır; geri alma o satırı siler.
+
+Konsoldan yapılan değişiklik hemen görünür (site önbelleği yenilenir). Kurgusal ofisin `org.demo` kaydı ayrıca gerçek kişilere e-posta gitmesini engeller: bu kayıt kapatılmaz ya da silinmez, yanlışlıkla değişirse `enabled = true` geri yazılır.
 
 Örnek ofislerin de kullandığı ortak giriş adresi varsayılan ofise aittir; varsayılan ofis işaretlenirse şerit o giriş sayfasında da görünmez. Panelin "sayfa bulunamadı" ekranı ofisi bilmez, şerit orada her zaman görünür.
 

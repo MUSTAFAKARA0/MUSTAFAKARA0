@@ -2,9 +2,9 @@
 -- BUGÜNKÜ ŞEMA (yalnız okumak için). ELLE DEĞİŞTİRMEYİN, HİÇBİR VERİTABANINDA ÇALIŞTIRMAYIN.
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
--- Kaynak: 98 dosya (supabase/migrations: 31, supabase/pending: 67); sonuncusu 20270626000001_demand_radar_list.sql
--- Kaynak özeti (sha256): e1c030764fb193c416df0a73e95eb7ce4f61a5941e302ea0b8837d874f63dee9
--- Sayılar: 91 tablo, 338 işlev, 159 güvenlik kuralı, 180 tetikleyici
+-- Kaynak: 99 dosya (supabase/migrations: 31, supabase/pending: 68); sonuncusu 20270627000001_real_office_console.sql
+-- Kaynak özeti (sha256): f2818f03cc46a7d0a3485b6c52ae1e56b07b611b3e99b60024bb4db4fe191e27
+-- Sayılar: 91 tablo, 339 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
 -- dosyasıyla yapılır (docs/VERITABANI_YAYIN_SURECI.md); canlı veritabanı bu dökümden geride olabilir.
@@ -10179,6 +10179,53 @@ begin
       hint = 'Varsayılan kiracı askıya alınamaz.';
   end if;
   update public.organizations set status = p_status where id = p_org;
+end;
+$$;
+
+--
+-- Name: platform_set_real_office(uuid, text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_slug text;
+  v_grant public.org_feature_grants%rowtype;
+  v_marked boolean;
+begin
+  perform public.assert_super_admin();
+  if (select public.session_aal()) is distinct from 'aal2' then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- Aynı ofiste iki işlem sıraya girer; işaret kilitten SONRA okunur
+  select o.slug into v_slug from public.organizations o where o.id = p_org for no key update;
+  if not found or p_real is null then
+    raise exception 'invalid_organization' using errcode = 'P0001';
+  end if;
+  if p_slug is distinct from v_slug then
+    raise exception 'confirmation_required' using errcode = 'P0001';
+  end if;
+  select * into v_grant from public.org_feature_grants g where g.organization_id = p_org and g.feature_key = 'org.demo';
+  if v_grant.enabled then
+    raise exception 'fictional_office' using errcode = 'P0001';
+  end if;
+  v_marked := v_grant.enabled is false and (v_grant.expires_at is null or v_grant.expires_at > now());
+  if v_marked = p_real then
+    return 'unchanged';
+  end if;
+  if p_real then
+    insert into public.org_feature_grants (organization_id, feature_key, enabled, reason, granted_by, granted_at, expires_at)
+    values (p_org, 'org.demo', false, 'Gerçek ofis: demo şeridi kapalı (konsol)', (select auth.uid()), now(), null)
+    on conflict (organization_id, feature_key) do update
+      set enabled = false, reason = excluded.reason, granted_by = excluded.granted_by, granted_at = excluded.granted_at, expires_at = null;
+  else
+    delete from public.org_feature_grants g where g.organization_id = p_org and g.feature_key = 'org.demo' and not g.enabled;
+  end if;
+  perform public.log_security_event(p_org, case when p_real then 'organization.real_office_marked' else 'organization.real_office_unmarked' end,
+    (select auth.uid()), 'organization', p_org::text, null, '{}'::jsonb, null);
+  return 'changed';
 end;
 $$;
 
@@ -23583,6 +23630,13 @@ GRANT ALL ON FUNCTION public.platform_set_org_plan_typed(p_org uuid, p_plan text
 REVOKE ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) TO service_role;
 GRANT ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) TO authenticated;
+
+--
+-- Name: FUNCTION platform_set_real_office(p_org uuid, p_slug text, p_real boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) TO authenticated;
 
 --
 -- Name: FUNCTION platform_set_site_only(p_org uuid, p_enabled boolean); Type: ACL; Schema: public; Owner: -
