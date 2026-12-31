@@ -107,8 +107,9 @@ export const BRAND_NAMES: Record<BrandField, { place: 'hero' | 'identity' | 'con
   logo_mobile_url: { place: 'images', name: 'Mobil logo', format: 'hidden' },
   favicon_url: { place: 'images', name: 'Site simgesi (favicon)', format: 'hidden' },
   og_image_url: { place: 'images', name: 'Paylaşım görseli', format: 'hidden' },
-  hero_title: { place: 'hero', name: 'Başlık', format: 'text' },
-  hero_subtitle: { place: 'hero', name: 'Alt cümle', format: 'text' },
+  // Karşılama bölümünün kendi başlığı ve açıklaması da vardır (HOME_FIELDS); adlar karışmasın
+  hero_title: { place: 'hero', name: 'Ana sayfa başlığı (site ayarı)', format: 'text' },
+  hero_subtitle: { place: 'hero', name: 'Ana sayfa alt başlığı (site ayarı)', format: 'text' },
   hero_image_url: { place: 'hero', name: 'Ana sayfa görseli', format: 'hidden' },
   google_site_verification: { place: 'seo', name: 'Google doğrulama kodu', format: 'hidden' },
 };

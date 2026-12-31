@@ -3,7 +3,7 @@ import { stableJson } from '@/lib/same-value';
 import { formatOpeningHours, parseOpeningHours } from '@/modules/content/hours';
 import { applyBrandDraft } from '@/site-config/brand';
 import { defaultFooterColumns, defaultNavigation } from '@/site-config/defaults';
-import { BRAND_FIELDS, PAGE_KEYS, SECTION_SCHEMAS, SITE_SECTIONS, parseSiteConfig, type HomeSectionConfig, type SiteConfig, type SiteSection, type StyleConfig } from '@/site-config/schema';
+import { BRAND_FIELDS, PAGE_KEYS, SECTION_SCHEMAS, SITE_SECTIONS, parseSiteConfig, type BrandField, type HomeSectionConfig, type SiteConfig, type SiteSection, type StyleConfig } from '@/site-config/schema';
 import type { OrgSettings } from '@/platform/tenant/tenant';
 import {
   BRAND_NAMES,
@@ -522,7 +522,16 @@ const BRAND_PLACES = {
   seo: [ALL_PAGES, SEARCH_VIEW],
 } as const;
 
-function diffBrand(out: Collector, a: Row, b: Row) {
+/** Karşılama alanında bölümün kendi metni ofis ayarından önce gelir (components/patterns/hero/content.ts) */
+function heroNotes(home: SiteConfig['home']): Partial<Record<BrandField, string>> {
+  const hero = homeSectionsOrDefault(home).find((s) => s.type === 'hero');
+  return {
+    ...(hero?.title ? { hero_title: 'Karşılama alanında bu değil, bölümün kendi başlığı gösterilir.' } : {}),
+    ...(hero?.description ? { hero_subtitle: 'Karşılama alanında bu değil, bölümün kendi açıklaması gösterilir.' } : {}),
+  };
+}
+
+function diffBrand(out: Collector, a: Row, b: Row, notes: Partial<Record<BrandField, string>>) {
   for (const key of BRAND_FIELDS) {
     // Alan o sürümde hiç saklanmamışsa (sonradan eklenen alan) "silindi" denmez; geri yükleme de ona dokunmaz
     if (!Object.hasOwn(a, key) || !Object.hasOwn(b, key)) continue;
@@ -534,7 +543,11 @@ function diffBrand(out: Collector, a: Row, b: Row) {
     else if (format === 'hours') {
       const hours: Format = (v) => formatOpeningHours(parseOpeningHours(v)).join('\n') || undefined;
       out.add(page, section, valueChange(name, hours(x), hours(y)));
-    } else out.add(page, section, valueChange(name, text(x), text(y)));
+    } else {
+      const change = valueChange(name, text(x), text(y));
+      const note = [change.note, notes[key]].filter(Boolean).join(' ');
+      out.add(page, section, note ? { ...change, note } : change);
+    }
   }
 }
 
@@ -607,7 +620,7 @@ export function diffSiteVersions(before: SiteSnapshot, after: SiteSnapshot): Sit
   const brandCompared = before.brand !== null && after.brand !== null;
   // Marka önce: karşılama başlığı, iletişim ve logo en çok aranan değişikliklerdir
   if (before.brand && after.brand) {
-    diffBrand(out, before.brand, after.brand);
+    diffBrand(out, before.brand, after.brand, heroNotes(parseSiteConfig(after.config).home));
     const unknown = (brand: Row) => Object.fromEntries(Object.entries(brand).filter(([k, v]) => !(BRAND_FIELDS as readonly string[]).includes(k) && !isBlank(v)));
     if (!same(unknown(before.brand), unknown(after.brand))) out.add(...OTHER_PLACE, { kind: 'changed', what: OTHER_SETTING });
   }
