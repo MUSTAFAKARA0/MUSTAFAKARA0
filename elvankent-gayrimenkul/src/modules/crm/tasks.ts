@@ -185,7 +185,7 @@ let repeatSeenAt = 0;
 async function hasRepeat(ctx: OrgContext): Promise<boolean> {
   if (repeatSeenAt && Date.now() - repeatSeenAt < REPEAT_TTL_MS) return true;
   const { error } = await ctx.supabase.from('tasks').select('repeat_rule').limit(1);
-  repeatSeenAt = error ? 0 : Date.now();
+  if (!error) repeatSeenAt = Date.now();
   return !error;
 }
 
