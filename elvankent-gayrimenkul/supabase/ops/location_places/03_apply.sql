@@ -55,6 +55,7 @@ create table if not exists public.neighborhood_aliases (
 );
 alter table public.neighborhood_aliases enable row level security;
 revoke all on public.neighborhood_aliases from public, anon, authenticated;
+revoke all on sequence public.neighborhood_aliases_id_seq from public, anon, authenticated;
 grant select on public.neighborhood_aliases to anon, authenticated;
 grant all on public.neighborhood_aliases to service_role;
 drop policy if exists neighborhood_aliases_read on public.neighborhood_aliases;

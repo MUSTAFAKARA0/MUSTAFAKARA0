@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 99 dosya (supabase/migrations: 31, supabase/pending: 68); sonuncusu 20270627000001_real_office_console.sql
--- Kaynak özeti (sha256): f2818f03cc46a7d0a3485b6c52ae1e56b07b611b3e99b60024bb4db4fe191e27
+-- Kaynak özeti (sha256): 8ab83c41ef467e1cf8b4810d2c2c15ffcea07c3aec4d1e88f1748f033118bb35
 -- Sayılar: 91 tablo, 339 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -24822,8 +24822,6 @@ GRANT SELECT ON TABLE public.neighborhood_aliases TO authenticated;
 -- Name: SEQUENCE neighborhood_aliases_id_seq; Type: ACL; Schema: public; Owner: -
 --
 
-GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO anon;
-GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.neighborhood_aliases_id_seq TO service_role;
 
 --

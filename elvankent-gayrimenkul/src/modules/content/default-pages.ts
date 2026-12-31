@@ -25,6 +25,8 @@ export interface PageDefinition {
 
 const cookiePage = (qrRow: string, statistics: string) => `Bu sayfa, web sitemizde kullanılan çerezler ve benzeri teknolojiler (tarayıcı depolaması, ölçüm betikleri) hakkında sizi bilgilendirmek amacıyla hazırlanmıştır. Web sitemiz reklam veya pazarlama amaçlı çerez **kullanmamaktadır**.
 
+Bir ilandaki video ya da sanal turu açarsanız o hizmet kendi çerezlerini kullanabilir.
+
 ## Zorunlu çerezler
 
 Aşağıdaki çerezler yalnızca yönetim paneline giriş yapan yetkililer için oluşturulur; oturumun güvenli şekilde sürdürülmesi için gereklidir ve izne tabi değildir. Siteyi ziyaret edenler için oluşturulmaz.
@@ -194,6 +196,7 @@ Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere a�
 - Talebinizle ilgilenen ofis çalışanlarımız ve danışmanlarımız
 - Web sitesi ve yönetim yazılımı hizmet sağlayıcımız **KARAYS** (iletişim e-postası KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
 - KARAYS'ın hizmeti sunarken kullandığı alt veri işleyenler: Supabase (veritabanı ve dosya depolama; sunucu konumu AB, Frankfurt / eu-central-1), Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel), Resend (yeni talep bildirim e-postalarının iletilmesi; gönderim AB/İrlanda, kayıtlar ABD'de saklanır), Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir), Cloudflare R2 (yedeklerin saklanması; depolanırken sağlayıcı tarafından şifrelenir) ve GitHub Actions (yedekleme işleminin çalıştırılması)
+- Bir ilandaki video ya da sanal turu açarsanız, IP adresiniz gibi bağlantı bilgileriniz YouTube, Vimeo ya da Matterport'a ulaşır.
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
 Veritabanı ve uygulama sunucuları Türkiye dışında, Avrupa Birliği'nde (Almanya, Frankfurt) bulunur; bazı alt veri işleyenler ABD'de hizmet verir. Bu nedenle kişisel verileriniz yurt dışına aktarılmaktadır; Avrupa Birliği'nde barındırma da KVKK bakımından yurt dışına aktarımdır. Aktarımın dayanağı ve güncel durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz.
@@ -238,6 +241,7 @@ Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olmak üzere a�
 
 - Web sitesi hizmet sağlayıcımız **KARAYS** (iletişim e-postası KARAYS internet sitesindeki künye sayfasında yer alır). KARAYS, verilerinizi yalnızca {{sirket}} adına ve talimatlarımız doğrultusunda **veri işleyen** sıfatıyla işler; veri sorumlusu {{unvan}}'dır.
 - KARAYS'ın siteyi sunarken kullandığı alt veri işleyenler: Vercel (web sitesinin barındırılması; uygulama sunucusu AB, Frankfurt / fra1, içerik dağıtım ağı AB ve ABD dahil küresel; onay verirseniz ziyaret ve hız ölçümü), Supabase (ilan bilgileri ve fotoğraflarının sunulması; sunucu konumu AB, Frankfurt / eu-central-1) ve Sentry (hata kayıtlarının tutulması; e-posta ve telefon bilgileri maskelenir)
+- Bir ilandaki video ya da sanal turu açarsanız, IP adresiniz gibi bağlantı bilgileriniz YouTube, Vimeo ya da Matterport'a ulaşır.
 - Talep edilmesi hâlinde, yasal olarak yetkili kamu kurum ve kuruluşları
 
 Bu sunucular Türkiye dışında, Avrupa Birliği'nde ve ABD'de bulunur; Avrupa Birliği'nde barındırma da yurt dışına aktarımdır. Aktarımın dayanağı ve güncel durumu hakkında {{eposta}} adresinden bilgi alabilirsiniz.

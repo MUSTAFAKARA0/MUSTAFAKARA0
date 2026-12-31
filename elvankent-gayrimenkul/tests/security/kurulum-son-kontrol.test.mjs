@@ -2,6 +2,7 @@
 //
 //   SK-01  tam kurulu veritabanında 1. satır TAMAM, fark satırı yok
 //   SK-02  kapatılan satır güvenliği, silinen işlev ve fazladan tablo adıyla görünür; 1. satır HATA
+//   SK-03  sıra ve tablo yetkisindeki fark adıyla görünür
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -27,5 +28,11 @@ describe('Kurulum son kontrolü', { skip }, () => {
     const s = kontrol('alter table public.posts disable row level security', 'drop function public.karay_schema_version()', 'create table public.sk_deneme (id int)');
     assert.deepEqual(s.filter((x) => x[0] === '4').map((x) => [x[1], x[2]]).sort(), [['işlev: karay_schema_version()', 'EKSİK'], ['tablo: posts', 'FARKLI'], ['tablo: sk_deneme', 'FAZLA']]);
     assert.match(s[0][2], /^HATA: 3 fark/);
+  });
+
+  test('SK-03 yetki farkı adıyla görünür', () => {
+    const s = kontrol('grant usage on sequence public.audit_logs_id_seq to anon', 'grant truncate on table public.posts to authenticated');
+    assert.deepEqual(s.filter((x) => x[0] === '4').map((x) => [x[1], x[2]]).sort(), [['sıra: audit_logs_id_seq', 'FARKLI'], ['tablo yetkisi: posts · authenticated truncate', 'FAZLA']]);
+    assert.match(s[0][2], /^HATA: 2 fark/);
   });
 });
