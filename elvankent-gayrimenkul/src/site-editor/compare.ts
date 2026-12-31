@@ -7,8 +7,10 @@ import type { OrgSettings } from '@/platform/tenant/tenant';
 import { currentSnapshot, diffSiteVersions, revisionSnapshot, type SiteDiff, type SiteSnapshot } from '@/site-editor/revision-diff';
 
 /**
- * SÜRÜM KARŞILAŞTIRMA — yalnız okur. Okuma OTURUM istemcisiyledir: sürümler ve taslak RLS ile yalnız süper admine ve o
- * ofiste settings.manage yetkisi olana açıktır; organizasyonun kaynağı çağıran sayfadır (ofis: oturum, KARAYS: seçilen site).
+ * SÜRÜM KARŞILAŞTIRMA — yalnız okur. Okuma OTURUM istemcisiyledir: ofis ayrımı veritabanındadır; sürümler ayrıca
+ * settings.manage ister. ROL DENETİMİ ÇAĞIRAN SAYFADADIR (requirePagePermission('settings.manage') /
+ * requireSuperAdminPage); başka bir sayfada kullanılırsa orada da yapılmalıdır. Organizasyonun kaynağı da çağıran
+ * sayfadır (ofis: oturum, KARAYS: seçilen site).
  */
 export type VersionRef = 'taslak' | 'yayin' | number;
 
