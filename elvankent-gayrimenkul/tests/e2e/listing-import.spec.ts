@@ -83,11 +83,10 @@ test('LI-01 yükle, kontrol et, onayla; aynı dosya yeniden eklenmez', async ({ 
   const file = book(ilanSatiri('P-1'), ilanSatiri('P-2', { Fiyat: '4,5 milyon' }), ilanSatiri('P-3', { Durum: 'Satıldı' }), ilanSatiri('P-4'), ilanSatiri('P-4'));
   await upload(page, 'liste.xlsx', file);
   await expect(page.getByTestId('import-preview')).toBeVisible();
-  await expect(page.getByTestId('import-preview')).toBeFocused();
   for (const [no, result] of [[2, 'yeni'], [3, 'hata'], [4, 'atlandi'], [5, 'yeni'], [6, 'dosyada']] as const) await expect(row(page, no)).toHaveAttribute('data-result', result);
   await expect(row(page, 3)).toContainText('Fiyat:');
   await expect(page.getByTestId('import-count-yeni')).toContainText('2');
-  await expect(page.getByText('Henüz hiçbir ilan eklenmedi.')).toBeVisible();
+  await expect(page.getByText('Henüz hiçbir ilan eklenmedi.')).toBeFocused();
   expect(await listings('a')).toEqual([]);
 
   const approve = page.getByRole('button', { name: '2 ilanı taslak olarak ekle' });

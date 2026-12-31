@@ -20,7 +20,7 @@ type Busy = 'preview' | 'write' | null;
 export function ListingImport({ siteOnly }: { siteOnly: boolean }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLParagraphElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
   /** Dosya seçildiği anda belleğe alınır: diskte sonradan değişse de önizlenen içerik gönderilir */
   const [file, setFile] = useState<{ name: string; body: Blob } | null>(null);
@@ -165,8 +165,11 @@ export function ListingImport({ siteOnly }: { siteOnly: boolean }) {
       </Panel>
 
       {preview && counts && file && (
-        <div ref={previewRef} tabIndex={-1} className="outline-none" data-testid="import-preview">
-          <Panel title="2. Kontrol edin" id="onizleme" description={`${preview.office} · Henüz hiçbir ilan eklenmedi.`}>
+        <div data-testid="import-preview">
+          <Panel title="2. Kontrol edin" id="onizleme">
+            <p ref={previewRef} tabIndex={-1} className="mb-4 w-fit scroll-mt-40 rounded text-sm text-muted-foreground">
+              {preview.office} · Henüz hiçbir ilan eklenmedi.
+            </p>
             <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {RESULTS.map((key) => (
                 <div key={key} className="rounded-xl bg-surface-muted px-3.5 py-2.5" data-testid={`import-count-${key}`}>

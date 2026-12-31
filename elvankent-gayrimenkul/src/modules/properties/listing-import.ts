@@ -145,7 +145,7 @@ export async function planListingImport(ctx: OrgContext, buf: Buffer, options: I
         format: bicim,
         counts,
         limit: { max: sinir, used: etkin.length },
-        notes: [...notlar, ...(plan.notlar as string[]).map((n) => `${n}.`)],
+        notes: [...notlar, ...(plan.notlar as string[]).map((n) => `${n.replace('İlanlar: aktarılmayan', 'Alınmayan').replace(/^İlanlar: /, '')}.`)],
         blocked,
         rows: rows.map((s) => ({
           no: s.no,
