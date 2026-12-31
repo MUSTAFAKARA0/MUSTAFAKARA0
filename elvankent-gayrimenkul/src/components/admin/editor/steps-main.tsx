@@ -42,6 +42,22 @@ import { PriceWarning } from './price-warning';
 import { MissingNeighborhood } from './missing-neighborhood';
 import { MultiChips, NumberField, SearchField, SelectField, StepSection, TextAreaField, TextField, TriState } from './fields';
 
+function CurrencyField({ label, name }: { label: string; name: 'currency' | 'dues_currency' | 'deposit_currency' }) {
+  const { values, set, errors, readOnly } = useEditor();
+  return (
+    <SelectField
+      label={label}
+      name={name}
+      value={values[name] ?? null}
+      onChange={(v) => v && set(name, v as CurrencyCode)}
+      options={Object.entries(CURRENCY_LABELS).map(([value, text]) => ({ value, label: text }))}
+      placeholder="Seçin"
+      errors={errors}
+      disabled={readOnly}
+    />
+  );
+}
+
 export function StepBasics() {
   const { values, set, errors, taxonomy, readOnly } = useEditor();
   const types = taxonomy.propertyTypes.map((t) => ({ value: t.id, label: t.name, group: CATEGORY_LABELS[t.category as keyof typeof CATEGORY_LABELS] }));
@@ -49,6 +65,8 @@ export function StepBasics() {
   // KT-15: arsada aidat yok; daha önce girilmiş bir değer varsa temizlenebilsin diye alan yine görünür
   const isLand = taxonomy.propertyTypes.find((t) => t.id === values.property_type_id)?.category === 'arsa';
   const showDues = !isLand || values.dues != null;
+  // Aidat ve depozitonun para birimi bekleyen geçişle gelir (20270623000001); sütun yoksa iki tutar da ₺'dir
+  const feeCurrency = values.deposit_currency !== undefined;
   return (
     <div className="space-y-8">
       <StepSection title="İlan" description="Başlık ilanın sitedeki, arama motorlarındaki ve paylaşımlardaki adıdır.">
@@ -96,21 +114,14 @@ export function StepBasics() {
       <StepSection title="Fiyat" description="Fiyat girilmezse sitede “Fiyat için arayın” yazar; yayınlamak için fiyat gerekir.">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_10rem]">
           <NumberField label={isRent ? 'Aylık kira' : 'Satış fiyatı'} name="price" value={values.price} onChange={(v) => set('price', v)} errors={errors} disabled={readOnly} />
-          <SelectField
-            label="Para birimi"
-            name="currency"
-            value={values.currency}
-            onChange={(v) => v && set('currency', v as CurrencyCode)}
-            options={Object.entries(CURRENCY_LABELS).map(([value, label]) => ({ value, label }))}
-            placeholder="Seçin"
-            errors={errors}
-            disabled={readOnly}
-          />
+          <CurrencyField label="Para birimi" name="currency" />
         </div>
         <PriceWarning />
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix="₺" errors={errors} disabled={readOnly} />}
-          {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix="₺" errors={errors} disabled={readOnly} />}
+        <div className={cn('mt-5 grid gap-5', feeCurrency ? 'sm:grid-cols-[1fr_10rem]' : 'sm:grid-cols-2')}>
+          {showDues && <NumberField label="Aidat (aylık)" name="dues" value={values.dues} onChange={(v) => set('dues', v)} suffix={feeCurrency ? undefined : '₺'} errors={errors} disabled={readOnly} />}
+          {showDues && feeCurrency && <CurrencyField label="Aidatın para birimi" name="dues_currency" />}
+          {isRent && <NumberField label="Depozito" name="deposit" value={values.deposit} onChange={(v) => set('deposit', v)} suffix={feeCurrency ? undefined : '₺'} errors={errors} disabled={readOnly} />}
+          {isRent && feeCurrency && <CurrencyField label="Depozitonun para birimi" name="deposit_currency" />}
         </div>
         <div className="mt-5">
           <Switch

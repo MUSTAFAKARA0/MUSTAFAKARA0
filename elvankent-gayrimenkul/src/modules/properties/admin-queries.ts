@@ -267,6 +267,9 @@ export interface EditorProperty {
   share_denominator?: number | null;
   crop_info?: string | null;
   transit_distance_m?: number | null;
+  /** Bekleyen geçişin sütunları (20270623000001): uygulanmamışsa satırda yoktur (undefined) */
+  dues_currency?: CurrencyCode;
+  deposit_currency?: CurrencyCode;
   price_previous: number | null;
   price_dropped_at: string | null;
 }

@@ -361,6 +361,7 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.match(ilanlar.toString(), /;39,947;32,632;/);
     // İsteğe bağlı bilgiler: sütunlar yoksa başlık yine durur, hücre boştur
     assert.match(ilanlar.toString(), /;Enerji kimlik sınıfı;İskân durumu;İpotek ya da haciz;Tuvalet;Hisse durumu;Pay;Payda;Ekili \/ dikili ürün;Durağa mesafe \(m\);Satış \/ kiralama tarihi;/);
+    assert.match(ilanlar.toString(), /;Para birimi;Aidat;Aidat para birimi;Depozito;Depozito para birimi;/);
     assert.match(ilanlar.toString(), ekAlan ? /;Belge yok;;Yok;2;;;;;350;;/ : /;;;;;;;;;;/);
     for (const f of ['okunur/musteriler.csv', 'tablolar/customers.csv']) {
       const csv = readFileSync(path.join(paket, f), 'utf8');

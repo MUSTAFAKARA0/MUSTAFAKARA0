@@ -22,6 +22,13 @@ export function formatNumber(n: number): string {
   return numberFormatter.format(n);
 }
 
+const CURRENCY_SYMBOLS: Record<Currency, string> = { TRY: '₺', USD: '$', EUR: '€' };
+
+/** Aidat ve depozito: tutar ve kendi para biriminin işareti (ilanın fiyatından ayrı) */
+export function formatFee(amount: number, currency: Currency): string {
+  return `${formatNumber(amount)} ${CURRENCY_SYMBOLS[currency]}`;
+}
+
 const compactFormatter = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 });
 export function formatCompact(n: number): string {
   return compactFormatter.format(n);

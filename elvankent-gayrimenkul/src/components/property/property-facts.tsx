@@ -1,5 +1,5 @@
 import { BedDouble, Building2, CalendarClock, Layers, Maximize, Ruler, Flame } from 'lucide-react';
-import { formatArea, formatListingPrice, formatNumber, yesNo } from '@/lib/format';
+import { formatArea, formatFee, formatListingPrice, yesNo } from '@/lib/format';
 import {
   CATEGORY_LABELS,
   DEED_STATUS_LABELS,
@@ -81,8 +81,8 @@ export function DetailsTable({ p, parcel }: { p: PropertyDetail; parcel?: Parcel
           ['Gayrimenkul tipi', p.typeName],
           ['Fiyat', formatListingPrice(p.price, p.currency, p.listingType)],
           ['Pazarlık', p.priceNegotiable ? 'Var' : null],
-          ['Aidat', p.dues ? `${formatNumber(p.dues)} ₺ / ay` : null],
-          ['Depozito', p.deposit ? `${formatNumber(p.deposit)} ₺` : null],
+          ['Aidat', p.dues ? `${formatFee(p.dues, p.duesCurrency)} / ay` : null],
+          ['Depozito', p.deposit ? formatFee(p.deposit, p.depositCurrency) : null],
           ['Takas', p.swapAvailable === null ? null : p.swapAvailable ? 'Değerlendirilir' : 'Yok'],
           ...extra.place,
         ]}
