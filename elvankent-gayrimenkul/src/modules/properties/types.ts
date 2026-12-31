@@ -7,6 +7,7 @@ import type {
   PropertyCategory,
 } from '@/modules/properties/constants';
 import type { ListingPlace } from '@/modules/properties/location-display';
+import type { ListingEmbed } from '@/modules/properties/embeds';
 import type { ListingExtras } from '@/modules/properties/listing-extras';
 import type { Feature } from '@/modules/properties/taxonomy';
 
@@ -98,6 +99,8 @@ export interface PropertyDetail extends PropertyCard, ListingExtras {
   floorAreaRatio: number | null;
   heightLimit: string | null;
   images: PropertyImage[];
+  /** Video ve sanal tur; geçiş uygulanmamışsa boş */
+  embeds: ListingEmbed[];
   features: Feature[];
   ogImage: PropertyImage | null;
   priceDroppedAt: string | null;

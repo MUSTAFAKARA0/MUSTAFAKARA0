@@ -22,6 +22,7 @@ import { isOffSite, type ClosedRow } from '@/modules/properties/closed-day';
 import { withClosedOn } from '@/modules/properties/closed-read';
 import type { ListingQuery } from '@/modules/properties/filters';
 import { getTaxonomy, resolveLocation, type Feature } from '@/modules/properties/taxonomy';
+import { listingEmbed } from '@/modules/properties/embeds';
 import { isDistrictCenter, listingPlace } from '@/modules/properties/location-display';
 import type { PropertyCard, PropertyDetail, PropertyImage } from '@/modules/properties/types';
 import { hasPublicPriceDrop, needsDropCurrency, PRICE_DROP_FILTER_LIMIT, type PriceDropRow } from '@/modules/properties/price-drop';
@@ -421,6 +422,9 @@ type DetailRow = Omit<CardRow, 'city' | 'district' | 'neighborhood'> &
     share_denominator?: number | null;
     crop_info?: string | null;
     transit_distance_m?: number | null;
+    /** Bekleyen geçişin sütunları (20270624000001): uygulanmamışsa satırda yoktur */
+    video_ref?: string | null;
+    tour_ref?: string | null;
     og_media_id: string | null;
     images: PropertyImage[] | null;
     features: { feature: Feature | Feature[] | null }[] | null;
@@ -494,6 +498,7 @@ export function toDetail(row: DetailRow, now = Date.now()): PropertyDetail {
     cropInfo: row.crop_info ?? null,
     transitDistanceM: row.transit_distance_m ?? null,
     images,
+    embeds: [listingEmbed('video', row.video_ref), listingEmbed('tour', row.tour_ref)].filter((e) => e !== null),
     features: (row.features ?? [])
       .map((f) => one(f.feature))
       .filter((f): f is Feature => Boolean(f))

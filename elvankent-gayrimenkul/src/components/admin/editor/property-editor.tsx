@@ -25,6 +25,7 @@ import { isClosedStatus, isOffSite } from '@/modules/properties/closed-day';
 import { LISTING_TYPE_LABELS, type ListingStatus } from '@/modules/properties/constants';
 import { editorMissingInfo } from './area-warning';
 import { EditorContext, type EditableKey, type EditorCtx, type EditorPerms, type EditorTaxonomy } from './editor-context';
+import { ListingLinks } from './listing-links';
 import { StepBasics, StepDescription, StepDetails, StepLocation } from './steps-main';
 import { StepPublish, StepSeo } from './steps-publish';
 import { listingSiteLink, SITE_ADDRESS_MISSING_NOTE } from '@/modules/properties/site-links';
@@ -494,6 +495,7 @@ function EditorForm({ data, taxonomy, perms, map, initialStep, siteHost, siteBas
                 onMediaChange={setMedia}
               />
             )}
+            {photosOpened && <ListingLinks hidden={step !== 'fotograflar'} />}
             {step === 'aciklama' && <StepDescription />}
             {step === 'seo' && <StepSeo siteHost={siteHost} />}
             {step === 'yayin' && (
