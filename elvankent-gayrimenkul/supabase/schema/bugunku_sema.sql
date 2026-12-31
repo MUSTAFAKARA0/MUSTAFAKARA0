@@ -2,9 +2,9 @@
 -- BUGÜNKÜ ŞEMA (yalnız okumak için). ELLE DEĞİŞTİRMEYİN, HİÇBİR VERİTABANINDA ÇALIŞTIRMAYIN.
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
--- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270623000001_fee_currency.sql
--- Kaynak özeti (sha256): dae90a3f7bc2c0749cb87115682673264f5827447bfc8665b8033b72629cd5ab
--- Sayılar: 91 tablo, 335 işlev, 159 güvenlik kuralı, 180 tetikleyici
+-- Kaynak: 99 dosya (supabase/migrations: 31, supabase/pending: 68); sonuncusu 20270627000001_real_office_console.sql
+-- Kaynak özeti (sha256): f2818f03cc46a7d0a3485b6c52ae1e56b07b611b3e99b60024bb4db4fe191e27
+-- Sayılar: 91 tablo, 339 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
 -- dosyasıyla yapılır (docs/VERITABANI_YAYIN_SURECI.md); canlı veritabanı bu dökümden geride olabilir.
@@ -1026,14 +1026,49 @@ CREATE TABLE public.tasks (
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    repeat_rule text,
+    repeat_until date,
+    repeat_day smallint,
+    repeat_next uuid,
     CONSTRAINT tasks_all_day_needs_due CHECK (((NOT all_day) OR (due_at IS NOT NULL))),
     CONSTRAINT tasks_done_consistent CHECK (((status = 'done'::text) = (completed_at IS NOT NULL))),
     CONSTRAINT tasks_notes_check CHECK (((notes IS NULL) OR (char_length(notes) <= 2000))),
     CONSTRAINT tasks_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text]))),
     CONSTRAINT tasks_remind_window CHECK (((remind_at IS NULL) OR (due_at IS NULL) OR (remind_at <= (due_at + '2 days'::interval)))),
+    CONSTRAINT tasks_repeat_consistent CHECK (
+CASE
+    WHEN (repeat_rule IS NULL) THEN ((repeat_until IS NULL) AND (repeat_day IS NULL))
+    ELSE ((due_at IS NOT NULL) AND ((repeat_rule = 'monthly'::text) = (repeat_day IS NOT NULL)))
+END),
+    CONSTRAINT tasks_repeat_day_check CHECK (((repeat_day >= 1) AND (repeat_day <= 31))),
+    CONSTRAINT tasks_repeat_rule_check CHECK ((repeat_rule = ANY (ARRAY['daily'::text, 'weekly'::text, 'monthly'::text]))),
     CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['open'::text, 'done'::text, 'cancelled'::text]))),
     CONSTRAINT tasks_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 120)))
 );
+
+--
+-- Name: COLUMN tasks.repeat_rule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_rule IS 'Tekrar: daily, weekly, monthly; boşsa tek seferlik. Görev tamamlanınca sıradaki tek görev açılır (crm_set_task_status)';
+
+--
+-- Name: COLUMN tasks.repeat_until; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_until IS 'Tekrarın son günü (İstanbul, dahil). Boşsa süresiz';
+
+--
+-- Name: COLUMN tasks.repeat_day; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_day IS 'Aylık tekrarda ayın günü; kısa ayda ayın son gününe çekilir, sonraki ay yine bu gün';
+
+--
+-- Name: COLUMN tasks.repeat_next; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tasks.repeat_next IS 'Bu görev tamamlanınca açılan görevin kimliği. Yabancı anahtar değildir: silinen görev bu satırı değiştirmez';
 
 --
 -- Name: _crm_task_event(public.tasks, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
@@ -1046,6 +1081,55 @@ CREATE FUNCTION public._crm_task_event(p_task public.tasks, p_action text, p_cha
   insert into public.task_events (organization_id, task_id, version, action, changes, changed_by)
   values (p_task.organization_id, p_task.id, p_task.version, p_action, coalesce(p_changes, '{}'::jsonb), (select auth.uid()))
   on conflict (task_id, version) do nothing;
+$$;
+
+--
+-- Name: _crm_task_repeat(public.tasks); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public._crm_task_repeat(p_task public.tasks) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  n public.tasks;
+  v_due timestamptz;
+begin
+  if p_task.organization_id not in (select public.crm_task_org_ids(true))
+     or (coalesce((select ps.enforce_subscription_policy from public.platform_settings ps where ps.id), false)
+         and not coalesce((select e.can_write from public.org_entitlement_core(p_task.organization_id) e), false)) then
+    return jsonb_build_object('state', 'restricted');
+  end if;
+  v_due := public.crm_task_next_due(p_task.due_at, p_task.all_day, p_task.repeat_rule, p_task.repeat_day, now());
+  -- tasks_guard son tarihi ve hatırlatmayı 5 yılla sınırlar; hatırlatma son tarihten en çok 2 gün sonradır
+  if v_due is null or public.crm_local_date(v_due) > p_task.repeat_until or v_due > now() + interval '5 years' - interval '3 days' then
+    return jsonb_build_object('state', 'ended');
+  end if;
+  if p_task.customer_id is not null then
+    perform 1 from public.customers c where c.id = p_task.customer_id for share;
+    if exists (select 1 from public.customers c where c.id = p_task.customer_id
+                 and (c.deleted_at is not null or c.anonymized_at is not null or c.merged_into is not null)) then
+      return jsonb_build_object('state', 'customer');
+    end if;
+  end if;
+
+  insert into public.tasks (organization_id, title, notes, due_at, all_day, remind_at, priority, assigned_to, customer_id, lead_id, property_id,
+                            created_by, repeat_rule, repeat_until, repeat_day)
+  values (p_task.organization_id, p_task.title, p_task.notes, v_due, p_task.all_day, p_task.remind_at + (v_due - p_task.due_at), p_task.priority,
+          -- Sorumlu artık etkin üye değilse görev atanmamış açılır (sahip ve yönetici görür)
+          case when public.crm_task_assignable(p_task.organization_id, p_task.assigned_to) then p_task.assigned_to end,
+          p_task.customer_id,
+          -- Silinmiş talep ve ilanın bağı taşınmaz; randevu tek seferliktir, hiç taşınmaz
+          (select l.id from public.leads l where l.id = p_task.lead_id and l.organization_id = p_task.organization_id and l.deleted_at is null
+              and l.customer_id is not distinct from p_task.customer_id),
+          (select p.id from public.properties p where p.id = p_task.property_id and p.organization_id = p_task.organization_id and p.deleted_at is null),
+          p_task.created_by, p_task.repeat_rule, p_task.repeat_until, p_task.repeat_day)
+  returning * into n;
+  perform public._crm_task_event(n, 'created',
+    jsonb_build_object('repeated', true, 'status', n.status, 'priority', n.priority, 'assigned_to', n.assigned_to, 'due_at', n.due_at, 'all_day', n.all_day,
+      'repeat_rule', n.repeat_rule));
+  return jsonb_build_object('state', 'opened', 'id', n.id, 'due_at', n.due_at, 'all_day', n.all_day);
+end;
 $$;
 
 --
@@ -3902,6 +3986,272 @@ end;
 $$;
 
 --
+-- Name: crm_radar_customers(uuid, jsonb, text, date, date, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text DEFAULT NULL::text, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date, p_limit integer DEFAULT 25, p_offset integer DEFAULT 0) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    SET plan_cache_mode TO 'force_custom_plan'
+    AS $_$
+declare
+  f record;
+  v_kind text;
+  v_val text;
+  v_num integer;
+  v_bounds numeric[];
+  v_hi numeric;
+  v_day date;
+  v_ids uuid[];
+  -- karşılanmamış: crm_radar_gap ile aynı sınırlar
+  v_full_cap bigint := 1500000;
+  v_pre_weight numeric := 1.0;
+  v_full bigint;
+  v_pub bigint;
+  v_pre bigint;
+  v_lateral boolean := false;
+  -- eğilim: crm_radar_trend ile aynı pencere
+  v_unit text;
+  v_step interval;
+  v_first date;
+  v_last date;
+  v_cur date;
+  v_start timestamptz;
+  v_end timestamptz;
+begin
+  perform public._crm_radar_gate(p_org);
+  if p_cell is null then
+    return null;
+  end if;
+  select * into f from public._crm_radar_filters(p_filters);
+  v_kind := split_part(p_cell, ':', 1);
+  v_val := nullif(substr(p_cell, length(v_kind) + 2), '');
+  if p_limit is null or p_limit not between 1 and 100 or p_offset is null or p_offset < 0 then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz sayfa.';
+  end if;
+  if v_val ~ '^\d{1,9}$' then
+    v_num := v_val::integer;
+  end if;
+
+  -- Hücre adı ve değeri birlikte geçerli olmalı
+  if not coalesce(case
+       when v_kind in ('etkin', 'beklemede', 'ust', 'konum_farketmez', 'konumsuz', 'karsilanmamis') then v_val is null and p_cell = v_kind
+       when v_kind in ('bolge', 'bolge_karsilanmamis', 'zorunlu', 'tercih') then v_num is not null
+       when v_kind in ('tur', 'oda') then v_num is not null or v_val in ('farketmez', 'yok')
+       when v_kind = 'm2' then v_num is not null or v_val in ('en_az', 'farketmez', 'yok')
+       when v_kind = 'butce' then v_num is not null or v_val in ('en_az', 'farketmez', 'yok') or (v_val in ('TRY', 'USD', 'EUR', 'GBP') and v_val <> f.currency)
+       when v_kind = 'kaynak' then v_val in ('panel', 'web', 'lead')
+       when v_kind in ('yeni', 'karsilanan', 'iptal') then v_val is null or v_val ~ '^\d{4}-\d{2}-\d{2}$'
+       else false end, false) then
+    raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz hücre.';
+  end if;
+
+  if v_kind in ('butce', 'm2') and v_num is not null then
+    v_bounds := case when v_kind = 'm2' then array[0, 75, 100, 150, 200, 300]
+                     when f.currency <> 'TRY' then array[0]
+                     when f.listing_type = 'sale' then array[0, 2000000, 4000000, 6000000, 10000000, 20000000]
+                     else array[0, 15000, 25000, 40000, 60000] end;
+    if array_position(v_bounds, v_num::numeric) is null then
+      raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz bant.';
+    end if;
+    v_hi := v_bounds[array_position(v_bounds, v_num::numeric) + 1];
+  end if;
+
+  if v_kind = 'beklemede' then
+    select array_agg(distinct c.customer_id) into v_ids
+      from public.search_criteria c
+      join public.customers cu on cu.id = c.customer_id
+     where c.organization_id = p_org
+       and c.status = 'on_hold'
+       and (c.valid_until is null or c.valid_until >= public.crm_local_date(now()))
+       and cu.deleted_at is null and cu.anonymized_at is null and cu.merged_into is null and cu.archived_at is null
+       and c.listing_type = f.listing_type
+       and (f.category is null or c.category is null or c.category = f.category)
+       and (not f.mine or cu.assigned_to = (select auth.uid()))
+       and (f.city_id is null or exists (select 1 from public.search_criteria_locations l where l.criteria_id = c.id and l.city_id = f.city_id
+                                           and (f.district_id is null or l.district_id = f.district_id)));
+
+  elsif v_kind in ('yeni', 'karsilanan', 'iptal') then
+    perform public._crm_an_window(p_org, p_from, p_to, now(), 'analytics.demand');
+    v_unit := case when p_to - p_from + 1 <= 90 then 'week' else 'month' end;
+    v_step := case v_unit when 'week' then interval '1 week' else interval '1 month' end;
+    v_first := date_trunc(v_unit, p_from::timestamp)::date;
+    v_last := (date_trunc(v_unit, p_to::timestamp) + v_step)::date - 1;
+    v_cur := date_trunc(v_unit, public.crm_local_date(now())::timestamp)::date;
+    v_start := v_first::timestamp at time zone 'Europe/Istanbul';
+    v_end := least((v_last + 1)::timestamp at time zone 'Europe/Istanbul', v_cur::timestamp at time zone 'Europe/Istanbul');
+    if v_last - v_first + 1 < 28 or v_end <= v_start then
+      raise exception 'invalid_range' using errcode = '22023', hint = 'Eğilim penceresi en az 28 gün olmalı ve tamamlanmış dönem içermeli.';
+    end if;
+    if v_val is not null then
+      begin
+        v_day := v_val::date;
+      exception when datetime_field_overflow or invalid_datetime_format then
+        raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz dönem.';
+      end;
+      if v_day <> date_trunc(v_unit, v_day::timestamp)::date or v_day < v_first or v_day > v_last then
+        raise exception 'invalid_filter' using errcode = '22023', hint = 'Geçersiz dönem.';
+      end if;
+    end if;
+    with ev as materialized (
+      select e.id, e.criteria_id, e.action, e.created_at, e.snapshot ->> 'status' as status, s.customer_id,
+             date_trunc(v_unit, public.crm_local_date(e.created_at)::timestamp)::date as b
+        from public.search_criteria_events e
+        join public.search_criteria_events v1 on v1.criteria_id = e.criteria_id and v1.version = 1 and v1.action = 'created'
+        join public.search_criteria s on s.id = e.criteria_id
+        join public.customers cu on cu.id = s.customer_id
+       where e.organization_id = p_org and e.action in ('created', 'status') and e.created_at >= v_start and e.created_at < v_end
+         and cu.deleted_at is null and cu.archived_at is null
+         and v1.snapshot ->> 'listing_type' = f.listing_type::text
+         and (f.category is null or v1.snapshot ->> 'category' is null or v1.snapshot ->> 'category' = f.category::text)
+         and (not f.mine or cu.assigned_to = (select auth.uid()))
+         and (f.city_id is null or exists (
+               select 1 from jsonb_array_elements(case when jsonb_typeof(v1.snapshot -> 'locations') = 'array' then v1.snapshot -> 'locations' else '[]'::jsonb end) x
+                where (x ->> 'city_id')::integer = f.city_id and (f.district_id is null or (x ->> 'district_id')::integer = f.district_id)))
+    ),
+    hit as (
+      select ev.customer_id, ev.b from ev where v_kind = 'yeni' and ev.action = 'created'
+      union all
+      select x.customer_id, x.b
+        from (select distinct on (ev.criteria_id) ev.* from ev where ev.action = 'status' order by ev.criteria_id, ev.created_at desc, ev.id desc) x
+       where (v_kind = 'karsilanan' and x.status = 'fulfilled') or (v_kind = 'iptal' and x.status = 'cancelled')
+    )
+    select array_agg(distinct hit.customer_id) into v_ids from hit where v_day is null or hit.b = v_day;
+
+  elsif v_kind in ('karsilanmamis', 'bolge_karsilanmamis') then
+    perform public._crm_match_gate(p_org);
+    if not (p_org in (select public.crm_all_org_ids())) then
+      v_full_cap := 800000;
+      v_pre_weight := 1.2;
+    end if;
+    select coalesce(sum(c.n * p.n), 0), coalesce(sum(p.n), 0) into v_full, v_pub
+      from (select p.listing_type, count(*) as n from public.properties p
+             where p.organization_id = p_org and p.status = 'published' and p.deleted_at is null group by 1) p
+      left join (select c.listing_type, count(*) as n from public.search_criteria c
+                  where c.organization_id = p_org and c.status = 'active' group by 1) c on c.listing_type = p.listing_type;
+    if v_full > v_full_cap then
+      select count(*) into v_pre
+        from public._crm_radar_active(p_org, f.listing_type, f.category, f.mine) b
+       where f.city_id is null or b.location_any
+          or not exists (select 1 from public.search_criteria_locations l where l.criteria_id = b.criteria_id)
+          or exists (select 1 from public.search_criteria_locations l where l.criteria_id = b.criteria_id and l.city_id = f.city_id
+                       and (f.district_id is null or l.district_id is null or l.district_id = f.district_id));
+      if v_pre * (v_pub + 6000) * v_pre_weight > 1000000 then
+        raise exception 'too_broad' using errcode = 'P0001', hint = 'Seçim çok geniş: bir ilçe seçin ya da "Kendi müşterilerim" kapsamına geçin.';
+      end if;
+      v_lateral := true;
+    end if;
+    with base as materialized (
+      select * from public._crm_radar_active(p_org, f.listing_type, f.category, f.mine)
+    ),
+    loc as materialized (
+      select l.criteria_id, l.city_id, l.district_id,
+             case f.level when 'city' then l.city_id when 'district' then l.district_id else l.neighborhood_id end as rid
+        from public.search_criteria_locations l
+        join base b on b.criteria_id = l.criteria_id
+       where l.organization_id = p_org
+    ),
+    -- Hücrenin kriterleri: üst kartta seçili coğrafya, bölge satırında o bölge
+    cell as materialized (
+      select b.criteria_id, b.customer_id from base b
+       where case when v_kind = 'karsilanmamis'
+                  then f.city_id is null or exists (select 1 from loc where loc.criteria_id = b.criteria_id and loc.city_id = f.city_id
+                                                       and (f.district_id is null or loc.district_id = f.district_id))
+                  else exists (select 1 from loc where loc.criteria_id = b.criteria_id and loc.rid = v_num
+                                  and (f.city_id is null or loc.city_id = f.city_id) and (f.district_id is null or loc.district_id = f.district_id)) end
+    ),
+    pr as materialized (
+      select p.id
+        from public.properties p
+       where p.organization_id = p_org and p.status = 'published' and p.deleted_at is null
+         and p.listing_type = f.listing_type and (f.category is null or p.category = f.category)
+         and (v_kind = 'karsilanmamis'
+              or case f.level when 'city' then p.city_id when 'district' then p.district_id else p.neighborhood_id end = v_num)
+    ),
+    mp as (
+      select m.criteria_id, m.property_id, m.kind from public._crm_match_pairs(p_org, null, null) m where not v_lateral
+      union all
+      select m.criteria_id, m.property_id, m.kind
+        from cell cross join lateral public._crm_match_pairs(p_org, cell.criteria_id, null) m
+       where v_lateral
+    ),
+    met as (
+      select distinct cell.customer_id
+        from mp join cell on cell.criteria_id = mp.criteria_id join pr on pr.id = mp.property_id
+       where mp.kind = 'exact'
+    )
+    select array_agg(distinct cell.customer_id) into v_ids from cell where cell.customer_id not in (select met.customer_id from met);
+
+  else
+    with base as materialized (
+      select * from public._crm_radar_active(p_org, f.listing_type, f.category, f.mine)
+    ),
+    loc as materialized (
+      select l.criteria_id, b.customer_id, l.city_id, l.district_id, l.neighborhood_id
+        from public.search_criteria_locations l
+        join base b on b.criteria_id = l.criteria_id
+       where l.organization_id = p_org
+    ),
+    hit as (
+      -- Bölge ve üst bölge geneli
+      select loc.customer_id from loc
+       where v_kind = 'bolge' and v_num = case f.level when 'city' then loc.city_id when 'district' then loc.district_id else loc.neighborhood_id end
+         and (f.city_id is null or loc.city_id = f.city_id) and (f.district_id is null or loc.district_id = f.district_id)
+      union all
+      select loc.customer_id from loc
+       where v_kind = 'ust' and case f.level when 'district' then loc.city_id = f.city_id and loc.district_id is null
+                                             when 'neighborhood' then loc.district_id = f.district_id and loc.neighborhood_id is null
+                                             else false end
+      union all
+      -- Konumsuz kovalar coğrafi süzgeçten bağımsızdır
+      select b.customer_id from base b
+       where (v_kind = 'konum_farketmez' and b.location_any)
+          or (v_kind = 'konumsuz' and not b.location_any and not exists (select 1 from loc where loc.criteria_id = b.criteria_id))
+      union all
+      -- Üst kart ve profil: seçili coğrafyadaki kriterler
+      select s.customer_id
+        from base s
+        cross join lateral (select
+               case when s.budget_any then 'farketmez' when s.budget_max is null and s.budget_min is null then 'yok'
+                    when s.budget_max is not null then 'en_cok' else 'en_az' end as budget_kind,
+               case when s.m2_any then 'farketmez' when s.m2_max is null and s.m2_min is null then 'yok'
+                    when s.m2_max is not null then 'en_cok' else 'en_az' end as m2_kind) k
+       where (f.city_id is null or exists (select 1 from loc where loc.criteria_id = s.criteria_id and loc.city_id = f.city_id
+                                             and (f.district_id is null or loc.district_id = f.district_id)))
+         and case v_kind
+               when 'etkin' then true
+               when 'butce' then case
+                 when v_num is not null then k.budget_kind = 'en_cok' and s.currency = f.currency and s.budget_max >= v_num and (v_hi is null or s.budget_max < v_hi)
+                 when v_val in ('farketmez', 'yok') then k.budget_kind = v_val
+                 when v_val = 'en_az' then k.budget_kind = 'en_az' and s.currency = f.currency
+                 else k.budget_kind in ('en_cok', 'en_az') and s.currency = v_val end
+               when 'm2' then case
+                 when v_num is not null then k.m2_kind = 'en_cok' and s.m2_max >= v_num and (v_hi is null or s.m2_max < v_hi)
+                 else k.m2_kind = v_val end
+               when 'tur' then case v_val when 'yok' then s.property_type_ids is null when 'farketmez' then cardinality(s.property_type_ids) = 0
+                                          else v_num = any (s.property_type_ids) end
+               when 'oda' then s.category = 'konut' and (f.category is null or f.category = 'konut')
+                               and case v_val when 'yok' then s.room_counts is null when 'farketmez' then cardinality(s.room_counts) = 0
+                                              else v_num = any (s.room_counts) end
+               when 'zorunlu' then v_num = any (s.required_feature_ids)
+               when 'tercih' then v_num = any (s.preferred_feature_ids)
+               when 'kaynak' then s.source = v_val
+               else false end
+    )
+    select array_agg(distinct hit.customer_id) into v_ids from hit;
+  end if;
+
+  return jsonb_build_object(
+    'total', coalesce(cardinality(v_ids), 0),
+    'ids', coalesce((
+      select jsonb_agg(t.id order by t.created_at desc, t.id)
+        from (select cu.id, cu.created_at from public.customers cu
+               where cu.organization_id = p_org and cu.id = any (v_ids)
+               order by cu.created_at desc, cu.id limit p_limit offset p_offset) t), '[]'::jsonb));
+end;
+$_$;
+
+--
 -- Name: crm_radar_gap(uuid, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -4300,7 +4650,7 @@ $$;
 CREATE FUNCTION public.crm_save_task(p_id uuid, p_version integer, p_request uuid, p_data jsonb) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    AS $$
+    AS $_$
 declare
   v_uid uuid := (select auth.uid());
   r public.tasks;
@@ -4320,7 +4670,7 @@ begin
   end if;
   for k in select jsonb_object_keys(p_data) loop
     if k not in ('organization_id', 'title', 'notes', 'due_at', 'all_day', 'remind_at', 'priority', 'assigned_to', 'customer_id',
-                 'lead_id', 'property_id', 'appointment_id') then
+                 'lead_id', 'property_id', 'appointment_id', 'repeat_rule', 'repeat_until') then
       raise exception 'invalid_task' using errcode = '22023', hint = 'Bilinmeyen alan: ' || k;
     end if;
   end loop;
@@ -4396,11 +4746,38 @@ begin
     if p_data ? 'lead_id' then r.lead_id := (p_data ->> 'lead_id')::uuid; end if;
     if p_data ? 'property_id' then r.property_id := (p_data ->> 'property_id')::uuid; end if;
     if p_data ? 'appointment_id' then r.appointment_id := (p_data ->> 'appointment_id')::uuid; end if;
+    if p_data ? 'repeat_rule' then r.repeat_rule := p_data ->> 'repeat_rule'; end if;
+    if p_data ? 'repeat_until' then
+      -- Yalnız YYYY-AA-GG: date türü 'infinity' ve 'tomorrow' gibi değerleri de kabul eder
+      if (p_data ->> 'repeat_until') !~ '^\d{4}-\d{2}-\d{2}$' or (p_data ->> 'repeat_until')::date > date '2100-12-31' then
+        raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitiş tarihi geçersiz.';
+      end if;
+      r.repeat_until := (p_data ->> 'repeat_until')::date;
+    end if;
   exception when invalid_text_representation or datetime_field_overflow or invalid_datetime_format or cannot_coerce then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Geçersiz değer.';
   end;
   if r.title is null or char_length(btrim(r.title)) = 0 then
     raise exception 'invalid_task' using errcode = '22023', hint = 'Görev başlığı yazın.';
+  end if;
+
+  -- Tekrar: son tarih zorunlu. Aylıkta ayın günü saklanır (31 → 28 Şubat → 31 Mart); son tarih günü değişirse yeni gün geçerlidir
+  if r.repeat_rule is null then
+    r.repeat_until := null;
+    r.repeat_day := null;
+  else
+    if r.due_at is null then
+      raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarlayan görev için son tarih seçin.';
+    end if;
+    if p_data ? 'repeat_until' and r.repeat_until < public.crm_local_date(r.due_at) then
+      raise exception 'invalid_task' using errcode = '22023', hint = 'Tekrarın bitişi son tarihten önce olamaz.';
+    end if;
+    if r.repeat_rule <> 'monthly' then
+      r.repeat_day := null;
+    elsif p_id is null or o.repeat_rule is distinct from 'monthly'
+          or public.crm_local_date(r.due_at) is distinct from public.crm_local_date(o.due_at) then
+      r.repeat_day := extract(day from public.crm_local_date(r.due_at));
+    end if;
   end if;
 
   -- Atama yetkisi: sorumluyu serbestçe belirlemek YALNIZ sahip / yöneticidedir ("Tümü" görünürlüğü devretme hakkı vermez).
@@ -4452,14 +4829,15 @@ begin
       insert into public.tasks select r.*;
       select * into r from public.tasks t where t.id = r.id;
       perform public._crm_task_event(r, 'created',
-        jsonb_build_object('status', r.status, 'priority', r.priority, 'assigned_to', r.assigned_to, 'due_at', r.due_at, 'all_day', r.all_day));
+        jsonb_build_object('status', r.status, 'priority', r.priority, 'assigned_to', r.assigned_to, 'due_at', r.due_at, 'all_day', r.all_day)
+        || case when r.repeat_rule is null then '{}'::jsonb else jsonb_build_object('repeat_rule', r.repeat_rule) end);
       return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'created');
     end if;
 
     update public.tasks t set
       title = r.title, notes = r.notes, due_at = r.due_at, all_day = r.all_day, remind_at = r.remind_at, priority = r.priority,
       assigned_to = r.assigned_to, customer_id = r.customer_id, lead_id = r.lead_id, property_id = r.property_id,
-      appointment_id = r.appointment_id
+      appointment_id = r.appointment_id, repeat_rule = r.repeat_rule, repeat_until = r.repeat_until, repeat_day = r.repeat_day
      where t.id = r.id;
     select * into r from public.tasks t where t.id = p_id;
   exception
@@ -4482,10 +4860,12 @@ begin
   if r.lead_id is distinct from o.lead_id then v_changes := v_changes || jsonb_build_object('lead_id', jsonb_build_array(o.lead_id, r.lead_id)); end if;
   if r.property_id is distinct from o.property_id then v_changes := v_changes || jsonb_build_object('property_id', jsonb_build_array(o.property_id, r.property_id)); end if;
   if r.appointment_id is distinct from o.appointment_id then v_changes := v_changes || jsonb_build_object('appointment_id', jsonb_build_array(o.appointment_id, r.appointment_id)); end if;
+  if r.repeat_rule is distinct from o.repeat_rule then v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(o.repeat_rule, r.repeat_rule)); end if;
+  if r.repeat_until is distinct from o.repeat_until then v_changes := v_changes || jsonb_build_object('repeat_until', jsonb_build_array(o.repeat_until, r.repeat_until)); end if;
   perform public._crm_task_event(r, 'updated', v_changes);
   return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated');
 end;
-$$;
+$_$;
 
 --
 -- Name: crm_scope_guard(); Type: FUNCTION; Schema: public; Owner: -
@@ -4612,9 +4992,22 @@ declare
   v_uid uuid := (select auth.uid());
   r public.tasks;
   v_from text;
+  v_repeat jsonb;
+  v_changes jsonb;
+  n public.tasks;
+  v_son public.tasks;
+  v_from_rule text;
+  v_next uuid;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
+  end if;
+  -- Tekrarlayan görevde müşteri satırı görevden ÖNCE kilitlenir (müşteri silme / birleştirme de bu sırayla kilitler)
+  if p_status <> 'cancelled' then
+    perform 1 from public.customers c
+      where c.id = (select t.customer_id from public.tasks t where t.id = p_id and t.repeat_rule is not null
+                       and t.organization_id in (select public.crm_task_org_ids(false)))
+      for share;
   end if;
   select * into r from public.tasks t where t.id = p_id for update;
   if r.id is null or not public.has_org_permission(r.organization_id, 'leads.update')
@@ -4642,11 +5035,52 @@ begin
     end if;
   end if;
   v_from := r.status;
-  update public.tasks t set status = p_status where t.id = r.id;
+  v_changes := jsonb_build_object('status', jsonb_build_array(v_from, p_status));
+  if p_status = 'done' and v_from = 'open' and r.repeat_rule is not null then
+    -- Sıradaki tek görev, tamamlamayla aynı işlemde açılır; görev satırı kilitli olduğu için ikinci kez açılamaz
+    v_repeat := public._crm_task_repeat(r);
+    r.repeat_next := (v_repeat ->> 'id')::uuid;
+  elsif p_status = 'open' and r.repeat_next is not null then
+    -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
+    --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
+    --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, ondan sonraki kapanmış görevler sonradan açılırsa tekrarlanmaz
+    --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
+    delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
+    select * into n from public.tasks t where t.id = r.repeat_next for update;
+    v_son := n;
+    while v_son.status <> 'open' and v_son.repeat_next is not null loop
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next for update;
+    end loop;
+    if n.id is null then
+      v_repeat := jsonb_build_object('state', 'undone');
+    elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
+      v_repeat := jsonb_build_object('state', 'resumed');
+      while n.id is not null loop
+        v_next := n.repeat_next;
+        if n.repeat_rule is not null then
+          v_from_rule := n.repeat_rule;
+          update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+          perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+        end if;
+        select * into n from public.tasks t where t.id = v_next;
+      end loop;
+    else
+      v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
+      v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
+      r.repeat_rule := null;
+      r.repeat_until := null;
+      r.repeat_day := null;
+    end if;
+    r.repeat_next := null;
+  end if;
+  update public.tasks t set status = p_status, repeat_rule = r.repeat_rule, repeat_until = r.repeat_until, repeat_day = r.repeat_day,
+         repeat_next = r.repeat_next
+   where t.id = r.id;
   select * into r from public.tasks t where t.id = p_id;
-  perform public._crm_task_event(r, case p_status when 'done' then 'completed' when 'cancelled' then 'cancelled' else 'reopened' end,
-    jsonb_build_object('status', jsonb_build_array(v_from, p_status)));
-  return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated', 'task_status', r.status);
+  perform public._crm_task_event(r, case p_status when 'done' then 'completed' when 'cancelled' then 'cancelled' else 'reopened' end, v_changes);
+  return jsonb_build_object('id', r.id, 'version', r.version, 'status', 'updated', 'task_status', r.status)
+    || case when v_repeat is null then '{}'::jsonb else jsonb_build_object('repeat', v_repeat - 'id') end;
 end;
 $$;
 
@@ -4829,6 +5263,36 @@ CREATE FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) RETURNS bool
   select p_user is not null and exists (
     select 1 from public.organization_members m
      where m.organization_id = p_org and m.user_id = p_user and m.status = 'active');
+$$;
+
+--
+-- Name: crm_task_next_due(timestamp with time zone, boolean, text, smallint, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  with d as (
+    select (p_due at time zone 'Europe/Istanbul') as due, public.crm_local_date(p_now) as today,
+           case p_rule when 'daily' then 1 when 'weekly' then 7 end as step
+  ), k as (
+    select d.due, d.today, d.step, greatest(1, case
+             when p_rule = 'monthly' then (extract(year from d.today) * 12 + extract(month from d.today)) - (extract(year from d.due) * 12 + extract(month from d.due))
+             else (d.today - d.due::date) / d.step end)::integer as n
+      from d
+  ), aday as (
+    select case when p_rule = 'monthly' then
+             (select make_date(extract(year from m.ilk)::integer, extract(month from m.ilk)::integer,
+                       least(coalesce(p_day, extract(day from k.due))::integer, extract(day from m.ilk + interval '1 month' - interval '1 day')::integer))
+                from (select date_trunc('month', k.due) + make_interval(months => k.n + e.i) as ilk) m)
+             else k.due::date + k.step * (k.n + e.i) end as gun, k.due::time as saat, k.today
+      from k cross join generate_series(0, 1) as e(i)
+  )
+  select min((a.gun + a.saat) at time zone 'Europe/Istanbul')
+    from aday a
+   where p_rule in ('daily', 'weekly', 'monthly')
+     and case when p_all_day then a.gun >= a.today else (a.gun + a.saat) at time zone 'Europe/Istanbul' > p_now end;
 $$;
 
 --
@@ -9719,6 +10183,53 @@ end;
 $$;
 
 --
+-- Name: platform_set_real_office(uuid, text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_slug text;
+  v_grant public.org_feature_grants%rowtype;
+  v_marked boolean;
+begin
+  perform public.assert_super_admin();
+  if (select public.session_aal()) is distinct from 'aal2' then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- Aynı ofiste iki işlem sıraya girer; işaret kilitten SONRA okunur
+  select o.slug into v_slug from public.organizations o where o.id = p_org for no key update;
+  if not found or p_real is null then
+    raise exception 'invalid_organization' using errcode = 'P0001';
+  end if;
+  if p_slug is distinct from v_slug then
+    raise exception 'confirmation_required' using errcode = 'P0001';
+  end if;
+  select * into v_grant from public.org_feature_grants g where g.organization_id = p_org and g.feature_key = 'org.demo';
+  if v_grant.enabled then
+    raise exception 'fictional_office' using errcode = 'P0001';
+  end if;
+  v_marked := v_grant.enabled is false and (v_grant.expires_at is null or v_grant.expires_at > now());
+  if v_marked = p_real then
+    return 'unchanged';
+  end if;
+  if p_real then
+    insert into public.org_feature_grants (organization_id, feature_key, enabled, reason, granted_by, granted_at, expires_at)
+    values (p_org, 'org.demo', false, 'Gerçek ofis: demo şeridi kapalı (konsol)', (select auth.uid()), now(), null)
+    on conflict (organization_id, feature_key) do update
+      set enabled = false, reason = excluded.reason, granted_by = excluded.granted_by, granted_at = excluded.granted_at, expires_at = null;
+  else
+    delete from public.org_feature_grants g where g.organization_id = p_org and g.feature_key = 'org.demo' and not g.enabled;
+  end if;
+  perform public.log_security_event(p_org, case when p_real then 'organization.real_office_marked' else 'organization.real_office_unmarked' end,
+    (select auth.uid()), 'organization', p_org::text, null, '{}'::jsonb, null);
+  return 'changed';
+end;
+$$;
+
+--
 -- Name: platform_set_site_only(uuid, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -14464,6 +14975,8 @@ END) STORED,
     transit_distance_m integer,
     dues_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
     deposit_currency public.currency_code DEFAULT 'TRY'::public.currency_code NOT NULL,
+    video_ref text,
+    tour_ref text,
     CONSTRAINT properties_balcony_count_check CHECK (((balcony_count >= 0) AND (balcony_count <= 20))),
     CONSTRAINT properties_bathroom_count_check CHECK (((bathroom_count >= 0) AND (bathroom_count <= 20))),
     CONSTRAINT properties_block_no_check CHECK ((char_length(block_no) <= 20)),
@@ -14499,8 +15012,10 @@ END) STORED,
     CONSTRAINT properties_title_check CHECK (((char_length(title) >= 3) AND (char_length(title) <= 120))),
     CONSTRAINT properties_toilet_count_check CHECK (((toilet_count >= 0) AND (toilet_count <= 20))),
     CONSTRAINT properties_total_floors_check CHECK (((total_floors >= 0) AND (total_floors <= 200))),
+    CONSTRAINT properties_tour_ref_check CHECK ((tour_ref ~ '^matterport:[A-Za-z0-9]{11}$'::text)),
     CONSTRAINT properties_transit_distance_m_check CHECK (((transit_distance_m >= 0) AND (transit_distance_m <= 100000))),
     CONSTRAINT properties_usage_status_check CHECK ((usage_status = ANY (ARRAY['bos'::text, 'kiracili'::text, 'mulk-sahibi'::text]))),
+    CONSTRAINT properties_video_ref_check CHECK ((video_ref ~ '^(youtube:[A-Za-z0-9_-]{11}|vimeo:[0-9]{1,12}(:[0-9a-f]{6,20})?)$'::text)),
     CONSTRAINT properties_views_check CHECK ((views <@ ARRAY['sehir'::text, 'doga'::text, 'park'::text, 'gol'::text, 'dag'::text, 'cadde'::text, 'deniz'::text])),
     CONSTRAINT properties_zoning_status_check CHECK ((zoning_status = ANY (ARRAY['konut'::text, 'ticari'::text, 'konut-ticari'::text, 'sanayi'::text, 'tarla'::text, 'bag-bahce'::text, 'turizm'::text, 'diger'::text])))
 );
@@ -14534,6 +15049,18 @@ COMMENT ON COLUMN public.properties.dues_currency IS 'Aidatın para birimi. İla
 --
 
 COMMENT ON COLUMN public.properties.deposit_currency IS 'Depozitonun para birimi. İlanın fiyatından ayrı seçilir; seçilmemişse TRY.';
+
+--
+-- Name: COLUMN properties.video_ref; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.video_ref IS 'İlanın videosu: izinli site ve kimlik (youtube:…, vimeo:…). Adres değildir; gömme adresi uygulamada kurulur.';
+
+--
+-- Name: COLUMN properties.tour_ref; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.properties.tour_ref IS 'İlanın sanal turu: izinli site ve kimlik (matterport:…). Adres değildir; gömme adresi uygulamada kurulur.';
 
 --
 -- Name: property_events; Type: TABLE; Schema: public; Owner: -
@@ -21240,6 +21767,13 @@ REVOKE ALL ON FUNCTION public._crm_task_event(p_task public.tasks, p_action text
 GRANT ALL ON FUNCTION public._crm_task_event(p_task public.tasks, p_action text, p_changes jsonb) TO service_role;
 
 --
+-- Name: FUNCTION _crm_task_repeat(p_task public.tasks); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public._crm_task_repeat(p_task public.tasks) FROM PUBLIC;
+GRANT ALL ON FUNCTION public._crm_task_repeat(p_task public.tasks) TO service_role;
+
+--
 -- Name: FUNCTION _domain_actor_allowed(p_actor uuid, p_org uuid, p_platform boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -21990,6 +22524,14 @@ GRANT ALL ON FUNCTION public.crm_radar(p_org uuid, p_filters jsonb) TO authentic
 GRANT ALL ON FUNCTION public.crm_radar(p_org uuid, p_filters jsonb) TO service_role;
 
 --
+-- Name: FUNCTION crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer) TO authenticated;
+GRANT ALL ON FUNCTION public.crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer) TO service_role;
+
+--
 -- Name: FUNCTION crm_radar_gap(p_org uuid, p_filters jsonb); Type: ACL; Schema: public; Owner: -
 --
 
@@ -22104,6 +22646,13 @@ GRANT ALL ON FUNCTION public.crm_sync_my_notifications() TO service_role;
 
 REVOKE ALL ON FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.crm_task_assignable(p_org uuid, p_user uuid) TO service_role;
+
+--
+-- Name: FUNCTION crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.crm_task_next_due(p_due timestamp with time zone, p_all_day boolean, p_rule text, p_day smallint, p_now timestamp with time zone) TO service_role;
 
 --
 -- Name: FUNCTION crm_task_org_ids(p_write boolean); Type: ACL; Schema: public; Owner: -
@@ -23081,6 +23630,13 @@ GRANT ALL ON FUNCTION public.platform_set_org_plan_typed(p_org uuid, p_plan text
 REVOKE ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) TO service_role;
 GRANT ALL ON FUNCTION public.platform_set_org_status(p_org uuid, p_status public.org_status) TO authenticated;
+
+--
+-- Name: FUNCTION platform_set_real_office(p_org uuid, p_slug text, p_real boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.platform_set_real_office(p_org uuid, p_slug text, p_real boolean) TO authenticated;
 
 --
 -- Name: FUNCTION platform_set_site_only(p_org uuid, p_enabled boolean); Type: ACL; Schema: public; Owner: -

@@ -208,6 +208,7 @@
   "rotateDomainVerificationAction",
   "sendOwnerInvitationAction",
   "setOrganizationPlan",
+  "setOrganizationRealOffice",
   "setOrganizationSiteOnly",
   "setOrganizationStatus",
   "setOrganizationTrialEnd",
@@ -831,6 +832,17 @@
   "TtlPromiseCache",
   "radarGapCacheKey"
  ],
+ "src/modules/crm/radar-list.ts": [
+  "RADAR_LIST_PAGE_SIZE",
+  "RADAR_LIST_PATH",
+  "RadarCellNames",
+  "isTrendCell",
+  "parseRadarCell",
+  "radarCellLabel",
+  "radarCellLinkable",
+  "radarListHref",
+  "radarListNote"
+ ],
  "src/modules/crm/radar-shared.ts": [
   "BUDGET_BANDS_TRY",
   "M2_BANDS",
@@ -911,11 +923,13 @@
   "RadarError",
   "RadarResult",
   "canExportDemandRadar",
+  "canListRadarCustomers",
   "canSeeDemandRadar",
   "classifyRadarError",
   "getDemandGap",
   "getDemandRadar",
-  "getDemandTrend"
+  "getDemandTrend",
+  "getRadarCustomers"
  ],
  "src/modules/crm/region-filter.ts": [
   "QueryErrorLike",
@@ -963,9 +977,13 @@
   "DueState",
   "REMINDER_OPTIONS",
   "ReminderOption",
+  "RepeatOption",
+  "RepeatResult",
   "TASK_FIELD_LABELS",
   "TASK_PRIORITIES",
   "TASK_PRIORITY_LABELS",
+  "TASK_REPEATS",
+  "TASK_REPEAT_LABELS",
   "TASK_STATUSES",
   "TASK_STATUS_LABELS",
   "TASK_STATUS_TONES",
@@ -974,6 +992,7 @@
   "TaskData",
   "TaskInput",
   "TaskPriority",
+  "TaskRepeat",
   "TaskStatus",
   "addDays",
   "dayStartIso",
@@ -981,6 +1000,7 @@
   "formatDue",
   "localDate",
   "localTime",
+  "repeatNote",
   "taskInputSchema",
   "toDueIso",
   "toRemindIso",
@@ -1468,6 +1488,10 @@
   "listPlatformOrgs",
   "listPlatformSites"
  ],
+ "src/modules/platform/real-office.ts": [
+  "RealOfficeState",
+  "realOfficeState"
+ ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",
   "SiteAdmin",
@@ -1621,6 +1645,15 @@
   "ListingParts",
   "readListingParts",
   "writeListingParts"
+ ],
+ "src/modules/properties/embeds.ts": [
+  "EMBED_ERRORS",
+  "EMBED_PATTERNS",
+  "EmbedKind",
+  "ListingEmbed",
+  "embedRef",
+  "embedsTitle",
+  "listingEmbed"
  ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",

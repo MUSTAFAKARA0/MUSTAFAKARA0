@@ -281,6 +281,7 @@ Web sitemiz ve yönetim yazılımımız, KARAYS tarafından veri işleyen sıfat
 - Hata kaydı: Sentry (e-posta ve telefon bilgileri maskelenir)
 - Yedek saklama: Cloudflare R2; yedekleme işlemi: GitHub Actions
 - Harita görüntüleri: sağlayıcının adı haritanın üzerinde yazar (görüntüler sunucumuz üzerinden alınır, tarayıcınız sağlayıcıya doğrudan bağlanmaz)
+- Bir ilanda video ya da sanal tur varsa yalnızca siz bastığınızda YouTube, Vimeo ya da Matterport'tan yüklenir. O anda IP adresiniz gibi bağlantı bilgileriniz bu siteye gider ve o sitenin kendi gizlilik kuralları geçerli olur.
 - WhatsApp iletişim bağlantısı yalnızca tıkladığınızda WhatsApp'a yönlendirir; sitede sosyal medya paylaşım düğmesi bulunmaz.
 - Google Haritalar bağlantıları yalnızca bastığınızda açılır. Bastığınızda sitemizden ayrılıp Google'a gidersiniz; orada Google'ın kendi gizlilik kuralları geçerlidir.
 
@@ -314,6 +315,7 @@ Web sitemiz, KARAYS tarafından veri işleyen sıfatıyla sağlanır. Kullanıla
 - Onayınızla ziyaret ve hız ölçümü: Vercel Web Analytics ve Speed Insights
 - Hata kaydı: Sentry (e-posta ve telefon bilgileri maskelenir)
 - Harita görüntüleri: sağlayıcının adı haritanın üzerinde yazar (görüntüler sunucumuz üzerinden alınır, tarayıcınız sağlayıcıya doğrudan bağlanmaz)
+- Bir ilanda video ya da sanal tur varsa yalnızca siz bastığınızda YouTube, Vimeo ya da Matterport'tan yüklenir. O anda IP adresiniz gibi bağlantı bilgileriniz bu siteye gider ve o sitenin kendi gizlilik kuralları geçerli olur.
 - WhatsApp ve telefon bağlantıları yalnızca bastığınızda ilgili uygulamayı açar; sitede sosyal medya paylaşım düğmesi bulunmaz.
 - Google Haritalar bağlantıları yalnızca bastığınızda açılır. Bastığınızda sitemizden ayrılıp Google'a gidersiniz; orada Google'ın kendi gizlilik kuralları geçerlidir.
 

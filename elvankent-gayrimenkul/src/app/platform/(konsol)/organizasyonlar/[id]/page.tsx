@@ -11,6 +11,7 @@ import { PlatformDomainsPanel } from '@/components/platform/domains-panel';
 import { OwnerInvitationCard } from '@/components/platform/owner-invitation';
 import { SiteOnlyCard } from '@/components/platform/site-only-card';
 import { OrgSetupCard } from '@/components/platform/org-setup-card';
+import { RealOfficeCard } from '@/components/platform/real-office-card';
 import { OrgPaymentsPanel } from '@/components/platform/org-payments';
 import { getOrgSetup } from '@/site-editor/setup';
 import { findDesignFamily } from '@/site-factory/families';
@@ -250,6 +251,9 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               currentFamily={familyName(publishedFamily)}
               selectedFamily={familyName(setupRead.setup?.selectedFamily)}
             />
+          </Panel>
+          <Panel title="Gerçek ofis" description="Demo şeridini yalnız bu ofiste kapatır.">
+            <RealOfficeCard session={session} org={org} />
           </Panel>
           <Panel title="Kullanım">
             <dl className="space-y-4 text-[13.5px]">

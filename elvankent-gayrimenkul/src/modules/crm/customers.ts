@@ -55,6 +55,8 @@ export interface CustomerListFilters {
   archived?: boolean;
   /** Bölge süzgeci: etkin arama kriterinde seçilen il / ilçe / mahalle (bkz. region-filter.ts) */
   region?: RegionFilter;
+  /** Yalnız bu kimlikler (en çok bir sayfa; Talep Radar listesi). Diğer süzgeçler ve RLS aynen uygulanır */
+  ids?: string[];
 }
 
 export interface CustomerListRow {
@@ -105,6 +107,7 @@ export async function listCustomersV2(ctx: OrgContext, f: CustomerListFilters) {
     // Etiket filtresi sorgunun içinde (inner join): URL'de kimlik listesi taşınmaz, büyük etiketlerde de çalışır
     if (tagFilter) query = query.eq('tagged.tag_id', tagFilter);
   }
+  if (f.ids) query = query.in('id', f.ids);
   if (f.region) query = applyRegionFilter(query, f.region, istanbulToday());
   if (q) {
     const digits = q.replace(/\D/g, '');

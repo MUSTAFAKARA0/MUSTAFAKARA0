@@ -4,8 +4,10 @@ import { Actions, ContactBlock, DemoNote, DetailSection, detailModel, LocationLi
 import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { ListingEmbeds } from '@/components/property/listing-embeds';
 import { hasLocation, ListingLocation } from '@/components/property/listing-location';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
+import { embedsTitle } from '@/modules/properties/embeds';
 
 /**
  * İlan detayı deseni · information-first (Architectural): TEKNİK KÜNYE önce. Solda yapışkan
@@ -15,7 +17,8 @@ import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/prope
 export function InformationFirstDetail({ tenant, p, parcel, similar, around, mode = 'public', deletedAt, view }: DetailLayoutProps) {
   const m = detailModel(tenant, p, mode);
   const hasMap = hasLocation(p);
-  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
+  const embeds = embedsTitle(p.embeds);
+  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0, embeds });
   const nav = navItems.length >= MIN_NAV_ITEMS ? <DetailSectionNav items={navItems} /> : null;
   return (
     <div data-pattern="karay-pattern:property-detail/information-first" className="kp-detail-info">
@@ -49,6 +52,11 @@ export function InformationFirstDetail({ tenant, p, parcel, similar, around, mod
               <KeyFacts p={p} />
             </div>
             <DemoNote p={p} />
+            {embeds && (
+              <DetailSection id="video-tur" title={embeds}>
+                <ListingEmbeds items={p.embeds} title={p.title} />
+              </DetailSection>
+            )}
             <DetailSection id="ozellikler" title="Teknik künye">
               <DetailsTable p={p} parcel={parcel} />
             </DetailSection>

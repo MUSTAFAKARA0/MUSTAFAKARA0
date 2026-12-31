@@ -5,7 +5,7 @@ import { z } from 'zod';
 import * as domains from '@/modules/domains/service';
 import { cacheTags } from '@/lib/cache-tags';
 import { isUuid } from '@/lib/utils';
-import { ActionError, assertNoDbError, runAction, type ActionResult } from '@/platform/actions';
+import { ActionError, assertNoDbError, ForbiddenError, runAction, type ActionResult } from '@/platform/actions';
 import { requireSuperAdmin } from '@/platform/auth/session';
 import type { CreateOrgInput } from '@/modules/platform/org-schema';
 import { getPlanMatrix } from '@/modules/platform/queries';
@@ -16,6 +16,7 @@ import { revokeOwnerInvitation, sendInitialOwnerInvitation, sendOwnerInvitation,
 import { disabledFamilies } from '@/modules/platform/design-access';
 import type { ExtensionPaymentInput } from '@/modules/billing/extension-payment';
 import { assignOrganizationPlan, setTrialEnd, type PlanAssignOutcome } from '@/modules/billing/plan-assign';
+import { PLAN_AAL2_REQUIRED } from '@/modules/billing/subscription-term';
 import { listPlatformOrgs } from '@/modules/platform/queries';
 import { getOrgSetup, reopenSetup } from '@/site-editor/setup';
 import { DESIGN_FAMILIES } from '@/site-factory/families';
@@ -108,6 +109,26 @@ export async function revokeOwnerInvitationAction(orgId: string): Promise<Action
     revalidatePath(`/platform/organizasyonlar/${orgId}`);
     return null;
   }, 'Davet iptal edildi. Bağlantı artık çalışmaz.');
+}
+
+/**
+ * "Gerçek ofis" işaretini koyar / kaldırır: demo ortamında şerit yalnız bu ofiste kapanır (platform/tenant/real-office.ts).
+ * Yalnız süper yönetici ve iki adımlı doğrulanmış (aal2) oturum; `confirmation` ofisin kısa adıdır. Aynı denetimler ve kısa ad
+ * karşılaştırması veritabanındadır; kurgusal ofis (org.demo açık) değiştirilmez.
+ */
+export async function setOrganizationRealOffice(orgId: string, confirmation: string, real: boolean): Promise<ActionResult<null>> {
+  return runAction(async () => {
+    const session = await requireSuperAdmin();
+    if (session.mfa.aal !== 'aal2') throw new ForbiddenError(PLAN_AAL2_REQUIRED);
+    if (!isUuid(orgId)) throw new ActionError('Ofis bulunamadı.');
+    const { error } = await session.supabase.rpc('platform_set_real_office', { p_org: orgId, p_slug: z.string().max(200).parse(confirmation).trim(), p_real: z.boolean().parse(real) });
+    if (error?.code === 'PGRST202') throw new ActionError('Bu düğme henüz kullanılamıyor: veritabanı güncellemesi uygulanmamış. Hiçbir şey değişmedi.');
+    if (error?.message === 'confirmation_required') throw new ActionError('Kısa ad eşleşmiyor. Hiçbir şey değişmedi.', 'confirmation_required');
+    if (error?.message === 'fictional_office') throw new ActionError('Bu ofis kurgusal: gerçek ofis diye işaretlenemez. Hiçbir şey değişmedi.', 'fictional_office');
+    assertNoDbError(error);
+    refreshTenants(orgId);
+    return null;
+  }, real ? 'Ofis gerçek ofis olarak işaretli; demo şeridi bu ofiste kapalı.' : 'İşaret kaldırıldı; demo şeridi bu ofiste yeniden görünür.');
 }
 
 export async function setOrganizationStatus(orgId: string, status: 'active' | 'suspended' | 'cancelled'): Promise<ActionResult<null>> {

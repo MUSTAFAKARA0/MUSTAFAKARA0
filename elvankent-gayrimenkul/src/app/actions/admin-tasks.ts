@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isUuid } from '@/lib/utils';
 import { canCloseTasks, canReadTasks, canWriteTasks, claimTaskAs, getTaskEvents, type TaskEventView } from '@/modules/crm/tasks';
 import { unreadCount } from '@/modules/crm/notifications';
-import { TASK_STATUSES, taskInputSchema, toDueIso, toRemindIso, type TaskInput } from '@/modules/crm/tasks-schema';
+import { TASK_STATUSES, taskInputSchema, toDueIso, toRemindIso, type RepeatResult, type TaskInput } from '@/modules/crm/tasks-schema';
 import { assertNoDbError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
 import { getOrgContext, requireFeatureKey, requirePermission } from '@/platform/auth/session';
 
@@ -45,6 +45,11 @@ export async function saveTask(meta: z.input<typeof metaSchema>, input: TaskInpu
         remind_at: toRemindIso(d.dueDate, d.dueTime, d.reminder),
         priority: d.priority,
       };
+      // Tekrar yalnız gönderildiyse (tekrar sütunları olmayan veritabanında düzenleyici alanı göstermez ve göndermez)
+      if (d.repeat !== undefined) {
+        data.repeat_rule = d.repeat === 'none' ? null : d.repeat;
+        data.repeat_until = d.repeat === 'none' ? null : d.repeatUntil || null;
+      }
       // Sorumlu yalnız gönderildiyse (yetkisiz kullanıcı alanı görmez; veritabanı varsayılan olarak oluşturanı atar)
       if (d.assignedTo !== undefined) data.assigned_to = d.assignedTo;
       // Oluşturmada bütün bağlantılar; düzenlemede yalnız EKLEME (müşteri / ilan): var olan bağ değiştirilmez ya da silinmez,
@@ -79,7 +84,7 @@ export async function setTaskStatus(
   id: string,
   version: number,
   status: (typeof TASK_STATUSES)[number],
-): Promise<ActionResult<{ version: number; status: string }>> {
+): Promise<ActionResult<{ version: number; status: string; repeat: RepeatResult | null }>> {
   return runAction(
     async () => {
       const ctx = await requirePermission('leads.update');
@@ -88,9 +93,13 @@ export async function setTaskStatus(
       const s = z.enum(TASK_STATUSES).parse(status);
       const { data, error } = await ctx.supabase.rpc('crm_set_task_status', { p_id: id, p_version: z.number().int().min(1).parse(version), p_status: s });
       assertNoDbError(error);
-      const r = (data ?? {}) as { version?: number; task_status?: string };
+      const r = (data ?? {}) as { version?: number; task_status?: string; repeat?: { state: RepeatResult['state']; due_at?: string; all_day?: boolean } };
       refresh([]);
-      return { version: Number(r.version ?? version + 1), status: String(r.task_status ?? s) };
+      return {
+        version: Number(r.version ?? version + 1),
+        status: String(r.task_status ?? s),
+        repeat: r.repeat ? { state: r.repeat.state, dueAt: r.repeat.due_at, allDay: r.repeat.all_day } : null,
+      };
     },
     status === 'done' ? 'Görev tamamlandı.' : status === 'open' ? 'Görev yeniden açıldı.' : 'Görev iptal edildi.',
   );

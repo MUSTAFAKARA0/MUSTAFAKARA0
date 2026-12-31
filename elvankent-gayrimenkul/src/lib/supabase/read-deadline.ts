@@ -24,6 +24,7 @@ export const READ_RPCS: ReadonlySet<string> = new Set([
   'crm_match_new_count',
   'crm_pipeline_summary',
   'crm_radar',
+  'crm_radar_customers',
   'crm_radar_gap',
   'crm_radar_trend',
   'domain_list',

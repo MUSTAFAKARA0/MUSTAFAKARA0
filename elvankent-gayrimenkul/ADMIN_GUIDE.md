@@ -90,6 +90,7 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 2. **Konum:** il, ilçe, mahalle, açık adres (gizli) ve harita noktası. **Sitede gösterim:** *Yaklaşık konum (~200 m)* önerilir; *Sadece mahalle* ya da *Tam konum* seçilebilir. Tam konum için mülk sahibinin onayını alın. Açık adres ziyaretçiye gösterilmez. **Ziyaretçi böyle görecek** kutusu sitedeki haritayı seçiminize göre anında gösterir. Nokta girilmezse mahallenin noktası, o yoksa ilçe ya da il merkezi “yaklaşık” yazısıyla çıkar. **İlçe merkezine dön** yalnız haritayı kaydırır, noktayı değiştirmez.
 3. **Özellikler:** alan, oda, bina, arsa / imar, tapu bilgileri ve olanaklar.
 4. **Fotoğraflar:** sürükleyip bırakın ya da **Fotoğraf seç**. JPG, PNG, WEBP, AVIF veya HEIC; dosya başına en fazla 50 MB, en az 600×400 px, ilan başına 50 fotoğraf. Büyük dosyalar kesintiden sonra kaldığı yerden sürer. Fotoğraf menüsünde **Kapak fotoğrafı yap, Açıklamayı düzenle, Sola / Sağa döndür, Fotoğrafı değiştir, Öne al, Arkaya al, Sil** vardır.
+   Fotoğrafların altındaki **Video ve sanal tur** bölümüne isteğe bağlı bağlantı eklenir; ayrıntısı aşağıdadır.
 5. **Açıklama:** ilan metni.
 6. **SEO:** arama önizlemesi, başlık, meta açıklama, ilan adresi, paylaşım görseli.
 7. **Yayınlama:** kontrol listesi, **Yayınla / Onaya gönder / Satıldı olarak işaretle / Kiralandı olarak işaretle / Arşivle**, vitrin seçenekleri, QR kod (PNG ve baskı için SVG), PDF broşür, performans, fiyat ve işlem geçmişi.
@@ -97,6 +98,21 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 Yayın için gerekenler: başlık (en az 10 karakter), açıklama (en az 50 karakter), fiyat, il ve ilçe, en az bir fotoğraf.
 
 Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilana uyan müşterileri gösterir (Profesyonel ve Kurumsal).
+
+### İlana video ve sanal tur ekleme
+
+Taşınmazın videosunu ya da üç boyutlu turunu ilan sayfasında, fotoğrafların altında ayrı bir bölümde gösterir.
+
+1. Videoyu YouTube ya da Vimeo'ya, turu Matterport'a yükleyin. Başka sitelerin bağlantısı kabul edilmez. YouTube'da görünürlük **Herkese açık** ya da **Liste dışı** olmalı; **Özel** video sitede açılmaz.
+2. İlanı açın, **Fotoğraflar** adımında aşağı inin. Bağlantıyı **Video bağlantısı** ya da **Sanal tur bağlantısı** kutusuna yapıştırıp **Ekle**'ye basın. İlan başına bir video ve bir tur eklenir.
+3. Yanındaki adrese tıklayıp doğru video olduğunu kontrol edin. Vazgeçerseniz **Videoyu kaldır** ya da **Sanal turu kaldır**.
+
+- Taslaktaki ilanın videosunu yalnız ofis görür. İlan yayındaysa eklenen ya da kaldırılan bağlantı kaydedilince sitede değişir.
+- Ziyaretçi **Videoyu oynat** ya da **Sanal turu aç** düğmesine basmadan video sitesine bağlanılmaz; düğmenin altında hangi siteye bağlanılacağı yazar.
+- Kabul edilmeyen bağlantı kutuda kalırsa bütün adımlarda uyarı çıkar. Düzeltene ya da silene kadar ilandaki değişiklikler kaydedilmez ve ilan yayınlanmaz.
+- **Kopyasını oluştur** fotoğraflar gibi videoyu ve turu da kopyalamaz; yeni ilana kendi videosunu ekleyin.
+- Video ve tur broşürde, müşteri sunumunda ve Excel / CSV dökümünde yer almaz.
+- Bölüm görünmüyorsa özellik ofisinizde henüz açılmamıştır.
 
 **Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
 
@@ -147,6 +163,23 @@ Talebi silmek sahip ve yöneticidedir; **Silinenler** sekmesinden geri yüklenir
 
 Müşteri, talep ya da ilana bağlı işler. **Yeni görev** ile başlık, son tarih, saat, hatırlatma, sorumlu ve öncelik girin. Yuvarlak işarete dokununca görev tamamlanır. Hatırlatma panelde bildirim olarak gelir. Görevi başkasına yalnız sahip ve yönetici atar; ortak görevi **Üstlen** ile alırsınız. Durum, son tarih, öncelik ve sorumluya göre süzebilirsiniz.
 
+#### Tekrarlayan görev
+
+Kira hatırlatma, haftalık ilan kontrolü ya da aylık müşteri araması gibi düzenli işleri bir kez yazarsınız; gerisi kendiliğinden gelir.
+
+1. **Yeni görev** penceresinde **Son tarih** seçin.
+2. **Tekrar** alanında **Her gün**, **Her hafta** ya da **Her ay** seçin. İsterseniz **Tekrar bitişi** girin; boş bırakırsanız süresizdir.
+3. Görevi bitirince yuvarlak işarete dokunun. Sıradaki görev aynı başlık, not, sorumlu, öncelik ve hatırlatmayla açılır; tarihi ekranda yazar.
+
+- Aynı anda yalnız bir görev açık durur: sıradaki, önceki tamamlanmadan açılmaz. Takvim, **Bugün** ekranı, sabah özeti ve bildirimler de yalnız açık görevi gösterir.
+- Geç tamamlarsanız kaçan günler için görev birikmez; bugünden sonraki ilk tekrar açılır (saatsiz görevde bugün de olabilir).
+- **Her ay** 29, 30 ya da 31'ine kuruluysa o gün olmayan aylarda ayın son günü alınır, sonraki ay eski güne dönülür.
+- Yanlışlıkla tamamladıysanız **Geri al** ya da **Yeniden aç** sıradaki görevi de kaldırır. Sıradakini değiştirdiyseniz o kalır, tekrarı o sürdürür. Sıradakini iptal ettiyseniz tekrar ilk göreve döner; iptal edilen sonradan açılırsa tekrarlanmaz. Sıradakinin tekrarını kaldırdıysanız ilk görev de tekrarlanmaz; ekranda yazar, **Düzenle** ile yeniden seçebilirsiniz.
+- Son tarihi değiştirirseniz sonraki görevler yeni tarihe göre açılır. **İptal et** tekrarı da durdurur.
+- Sorumlu artık ofiste değilse sıradaki görev **Atanmamış** açılır; sahip ve yönetici görür. Müşteri silinirse tekrar durur. İlan ya da talep silinirse görev onun bağlantısı olmadan sürer. Randevu bağlantısı sonraki göreve taşınmaz.
+- Abonelik süresi dolduysa görevi tamamlayabilirsiniz ama sıradaki açılmaz. Yenileyince görevi **Yeniden aç** ile açıp tamamlayın; tekrar sürer.
+- **Tekrar** alanı görünmüyorsa özellik ofisinizde henüz açılmamıştır.
+
 ### Eşleşmeler (KARAYS Match)
 
 Müşteri kriterleriyle yayındaki ilanlarınızın kesin eşleşmelerini gösterir. Sekmeler: **Yeni, İletildi, İlgisiz, Pasif**. Müşteriye **kendiliğinden mesaj gönderilmez**: siz iletip **Müşteriye ilettim** ya da **İlgisiz** olarak işaretlersiniz. Fiyatı bütçenin biraz dışında kalan ilanlar burada değil, müşteri kartında "bütçeye yakın" başlığıyla görünür.
@@ -179,6 +212,22 @@ Başlangıç paketinde pano yoktur; aşamayı talep sayfasından değiştirirsin
 - **Talep Radar:** müşterilerinizin etkin arama kriterlerinden nerede, hangi bütçeyle, ne arandığını gösterir. Bölümler: Genel, Talep profili, Eğilim, Karşılanmamış talep, En çok aranan ilanlar. Kişi bilgisi göstermez; 5'ten az müşteriye dayanan sayılar gizlenir. Arz, yalnız sizin yayındaki ilanlarınızdır; piyasa verisi değildir.
 
 Örneklem küçükse "Yetersiz veri" yazar; bu bir hata değildir.
+
+#### Talep Radar'da sayıdan müşteri listesine
+
+"Bu ilçeyi 12 müşteri arıyor" yazısını gördüğünüzde o 12 müşterinin kim olduğunu tek tıkla açarsınız.
+
+1. **Analitik > Talep Radar**'da filtreleri seçin ve altı çizili bir **sayıya** (ya da özet kartına) dokunun. Bölge **adına** dokunmak ise bir alt bölgeye iner.
+2. Açılan listede seçiminiz üstte yazar; altında o sayıyı oluşturan müşteriler sıralanır. Satıra dokununca müşteri kartı açılır.
+3. Tarayıcının geri tuşu ya da **Talep Radar'a dön** sizi aynı filtreler ve dönemle geri götürür. Sayfanın adresini kaydedebilir ya da ekip arkadaşınıza gönderebilirsiniz.
+
+Bilmeniz gerekenler:
+
+- **Herkes yalnız görme yetkisi olan müşterileri görür.** Sahip ve yöneticide liste Radar'daki sayıyla aynıdır. Danışman, ofisin görünürlük ayarına göre kendi müşterilerini (ya da havuzla birlikte) görür; siz ona 12 kişilik bir bağlantı gönderseniz de listesi daha kısa olabilir. Bu durum listenin üstünde yazar, yetkisi dışındaki kayıtlar gösterilmez.
+- "<5" yazan sayı ve sıfır bağlantı değildir.
+- Liste açıldığı andaki kayıtlardan hesaplanır; arada kriteri değişen ya da arşivlenen müşteri sayıyı değiştirir.
+- **En çok aranan ilanlar** bölümünde müşterileri görmek için ilanın adına dokunun.
+- Sayılar altı çizili değilse bu özellik ofisinizde henüz açılmamıştır; sayılar yine doğrudur.
 
 ## Web sitesi
 
@@ -264,6 +313,10 @@ KARAYS konsolu ofis panelinden ayrıdır ve kendi girişi vardır; ofis alan adl
 
 - **Yeni ofis:** ofisi açın → sahibe davet otomatik gider → ofis kurulumu tamamlar → siteyi kontrol edip **Web Siteleri** içinden site durumunu **Yayında** yapın.
 - **Dönem uzatma** ödeme almaz; yalnız dönem sonunu ileri alır, kaydını tutar ve iki adımlı doğrulama ister.
+- **Gerçek ofis:** demo kurulumunda her ofisin sitesinde ve panelinde "DEMO ORTAMI" şeridi görünür. İlk gerçek müşteriniz bu kurulumda başlıyorsa ofis sayfasındaki **Gerçek ofis** kartından **Gerçek ofis olarak işaretle**yi seçin, açılan pencereye ofisin kısa adını yazıp onaylayın.
+  - Şerit yalnız o ofiste kapanır. İlan üstündeki DEMO etiketi ve sitenin arama motorlarına kapalı olması (noindex) **değişmez**.
+  - **İşareti geri al** ile şerit yeniden açılır. İki işlem de kısa ad onayı ve iki adımlı doğrulama ister, sistem kayıtlarına yazılır.
+  - Hiçbir ofis kendiliğinden işaretlenmez; örnek veriyle kurulan kurgusal ofis işaretlenemez.
 - **Askıya alma** ofisin sitesini ve panelini hemen kapatır, veriyi silmez. Varsayılan ofis askıya alınamaz.
 - **Site düzenleyicisi** ofisle aynı taslağı kullanır: birinin yayını, diğerinin bekleyen değişikliklerini de yayınlar.
 - **Tasarımı yeniden açma:** kurulumda kilitlenen tasarım, ofis sayfasındaki **Tasarım ve paleti yeniden aç** ile açılır.

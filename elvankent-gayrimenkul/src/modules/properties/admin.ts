@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SLUG_PATTERN } from '@/lib/slug';
 import { stripHtmlTags } from '@/lib/utils';
+import { EMBED_ERRORS, embedRef, type EmbedKind } from '@/modules/properties/embeds';
 
 /**
  * Yönetim paneli ilan doğrulama şemaları. Tarayıcıda (anlık geri bildirim) ve
@@ -43,6 +44,17 @@ export const VIEW_CODES = ['sehir', 'doga', 'park', 'gol', 'dag', 'cadde', 'deni
 export const ENERGY_CODES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'yok'] as const;
 export const OCCUPANCY_CODES = ['var', 'yok', 'basvuruldu'] as const;
 export const SHARE_CODES = ['tam', 'hisseli'] as const;
+/** Yapıştırılan adres ya da kayıtlı kimlik; saklanan her zaman ayıklanan kimliktir (ham adres yazılmaz) */
+const embedLink = (kind: EmbedKind) =>
+  z
+    .string()
+    .max(500, { error: EMBED_ERRORS[kind] })
+    .transform((v, ctx) => {
+      const ref = embedRef(kind, v);
+      if (!ref) ctx.addIssue({ code: 'custom', message: EMBED_ERRORS[kind] });
+      return ref;
+    })
+    .nullable();
 const FLOOR_PATTERN = /^([0-9]{1,3}|bodrum|kot-1|kot-2|kot-3|bahce|zemin|giris|yuksek-giris|villa|cati)$/;
 
 export const propertyPatchSchema = z
@@ -109,6 +121,8 @@ export const propertyPatchSchema = z
     share_denominator: nullableInt(1, 999_999_999_999, 'Payda'),
     crop_info: optionalText(80, 'Ekili / dikili ürün'),
     transit_distance_m: nullableInt(0, 100_000, 'Durağa mesafe'),
+    video_ref: embedLink('video'),
+    tour_ref: embedLink('tour'),
     seo_title: optionalText(70, 'SEO başlığı'),
     seo_description: optionalText(200, 'Meta açıklama'),
     slug: z

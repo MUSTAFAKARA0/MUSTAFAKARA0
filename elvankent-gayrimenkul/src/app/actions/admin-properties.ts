@@ -342,7 +342,7 @@ export async function bulkPropertyAction(ids: string[], action: BulkAction, miss
   });
 }
 
-/** İlanı kopyala: fotoğraflar hariç tüm bilgilerle yeni taslak */
+/** İlanı kopyala: fotoğraflar, video ve sanal tur hariç tüm bilgilerle yeni taslak */
 export async function duplicateProperty(id: string): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
     const ctx = await requirePermission('properties.create');
@@ -359,6 +359,8 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     const omit = new Set([
       'id', 'slug', 'reference_no', 'status', 'published_at', 'created_at', 'updated_at', 'deleted_at', 'deleted_by', 'updated_by',
       'status_changed_at', 'closed_on', 'price_previous', 'price_changed_at', 'price_dropped_at', 'price_previous_currency', 'og_media_id', 'is_featured', 'show_on_homepage',
+      // Video ve sanal tur, fotoğraf gibi o taşınmazın görüntüsüdür: başka dairenin ilanına taşınmaz
+      'video_ref', 'tour_ref',
       'is_demo', 'floor_position', 'rooms_label', 'public_latitude', 'public_longitude', 'created_by',
     ]);
     const copy = Object.fromEntries(Object.entries(source).filter(([k]) => !omit.has(k)));
@@ -374,5 +376,5 @@ export async function duplicateProperty(id: string): Promise<ActionResult<{ id: 
     invalidate(ctx.org.id);
     if (missing.length) return new PartialSuccess({ id: created.id }, `İlan kopyalandı ama şu bilgiler aktarılamadı: ${missing.join(', ')}. Yeni taslakta elle tamamlayın.`);
     return { id: created.id };
-  }, 'İlan kopyalandı. Fotoğrafları yeni taslağa ekleyebilirsiniz.');
+  }, 'İlan kopyalandı. Fotoğraf, video ve sanal turu yeni taslağa ekleyebilirsiniz.');
 }
