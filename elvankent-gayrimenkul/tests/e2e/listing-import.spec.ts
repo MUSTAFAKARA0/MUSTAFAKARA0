@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { ilanKimligi } from '../../scripts/excel-kurallar.mjs';
 import { csvYaz, ILAN_BASLIK, ilanSatiri, xlsxYaz } from '../support/xlsx-yaz.mjs';
 
 /**
@@ -13,6 +14,8 @@ import { csvYaz, ILAN_BASLIK, ilanSatiri, xlsxYaz } from '../support/xlsx-yaz.mj
  *  LI-03  mahalle seçeneği yeniden denetler; bozuk dosya açık hata verir ve eski önizleme kalmaz
  *  LI-04  izleyici: düğme yok, adres ve uç kapalı
  *  LI-05  "yalnız site ve ilan" kipinde ekran açıktır, açık adresli satır hatalıdır
+ *  LI-06  telefonda uzun listede onay başarısız olursa neden düğmenin yanında, görünür alandadır; hiçbir ilan eklenmez
+ *  LI-07  kabul edilen değerler ekranda; yalnız "Arsa" yazan satırda imar türleri önerilir
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -175,4 +178,58 @@ test('LI-05 yalnız site ve ilan kipinde açık, açık adres alınmaz', async (
   await page.getByRole('button', { name: '1 ilanı taslak olarak ekle' }).click();
   await expect(page.getByTestId('import-done')).toBeVisible();
   expect(await listings('kip')).toHaveLength(1);
+});
+
+test('LI-06 telefonda onay hatası görünür alanda', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await login(page, O.a.emails.owner);
+  await page.goto('/admin/ilanlar/aktar');
+  const before = (await listings('a')).length;
+  const file = book(...Array.from({ length: 40 }, (_, i) => ilanSatiri(`H-${i}`)));
+  await upload(page, 'uzun.xlsx', file);
+  const approve = page.getByRole('button', { name: '40 ilanı taslak olarak ekle' });
+  const alert = page.locator('main').getByRole('alert');
+  for (const [answer, text] of [
+    [null, /Sunucuya ulaşılamadı.*dosyayı yeniden yükleyin/],
+    [{ status: 500, body: 'x' }, /Beklenmeyen bir yanıt/],
+    [{ status: 429, json: { ok: false, error: 'Kısa sürede çok fazla deneme yapıldı.' } }, /çok fazla deneme/],
+  ] as const) {
+    await page.route('**/api/admin/ilan-aktar', (r) => (answer ? r.fulfill(answer) : r.abort()));
+    await approve.click();
+    await expect(alert).toHaveText(text);
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(approve).toBeInViewport();
+    await page.unroute('**/api/admin/ilan-aktar');
+  }
+  // Seçenek yeniden denetlenemezse kutu, ekrandaki önizlemenin hâline döner
+  const option = page.getByRole('checkbox', { name: /Listede olmayan mahalleyi boş bırak/ });
+  await page.route('**/api/admin/ilan-aktar', (r) => r.abort());
+  await option.click();
+  await expect(alert).toHaveText(/Sunucuya ulaşılamadı/);
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(option).not.toBeChecked();
+  await page.unroute('**/api/admin/ilan-aktar');
+  expect(await listings('a')).toHaveLength(before);
+
+  // Arada kayıt değişti: yeni önizleme ve nedeni birlikte görünür
+  ok(await service!.from('properties').insert({ id: ilanKimligi(O.a.org, 'H-0'), organization_id: O.a.org, title: 'Arada eklenen ilan', slug: '', reference_no: '', listing_type: 'sale', category: 'konut', property_type_id: ok(await service!.from('property_types').select('id').eq('slug', 'daire').single()).id, status: 'draft' }).select('id'));
+  await approve.click();
+  await expect(alert).toHaveText(/Önizlemeden sonra kayıtlar değişti/);
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Henüz hiçbir ilan eklenmedi.')).toBeFocused();
+  await page.getByRole('button', { name: '39 ilanı taslak olarak ekle' }).click();
+  await expect(page.getByTestId('import-done')).toBeInViewport();
+  expect(await listings('a')).toHaveLength(before + 40);
+});
+
+test('LI-07 kabul edilen değerler', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await login(page, O.a.emails.agent);
+  await page.goto('/admin/ilanlar/aktar');
+  await page.getByText('Kabul edilen değerler').click();
+  for (const v of ['Konut İmarlı Arsa', 'Satılık, Kiralık', 'TRY, USD, EUR', 'Zemin', 'Yayında']) await expect(page.getByTestId('import-values')).toContainText(v);
+  await noOverflow(page);
+  await upload(page, 'a.xlsx', book(ilanSatiri('A-1', { 'Emlak Tipi': 'Arsa' })));
+  await expect(row(page, 2)).toContainText('yakın değerler: ');
+  await expect(row(page, 2)).toContainText('Konut İmarlı Arsa');
 });

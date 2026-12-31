@@ -16,12 +16,15 @@ const RESULTS = Object.keys(IMPORT_RESULT_LABELS) as ImportResultKind[];
 const NETWORK = 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
 
 type Busy = 'preview' | 'write' | null;
+/** Hatanın gösterildiği yer: satır listesi uzun olduğundan ileti, basılan düğmenin ya da yenilenen önizlemenin yanında çıkar */
+type ErrorPlace = 'file' | 'preview' | 'approve';
 
 export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values: ImportColumnValues[] }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLParagraphElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   /** Dosya seçildiği anda belleğe alınır: diskte sonradan değişse de önizlenen içerik gönderilir */
   const [file, setFile] = useState<{ name: string; body: Blob } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -29,7 +32,7 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
   const [skipErrors, setSkipErrors] = useState(false);
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; place: ErrorPlace } | null>(null);
   const [done, setDone] = useState<{ added: number; warning?: string } | null>(null);
   const stamp = preview?.stamp;
 
@@ -39,10 +42,19 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
   useEffect(() => {
     if (done) doneRef.current?.focus();
   }, [done]);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   async function send(target: { name: string; body: Blob }, neighborhood: boolean, approve?: { stamp: string; skipErrors: boolean }) {
     setBusy(approve ? 'write' : 'preview');
     setError(null);
+    const fail = (text: string, place: ErrorPlace) => {
+      setError({ text, place });
+      // Seçenek denetlenemedi: kutu, ekranda duran önizlemenin hâline döner
+      if (!approve && place === 'approve') setSkipNeighborhood(!neighborhood);
+    };
+    const here: ErrorPlace = preview && target === file ? 'approve' : 'file';
     const form = new FormData();
     form.set('file', target.body, 'ilanlar');
     if (neighborhood) form.set('mahallesiz', '1');
@@ -54,11 +66,11 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
       const res = await fetch('/api/admin/ilan-aktar', { method: 'POST', body: form });
       const data = (await res.json().catch(() => null)) as ImportResponse | null;
       if (!data) {
-        setError(res.status === 413 ? 'Dosya çok büyük.' : 'Beklenmeyen bir yanıt geldi. Sonucu görmek için dosyayı yeniden denetleyin; eklenmiş ilanlar yeniden eklenmez.');
+        fail(res.status === 413 ? 'Dosya çok büyük.' : 'Beklenmeyen bir yanıt geldi. Sonucu görmek için dosyayı yeniden yükleyin; eklenmiş ilanlar yeniden eklenmez.', here);
       } else if (!data.ok) {
-        setError(data.error);
+        const changed = data.preview && data.preview.stamp !== approve?.stamp;
+        fail(data.error, changed ? 'preview' : here);
         if (data.preview) setPreview(data.preview);
-        else if (!approve) setPreview(null);
       } else if ('preview' in data) {
         setPreview(data.preview);
         setSkipErrors(false);
@@ -69,7 +81,7 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
         router.refresh();
       }
     } catch {
-      setError(approve ? `${NETWORK} İlanların eklenip eklenmediğini görmek için dosyayı yeniden yükleyin; eklenmiş ilanlar yeniden eklenmez.` : NETWORK);
+      fail(approve ? `${NETWORK} İlanların eklenip eklenmediğini görmek için dosyayı yeniden yükleyin; eklenmiş ilanlar yeniden eklenmez.` : NETWORK, here);
     } finally {
       setBusy(null);
     }
@@ -81,12 +93,12 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
     setFile(null);
     setSkipNeighborhood(false);
     setOnlyIssues(false);
-    if (picked.size > IMPORT_MAX_BYTES) return setError(`Dosya çok büyük (en fazla ${IMPORT_MAX_BYTES >> 20} MB).`);
+    if (picked.size > IMPORT_MAX_BYTES) return setError({ text: `Dosya çok büyük (en fazla ${IMPORT_MAX_BYTES >> 20} MB).`, place: 'file' });
     let body: Blob;
     try {
       body = new Blob([await picked.arrayBuffer()]);
     } catch {
-      return setError('Dosya okunamadı. Excel’de açıksa kapatıp yeniden seçin.');
+      return setError({ text: 'Dosya okunamadı. Excel’de açıksa kapatıp yeniden seçin.', place: 'file' });
     }
     const next = { name: picked.name, body };
     setFile(next);
@@ -97,6 +109,13 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
   const issues = preview?.rows.filter((r) => r.messages.length > 0) ?? [];
   const rows = onlyIssues ? issues : (preview?.rows ?? []);
   const ready = Boolean(preview && counts && counts.yeni > 0 && !preview.blocked.length && (counts.hata === 0 || skipErrors));
+
+  const errorAt = (place: ErrorPlace) =>
+    error?.place === place && (
+      <p ref={errorRef} role="alert" className="my-4 scroll-my-24 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium break-words text-danger">
+        {error.text}
+      </p>
+    );
 
   return (
     <div className="grid max-w-4xl grid-cols-1 gap-6">
@@ -171,11 +190,7 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
             Dosya denetleniyor…
           </p>
         )}
-        {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium break-words text-danger">
-            {error}
-          </p>
-        )}
+        {errorAt('file')}
       </Panel>
 
       {preview && counts && file && (
@@ -184,6 +199,7 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
             <p ref={previewRef} tabIndex={-1} className="mb-4 w-fit scroll-mt-40 rounded text-sm text-muted-foreground">
               {preview.office} · Henüz hiçbir ilan eklenmedi.
             </p>
+            {errorAt('preview')}
             <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {RESULTS.map((key) => (
                 <div key={key} className="rounded-xl bg-surface-muted px-3.5 py-2.5" data-testid={`import-count-${key}`}>
@@ -273,6 +289,7 @@ export function ListingImport({ siteOnly, values }: { siteOnly: boolean; values:
                 ))}
               </ul>
             )}
+            {errorAt('approve')}
             <Button size="lg" className="mt-5 max-sm:w-full" loading={busy === 'write'} disabled={!ready || busy !== null} onClick={() => void send(file, skipNeighborhood, { stamp: preview.stamp, skipErrors })}>
               {counts.yeni > 0 ? `${counts.yeni} ilanı taslak olarak ekle` : 'Eklenecek yeni ilan yok'}
             </Button>
