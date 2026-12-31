@@ -199,7 +199,9 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 | Sayfalar | Sayfaların görünürlüğü ve başlıkları |
 | SEO / İletişim | Arama görünümü; telefon, e-posta, adres |
 | Alan Adı | Kendi alan adınızı bağlama |
-| Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş |
+| Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş, **Farkı gör** ile karşılaştırma |
+
+**Sürümleri karşılaştırma:** Geçmiş sekmesinde **Farkı gör**, o sürümde bir öncekine göre neyin değiştiğini listeler. Üstteki **Sürümleri karşılaştır** kutusundan istediğiniz iki sürümü ya da **Taslak** ile **Yayındaki site**yi seçip **Farkı göster** deyin; yayınlamadan önce neyin değişeceğini böyle görürsünüz. Liste sayfa ve bölüm başlıklarıyla gelir; her satırda **Eklendi, Silindi, Taşındı** ya da **Değişti** ile eski ve yeni hâli yazar. Karşılaştırma siteyi değiştirmez. İlanlar, blog yazıları ve sayfa metinleri site sürümüne dahil olmadığından listede yer almaz.
 
 **Alan adı bağlama:** alan adını ekleyin → gösterilen TXT kaydını alan adı sağlayıcınızda oluşturup **Doğrula** deyin → yönlendirme kaydını ekleyip **Bağlantıyı kontrol et** deyin. Durum **Aktif** olunca site bu adreste açılır. DNS yayılması 48 saati bulabilir.
 
