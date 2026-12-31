@@ -232,6 +232,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Yetkisiz işlem denemesi engellendi', detail: typeof m.permission === 'string' ? `Gerekli yetki: ${PERMISSION_LABELS[m.permission as Permission] ?? m.permission}` : null, tone: 'danger' };
     case 'property.created':
       return { text: `${target} ilanını oluşturdu`, detail: null, tone: 'neutral' };
+    case 'property.imported':
+      return { text: `Excel / CSV dosyasından ${Number(m.added) || 0} taslak ilan ekledi`, detail: null, tone: 'neutral' };
     case 'property.updated':
       return { text: `${target} ilanını güncelledi`, detail: fieldList(m.fields), tone: 'neutral' };
     case 'property.status_changed':

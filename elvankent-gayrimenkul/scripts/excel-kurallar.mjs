@@ -2,7 +2,8 @@
  * Excel aktarımının kuralları (saf; veritabanına bağlanmaz). Satırları denetler ve her satır için tek sonuç verir.
  *
  * Uzunluk, aralık, telefon ve e-posta kuralları uygulamanın kendi şemalarından gelir. Belirsiz değer tahmin edilmez, hata olur.
- * "@/…" adlarını çözen bir yükleyici gerekir (scripts/excel-aktar.mjs kurar; testlerde register-alias.mjs).
+ * İki kullanan: komut satırı (scripts/excel-aktar.mjs) ve panel ekranı (src/modules/properties/listing-import.ts).
+ * "@/…" adlarını çözen bir yükleyici gerekir (komut satırında excel-aktar.mjs kurar; testlerde register-alias.mjs).
  * Testler: tests/unit/excel-aktar.test.mjs
  */
 import { createHash, scryptSync } from 'node:crypto';
@@ -294,10 +295,25 @@ function okuyucu(sayfa, satir) {
   };
 }
 
-function yerBul(o, h, durumu, mahallesizKabul) {
+const yerAra = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
+
+/** Dosyadaki satırların geçtiği ilçeler: mahalle listesi büyük olduğundan panel yalnız bunların mahallelerini okur */
+export function gerekenIlceler(ham, { iller, ilceler }) {
+  const { harita } = basliklar('ilan', ham[0]);
+  const adlar = new Map();
+  for (const { hucreler } of ham.slice(1)) {
+    const h = {};
+    for (const [k, v] of hucreler) if (harita.has(k) && v.t === 'metin') h[harita.get(k)] = v.v;
+    if (h.il && h.ilce && h.mahalle) adlar.set(JSON.stringify([slugify(h.il), slugify(h.ilce)]), h);
+  }
+  const out = new Set();
+  for (const h of adlar.values()) for (const c of yerAra(iller, h.il)) for (const d of yerAra(ilceler.filter((x) => x.city_id === c.id), h.ilce)) out.add(d.id);
+  return [...out];
+}
+
+function yerBul(o, h, durumu, secim) {
   const bos = { city_id: null, district_id: null, neighborhood_id: null };
   const [il, ilce, mahalle] = ['il', 'ilce', 'mahalle'].map((k) => o.al(k));
-  const ara = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
   // Aynı ilçede aynı adlı yerler varsa yazılan tür ("Mah.", "Köyü") belirler; yine de belirsizse satır hata verir. Semt tek mahalleye bağlıysa o mahalle yazılır
   const mahalleAra = (liste, ad) => {
     const ayni = placeMatches(liste, ad, (x) => x.name, (x) => x.kind === 'koy');
@@ -312,24 +328,27 @@ function yerBul(o, h, durumu, mahallesizKabul) {
     else if (!h.il) o.uyari('il', 'boş; yayından önce panelde seçilmeli');
     return bos;
   }
-  const c = ara(durumu.iller, il);
+  const c = yerAra(durumu.iller, il);
   if (c.length !== 1) return o.hata('il', `${goster(il)} yer listesinde yok`), bos;
   if (!ilce) {
     if (h.mahalle) o.hata('ilce', 'boş, ama mahalle yazılmış');
     else if (!h.ilce) o.uyari('ilce', 'boş; yayından önce panelde seçilmeli');
     return { ...bos, city_id: c[0].id };
   }
-  const d = ara(durumu.ilceler.filter((x) => x.city_id === c[0].id), ilce);
+  const d = yerAra(durumu.ilceler.filter((x) => x.city_id === c[0].id), ilce);
   if (d.length !== 1) return o.hata('ilce', `${goster(ilce)} bu ilin ilçe listesinde yok`), bos;
   const yer = { ...bos, city_id: c[0].id, district_id: d[0].id };
   if (!mahalle) return yer;
   const m = mahalleAra(durumu.mahalleler.filter((x) => x.district_id === d[0].id), sade(mahalle));
   if (m.length === 1) return { ...yer, neighborhood_id: m[0].id };
   const neden = `${goster(mahalle)} bu ilçenin mahalle listesinde ${m.length ? 'birden çok kez var' : 'yok'}`;
-  if (mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);
-  else o.hata('mahalle', `${neden} (mahallesiz yazmak için --mahallesiz-kabul)`);
+  if (secim.mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);
+  else o.hata('mahalle', `${neden} (${secim.mahallesizIpucu ?? 'mahallesiz yazmak için --mahallesiz-kabul'})`);
   return yer;
 }
+
+/** Telefon ya da e-posta biçimi (tekrar sayıları sınırlı: uzun metinde de doğrusal) */
+const ILETISIM = /(?<!\d)(?:(?:\+?90|0)[\s().-]{0,3}[2-5]|5)\d{2}[\s().-]{0,3}\d{3}[\s.-]{0,3}\d{2}[\s.-]{0,3}\d{2}(?!\d)|[\w.+-]@[\w-]{1,63}\.[a-z]{2}/i;
 
 function ilanSatiri(satir, durumu, secim) {
   const { h } = satir;
@@ -370,7 +389,12 @@ function ilanSatiri(satir, durumu, secim) {
     total_floors: o.al('total_floors', tamSayi),
   });
   const adres = o.sema(adresSemasi, { address: o.al('address'), latitude: null, longitude: null });
-  const yer = yerBul(o, h, durumu, secim.mahallesizKabul);
+  const yer = yerBul(o, h, durumu, secim);
+  if (secim.adresYasak && adres?.address) o.hata('address', secim.adresYasak);
+  if (secim.iletisimDenetle) {
+    if (ILETISIM.test(adres?.address ?? '')) o.hata('address', 'telefon ya da e-posta var; kişi bilgisi alınmaz, hücrede yalnız adres kalsın');
+    for (const k of ['title', 'description']) if (ILETISIM.test(veri?.[k] ?? '')) o.uyari(k, 'telefon ya da e-posta var; bu metin sitede görünür, mal sahibinin bilgisiyse silin');
+  }
   if (satir.hatalar.length) return;
   if (!h.price) o.uyari('price', 'boş; yayından önce panelde girilmeli');
   if (veri.title !== baslik) o.uyari('title', 'HTML etiketi silindi');
@@ -420,7 +444,8 @@ const ORNEK = {
 /**
  * @param {{ ilan?: object[], musteri?: object[] }} sayfalar okunmuş satırlar; ilki başlık
  * @param {object} durumu ofisin veritabanındaki hâli (excel-aktar.mjs › durumOku)
- * @param {{ mahallesizKabul?: boolean, simdi: Date }} secim
+ * @param {{ mahallesizKabul?: boolean, simdi: Date, mahallesizIpucu?: string, adresYasak?: string | null, iletisimDenetle?: boolean }} secim
+ *   Son üçünü yalnız panel verir: mahalle hatasındaki öneri, dolu açık adresin hata metni, metinde telefon / e-posta denetimi
  */
 export function planla(sayfalar, durumu, secim) {
   const satirlar = [];
@@ -448,7 +473,7 @@ export function planla(sayfalar, durumu, secim) {
   }
 
   // Aynı portföy numarası: içerik de aynıysa fazlası yinelenendir, farklıysa hangisinin doğru olduğu bilinmez
-  const imza = (s) => JSON.stringify(Object.keys(ILAN_SUTUN).map((k) => s.h[k] ?? null));
+  const imza = (s) => createHash('sha256').update(JSON.stringify(Object.keys(ILAN_SUTUN).map((k) => s.h[k] ?? null))).digest('hex');
   const gruplar = Map.groupBy(satirlar.filter((s) => s.portfoy && s.sayfa === 'ilan'), (s) => s.portfoy);
   for (const grup of gruplar.values()) {
     if (grup.length === 1) continue;

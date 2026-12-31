@@ -1639,6 +1639,22 @@
   "hasExtra",
   "shareRatioOk"
  ],
+ "src/modules/properties/listing-import-view.ts": [
+  "IMPORT_MAX_BYTES",
+  "IMPORT_MAX_ROWS",
+  "IMPORT_RESULT_LABELS",
+  "ImportPreview",
+  "ImportResponse",
+  "ImportResultKind",
+  "ImportRow"
+ ],
+ "src/modules/properties/listing-import.ts": [
+  "ImportOptions",
+  "ImportPlan",
+  "listingImportTemplate",
+  "planListingImport",
+  "writeListingImport"
+ ],
  "src/modules/properties/location-display.ts": [
   "DISTRICT_SCALE",
   "ListingPlace",
