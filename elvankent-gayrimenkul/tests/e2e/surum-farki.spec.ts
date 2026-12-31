@@ -13,6 +13,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  SFE-04  Telefon genişliğinde boşluksuz uzun metinle de yatay taşma yok
  *  SFE-05  KARAYS konsolunda seçilen sitenin aynı karşılaştırması
  *  SFE-06  Karşılaştırmadan sonra geri yükleme eskisi gibi çalışır
+ *  SFE-07  Telefonda uzun metnin birbirinden uzak iki değişikliği de görünür; aynı adlı bölümler sırasıyla ayrılır
  *
  * Geçici iki ofis ve kullanıcıları test sonunda silinir. Yalnızca yerel veritabanı.
  */
@@ -244,4 +245,23 @@ test('SFE-06: karşılaştırmadan sonra geri yükleme eskisi gibi', async ({ pa
   // Geri yüklenen sürüm ilk sürümle aynıdır
   await page.goto(`${HISTORY}?onceki=1&sonraki=3`);
   await expect(result(page)).toContainText('arasında fark yok');
+});
+
+test('SFE-07: uzun metnin uzak değişiklikleri ve aynı adlı bölümler', async ({ browser }) => {
+  const b = await asOwner('b');
+  const text = (tel: string, adr: string) => `Telefon ${tel}. ${'Orta kısım cümlesi. '.repeat(60)}Adres ${adr}.`;
+  const home = (first: string, second: string) => ({ sections: [{ id: 'm1', type: 'text', enabled: true, title: 'Biz', body: first }, { id: 'm2', type: 'text', enabled: true, title: 'Biz', body: second }] });
+  await b.draft('home', home(text('111', 'ESKIYER'), 'Kısa eski'));
+  await b.publish('Uzun metin');
+  await b.draft('home', home(text('222', 'YENIYER'), 'Kısa yeni'));
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await login(page, 'b', 'owner');
+  await page.goto(`${HISTORY}?onceki=yayin&sonraki=taslak`);
+  const box = result(page);
+  await expect(box).toContainText('2 değişiklik');
+  await expect(box.getByRole('heading', { level: 5 })).toHaveText(['Metin bölümü: Biz (1. sırada)', 'Metin bölümü: Biz (2. sırada)']);
+  await expect(box.getByRole('listitem').first().getByRole('definition')).toHaveText([/Telefon 111\.[^]*…[^]*Adres ESKIYER\./, /Telefon 222\.[^]*…[^]*Adres YENIYER\./]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await ctx.close();
 });
