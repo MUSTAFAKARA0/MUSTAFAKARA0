@@ -891,6 +891,8 @@ fark as (
          case when o.ad is null then 'EKSİK' when b.ad is null then 'FAZLA' else 'FARKLI' end as durum
     from beklenen b full join olan o on o.tur = b.tur and o.ad = b.ad
    where o.ozet is distinct from b.ozet
+     -- fazladan tablo bir kez yazılır; yetkileri ayrıca sayılmaz
+     and (o.tur is distinct from 'tablo yetkisi' or exists (select 1 from beklenen t where t.tur = 'tablo' and t.ad = split_part(o.ad, ' · ', 1)))
 ),
 -- Temel geçişlerin eklediği kayıtlar (yalnız var mı yok mu)
 veri(ad, tamam) as (
