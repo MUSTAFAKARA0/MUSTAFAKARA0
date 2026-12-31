@@ -232,6 +232,17 @@ describe('TR tekrarlayan görev', () => {
     assert.equal((await bitir(a.O, a.n.id)).data.repeat, undefined);
     assert.deepEqual((await acik(a.o.id)).map((x) => x.id), [yeni.id]);
 
+    // Sıradaki tamamlanıp sonra iptal edilmiş, ondan sonraki de iptal: tekrar ilk göreve döner, zincirin hiçbir halkası sonradan tekrar taşımaz
+    const e = await kur('iptal-zincir');
+    await bitir(e.O, e.n.id);
+    const [e3] = await acik(e.o.id);
+    await bitir(e.O, e.n.id, 'cancelled');
+    await bitir(e.O, e3.id, 'cancelled');
+    assert.deepEqual((await bitir(e.O, e.id, 'open')).data.repeat, { state: 'resumed' });
+    assert.deepEqual(await tekrarli(e.o.id), [e.id]);
+    for (const x of [e3.id, e.n.id]) assert.equal((await bitir(e.O, x, 'open')).data.repeat, undefined);
+    assert.deepEqual(await tekrarli(e.o.id), [e.id]);
+
     // İptal edilen sıradaki ÖNCE geri açılmışsa tekrar ondadır
     const b = await kur('iptal-geri');
     await bitir(b.O, b.n.id, 'cancelled');

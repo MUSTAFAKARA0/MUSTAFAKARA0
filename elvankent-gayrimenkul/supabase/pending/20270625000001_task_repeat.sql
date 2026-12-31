@@ -364,6 +364,7 @@ declare
   n public.tasks;
   v_son public.tasks;
   v_from_rule text;
+  v_next uuid;
 begin
   if v_uid is null or p_status is null or p_status not in ('open', 'done', 'cancelled') then
     raise exception 'invalid_task' using errcode = '22023';
@@ -410,23 +411,27 @@ begin
     -- Yeniden açma. Tekrarı her zaman en çok BİR görev taşır:
     --   undone   el değmemiş sıradaki görev geri alınır, tekrar bu görevde kalır
     --   kept     değişmiş sıradaki ya da ondan sonra açılan bir görev tekrarı sürdürüyor; bu görev tekrarlanmaz
-    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, iptal edilen sonradan açılırsa tekrarlanmaz
+    --   resumed  sıradaki iptal edilmiş: tekrar bu göreve döner, ondan sonraki kapanmış görevler sonradan açılırsa tekrarlanmaz
     --   stopped  sıradakinin tekrarı kaldırılmış ya da sonraki görevler tamamlanıp tekrar durmuş; bu görev de tekrarlanmaz
     delete from public.tasks t where t.id = r.repeat_next and t.status = 'open' and t.version = 1;
     select * into n from public.tasks t where t.id = r.repeat_next for update;
     v_son := n;
     while v_son.status <> 'open' and v_son.repeat_next is not null loop
-      select * into v_son from public.tasks t where t.id = v_son.repeat_next;
+      select * into v_son from public.tasks t where t.id = v_son.repeat_next for update;
     end loop;
     if n.id is null then
       v_repeat := jsonb_build_object('state', 'undone');
     elsif n.status = 'cancelled' and not coalesce(v_son.status = 'open' and v_son.repeat_rule is not null, false) then
       v_repeat := jsonb_build_object('state', 'resumed');
-      if n.repeat_rule is not null then
-        v_from_rule := n.repeat_rule;
-        update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
-        perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
-      end if;
+      while n.id is not null loop
+        v_next := n.repeat_next;
+        if n.repeat_rule is not null then
+          v_from_rule := n.repeat_rule;
+          update public.tasks t set repeat_rule = null, repeat_until = null, repeat_day = null, repeat_next = null where t.id = n.id returning * into n;
+          perform public._crm_task_event(n, 'updated', jsonb_build_object('repeat_rule', jsonb_build_array(v_from_rule, null)));
+        end if;
+        select * into n from public.tasks t where t.id = v_next;
+      end loop;
     else
       v_repeat := jsonb_build_object('state', case when v_son.status = 'open' and v_son.repeat_rule is not null then 'kept' else 'stopped' end);
       v_changes := v_changes || jsonb_build_object('repeat_rule', jsonb_build_array(r.repeat_rule, null));
