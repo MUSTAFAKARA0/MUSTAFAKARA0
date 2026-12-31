@@ -109,6 +109,7 @@ Taşınmazın videosunu ya da üç boyutlu turunu ilan sayfasında, fotoğraflar
 
 - Taslaktaki ilanın videosunu yalnız ofis görür. İlan yayındaysa eklenen ya da kaldırılan bağlantı kaydedilince sitede değişir.
 - Ziyaretçi **Videoyu oynat** ya da **Sanal turu aç** düğmesine basmadan video sitesine bağlanılmaz; düğmenin altında hangi siteye bağlanılacağı yazar.
+- Kabul edilmeyen bağlantı kutuda kalırsa bütün adımlarda uyarı çıkar. Düzeltene ya da silene kadar ilandaki değişiklikler kaydedilmez ve ilan yayınlanmaz.
 - **Kopyasını oluştur** fotoğraflar gibi videoyu ve turu da kopyalamaz; yeni ilana kendi videosunu ekleyin.
 - Video ve tur broşürde, müşteri sunumunda ve Excel / CSV dökümünde yer almaz.
 - Bölüm görünmüyorsa özellik ofisinizde henüz açılmamıştır.

@@ -15,6 +15,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  VT-03  her tasarım ailesinde bölüm telefon ve masaüstünde görünür, taşma yok; bağlantısı olmayan ilanda bölüm yok
  *  VT-04  "yalnız site ve ilan" kipindeki ofiste de çalışır; düzenleme yetkisi olmayan kullanıcı bağlantıyı görür, değiştiremez
  *  VT-05  geçiş uygulanmamışsa panelde alan, sitede bölüm çıkmaz; ilan açılır ve kaydedilir
+ *  VT-06  kabul edilmeyen bağlantı yazıp Ekle'ye basmadan başka adıma geçen kullanıcı uyarılır, ilan videosuz yayınlanmaz; düzeltince her şey kaydedilir
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -109,6 +110,8 @@ test.beforeAll(async () => {
   if (!ready && process.env.CI) throw new Error('CI: listing_embeds geçişi uygulanmamış');
   await office('panel', { roles: ['owner'] });
   await listing('panel', 'Taslak');
+  await listing('panel', 'Telefon');
+  await listing('panel', 'Masa');
   await listing('panel', 'Bos', { status: 'published' });
   if (!ready) return;
   await office('kip', { siteOnly: true, roles: ['owner', 'viewer'] });
@@ -287,3 +290,44 @@ test('VT-05 geçiş uygulanmamışsa alan ve bölüm çıkmaz, ilan kaydedilir',
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bos');
   await expect(page.locator('[data-embed]')).toHaveCount(0);
 });
+
+for (const [name, size] of [['Telefon', PHONE], ['Masa', DESKTOP]] as const) {
+  test(`VT-06 kabul edilmeyen bağlantı adım değişince sessizce kaybolmaz (${size.width} px)`, async ({ page }) => {
+    test.skip(!ready, 'listing_embeds uygulanmamış');
+    test.setTimeout(90_000);
+    const { id } = O.panel.props[name];
+    const saved = async () => ok(await service!.from('properties').select('status, video_ref, tour_ref, description').eq('id', id).single());
+    const before = await saved();
+    await page.setViewportSize(size);
+    await login(page, 'panel', 'owner');
+    await page.goto(`/admin/ilanlar/${id}?adim=fotograflar`);
+    const video = page.getByLabel(/^Video bağlantısı/).and(page.locator('input'));
+    await video.fill('https://www.dailymotion.com/video/x8abc');
+    await page.getByRole('button', { name: /^Sonraki/ }).click();
+    const warning = page.getByRole('alert').filter({ hasText: 'Fotoğraflar adımındaki video bağlantısı kabul edilmedi' });
+    await expect(warning).toBeVisible();
+    await expect(warning).toBeInViewport();
+    await expect(page.getByText('Hatalı alanlar düzeltilince kaydedilecek')).toBeVisible();
+    await noOverflow(page, `uyarı ${size.width}`);
+
+    // Uyarı sonraki adımlarda da durur; bu hâliyle yayınlanmaz
+    const text = 'Uyarıdan sonra yazılan sentetik açıklama; bağlantı düzeltilince bununla birlikte kaydedilir.';
+    await page.getByLabel(/^İlan açıklaması/).and(page.locator('textarea')).fill(text);
+    await page.getByRole('navigation', { name: 'İlan adımları' }).getByRole('button', { name: /Yayınlama/ }).click();
+    await expect(warning).toBeVisible();
+    await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Yine de yayınla' }).click();
+    await expect(page.getByText('Önce kaydedilmemiş değişiklikleri düzeltin.')).toBeVisible();
+    expect(await saved()).toEqual(before);
+
+    // Yazı ve hata yerindedir; düzeltilince bekleyen açıklama da kaydedilir, uyarı kalkar
+    await page.getByRole('navigation', { name: 'İlan adımları' }).getByRole('button', { name: /Fotoğraflar/ }).click();
+    await expect(warning).toHaveCount(0);
+    await expect(video).toHaveValue('https://www.dailymotion.com/video/x8abc');
+    await expect(page.getByText('YouTube ya da Vimeo’daki bir videonun bağlantısını yapıştırın.')).toBeVisible();
+    await video.fill(name === 'Masa' ? '' : 'https://youtu.be/aB3_-xYz012');
+    await page.getByRole('button', { name: /^Sonraki/ }).click();
+    await expect.poll(saved).toEqual({ ...before, description: text, video_ref: name === 'Masa' ? null : VIDEO });
+    await expect(warning).toHaveCount(0);
+  });
+}

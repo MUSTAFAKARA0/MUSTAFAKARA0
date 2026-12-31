@@ -30,15 +30,27 @@ export function ListingLinks({ hidden }: { hidden: boolean }) {
   );
 }
 
+/** Kabul edilmeyen bağlantı Fotoğraflar adımında kalır; öteki adımlarda da görünür olsun: bu hâliyle kayıt ve yayın durur */
+export function ListingLinksWarning() {
+  const { values, readOnly } = useEditor();
+  const bad = readOnly ? [] : (['video', 'tour'] as const).filter((kind) => values[FIELDS[kind].name] && !listingEmbed(kind, values[FIELDS[kind].name]));
+  if (!bad.length) return null;
+  return (
+    <p role="alert" className="mb-6 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] font-medium text-warning">
+      Fotoğraflar adımındaki {bad.map((kind) => FIELDS[kind].label.toLocaleLowerCase('tr')).join(' ve ')} kabul edilmedi. O adıma dönüp düzeltin ya da silin; o zamana kadar ilandaki değişiklikler kaydedilmez.
+    </p>
+  );
+}
+
 function LinkField({ kind }: { kind: EmbedKind }) {
   const { values, set, errors, readOnly } = useEditor();
   const { name, label, hint, placeholder, remove } = FIELDS[kind];
   const id = useId();
   const [text, setText] = useState('');
-  const [error, setError] = useState<string>();
   const box = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
   const current = listingEmbed(kind, values[name]);
+  const rejected = Boolean(values[name]) && !current;
 
   // Ekle / Kaldır düğmesi yerini öteki görünüme bırakınca odak kaybolmaz
   useEffect(() => {
@@ -48,15 +60,14 @@ function LinkField({ kind }: { kind: EmbedKind }) {
   }, [current]);
 
   function add(focus: boolean) {
-    const ref = embedRef(kind, text);
-    if (!ref) {
-      setError(EMBED_ERRORS[kind]);
-      return;
-    }
+    const typed = text.trim();
+    if (!typed) return;
+    const ref = embedRef(kind, typed);
+    // Kabul edilmeyen yazı da düzenleyicinin değeridir: kayıt şeması reddeder; kayıt göstergesi, yayın ve çıkış uyarısı bunu bilir
+    set(name, ref ?? typed);
+    if (!ref) return;
     moveFocus.current = focus;
     setText('');
-    setError(undefined);
-    set(name, ref);
   }
 
   if (current) {
@@ -86,13 +97,13 @@ function LinkField({ kind }: { kind: EmbedKind }) {
     );
   }
   if (readOnly) return null;
-  const shown = error ?? errors[name];
+  const shown = rejected ? EMBED_ERRORS[kind] : errors[name];
   return (
     <div
       ref={box}
       // Yapıştırıp başka yere geçen de eklemiş sayılır: yazılan bağlantı sessizce kaybolmaz
       onBlur={(e) => {
-        if (text.trim() && !e.currentTarget.contains(e.relatedTarget)) add(false);
+        if (!rejected && !e.currentTarget.contains(e.relatedTarget)) add(false);
       }}
     >
       <Field label={label} htmlFor={id} error={shown} hint={hint} optional>
@@ -109,7 +120,7 @@ function LinkField({ kind }: { kind: EmbedKind }) {
             aria-describedby={shown ? `${id}-error` : `${id}-hint`}
             onChange={(e) => {
               setText(e.target.value);
-              setError(undefined);
+              if (rejected) set(name, null);
             }}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return;
