@@ -333,7 +333,9 @@ test('E12: Host başlığı kiracıyı belirler; X-Forwarded-Host / x-tenant-key
   expect(forged.status).toBe(200);
   expect(forged.body).toContain(NAME.a);
   expect(forged.body).not.toContain(NAME.b);
-  expect((await rawGet(DOM_A, `/t/cd-b-${RUN}`)).status).toBe(404);
+  const ic = await rawGet(DOM_A, `/t/cd-b-${RUN}`);
+  expect([ic.status, ic.headers.location]).toEqual([307, '/']);
+  expect(ic.body).not.toContain(NAME.b);
   // Bilinmeyen alan adı kiracıya çözülmez
   expect(await status(`bilinmeyen-${RUN}.e2e.test`)).toBe(404);
 });
