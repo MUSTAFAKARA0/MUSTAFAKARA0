@@ -49,7 +49,7 @@ export function radarCellLabel(cell: string, q: RadarQuery['filters'], n: RadarC
     const i = bounds.indexOf(id);
     return i < 0 ? value : bandLabel(bounds[i], bounds[i + 1] ?? null, unit);
   };
-  const when = value ? ` · ${n.day(value)} ile başlayan dönem` : '';
+  const when = () => (value ? ` · ${n.day(value)} ile başlayan dönem` : '');
   switch (kind) {
     case 'etkin':
       return 'Etkin arama kriteri olan müşteriler';
@@ -84,11 +84,11 @@ export function radarCellLabel(cell: string, q: RadarQuery['filters'], n: RadarC
     case 'kaynak':
       return `Kriter kaynağı: ${RADAR_SOURCE_LABELS[value as keyof typeof RADAR_SOURCE_LABELS] ?? value}`;
     case 'yeni':
-      return `Yeni talep${when}`;
+      return `Yeni talep${when()}`;
     case 'karsilanan':
-      return `Karşılanan talep${when}`;
+      return `Karşılanan talep${when()}`;
     case 'iptal':
-      return `İptal edilen talep${when}`;
+      return `İptal edilen talep${when()}`;
     default:
       return cell;
   }

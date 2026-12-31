@@ -65,7 +65,7 @@ export function CountText({ cell, className, href }: { cell: RadarCount | null |
       <Link
         href={href}
         className={cn(
-          "numeric relative rounded text-primary-ink underline decoration-primary/40 underline-offset-4 after:absolute after:-inset-x-3 after:-inset-y-2.5 after:content-[''] hover:decoration-current",
+          "numeric relative rounded text-primary-ink underline decoration-primary/40 underline-offset-4 after:absolute after:-inset-x-3 after:-inset-y-3 after:content-[''] hover:decoration-current",
           className,
         )}
       >

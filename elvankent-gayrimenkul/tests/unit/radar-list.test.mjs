@@ -10,7 +10,7 @@ import { parseRadarQuery, radarHref } from '@/modules/crm/radar-view';
 import { canListRadarCustomers, getRadarCustomers } from '@/modules/crm/radar';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const names = { region: (id) => `B${id}`, upper: 'Ankara', type: (id) => `T${id}`, feature: (id) => `Ö${id}`, day: (d) => d };
+const names = { region: (id) => `B${id}`, upper: 'Ankara', type: (id) => `T${id}`, feature: (id) => `Ö${id}`, day: (d) => (assert.match(d, /^\d{4}-\d{2}-\d{2}$/), d) };
 
 describe('hücre adı ve adres', () => {
   test('tanınmayan hücre reddedilir', () => {

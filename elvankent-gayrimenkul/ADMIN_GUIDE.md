@@ -166,6 +166,22 @@ Başlangıç paketinde pano yoktur; aşamayı talep sayfasından değiştirirsin
 
 Örneklem küçükse "Yetersiz veri" yazar; bu bir hata değildir.
 
+#### Talep Radar'da sayıdan müşteri listesine
+
+"Bu ilçeyi 12 müşteri arıyor" yazısını gördüğünüzde o 12 müşterinin kim olduğunu tek tıkla açarsınız.
+
+1. **Analitik > Talep Radar**'da filtreleri seçin ve altı çizili bir **sayıya** (ya da özet kartına) dokunun. Bölge **adına** dokunmak ise bir alt bölgeye iner.
+2. Açılan listede seçiminiz üstte yazar; altında o sayıyı oluşturan müşteriler sıralanır. Satıra dokununca müşteri kartı açılır.
+3. Tarayıcının geri tuşu ya da **Talep Radar'a dön** sizi aynı filtrelerle geri götürür. Sayfanın adresini kaydedebilir ya da ekip arkadaşınıza gönderebilirsiniz.
+
+Bilmeniz gerekenler:
+
+- **Herkes yalnız görme yetkisi olan müşterileri görür.** Sahip ve yöneticide liste Radar'daki sayıyla aynıdır. Danışman, ofisin görünürlük ayarına göre kendi müşterilerini (ya da havuzla birlikte) görür; siz ona 12 kişilik bir bağlantı gönderseniz de listesi daha kısa olabilir. Bu durum listenin üstünde yazar, yetkisi dışındaki kayıtlar gösterilmez.
+- "<5" yazan sayı ve sıfır bağlantı değildir.
+- Liste açıldığı andaki kayıtlardan hesaplanır; arada kriteri değişen ya da arşivlenen müşteri sayıyı değiştirir.
+- **En çok aranan ilanlar** bölümünde müşterileri görmek için ilanın adına dokunun.
+- Sayılar altı çizili değilse bu özellik ofisinizde henüz açılmamıştır; sayılar yine doğrudur.
+
 ## Web sitesi
 
 **Önce taslak, sonra yayın.** Marka, tasarım, menü, sayfa düzeni ve SEO değişiklikleri **Taslağa kaydet** ile kaydedilir, **Önizle** ile görülür, **Değişiklikleri yayınla** ile siteye çıkar. **Taslağı geri al** yayınlanmamış bütün değişiklikleri siler. Yayınlama yetkisi sahip ve yöneticidedir.

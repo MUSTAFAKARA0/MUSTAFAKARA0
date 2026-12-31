@@ -432,7 +432,7 @@ test('TE-06 Boşluk: karşılanmamış talep, en çok aranan ilanlar, ayrı yük
   await expect(page).toHaveURL(new RegExp(`bolum=bosluk.*il=${city}|il=${city}.*bolum=bosluk`));
   // D1: talep 10, hepsi D1 ilanıyla tam → 0 · D2: talep 3 (<5), D2'de ilan yok
   const d1 = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' }).getByRole('row', { name: new RegExp(d1Name) });
-  await expect(d1.getByRole('cell').nth(0)).toHaveText('10');
+  await expect(d1.getByRole('cell').nth(0)).toHaveText('10 müşteri, listeyi aç');
   await expect(d1.getByRole('cell').nth(1)).toHaveText('0');
   const d2 = page.getByRole('table', { name: 'Bölgelere göre karşılanmamış talep' }).getByRole('row', { name: new RegExp(d2Name) });
   await expect(d2).toContainText('Portföyde ilan yok');
