@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { freePrefix } from '../support/org-prefix.mjs';
+import { HalfLoadedServer } from './half-loaded';
 
 /**
  * KARAY şirket sayfası (/karay), KARAY talepleri ve 15 tema — KARAY-01…18; platform giriş logosu (KARAY-19);
@@ -881,43 +882,82 @@ test('KARAY-28: kaydırma sırasında hiçbir metin (ya da atası) saydamlaşmaz
   }
 });
 
+async function watchShifts(ctx: BrowserContext) {
+  // Kayma toplamıyla birlikte kayan öğeler de kaydedilir: CI'da seyrek görülen aşımda (12.12, 1280 px'te 0,098)
+  // hata iletisi hangi öğenin ne kadar kaydığını söyler. Eşik değişmez.
+  await ctx.addInitScript(() => {
+    const w = window as unknown as { __cls: number; __clsSrc: string[] };
+    w.__cls = 0;
+    w.__clsSrc = [];
+    const describe = (n: Node | null | undefined) => {
+      if (!n || !(n instanceof Element)) return n ? n.nodeName : '?';
+      const id = n.id ? `#${n.id}` : '';
+      const cls = (n.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join('');
+      return `${n.tagName.toLowerCase()}${id}${cls}`;
+    };
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number; sources?: { node?: Node | null }[] }[]) {
+        if (e.hadRecentInput) continue;
+        w.__cls += e.value;
+        const src = (e.sources ?? []).map((s) => describe(s.node)).join(', ') || '?';
+        w.__clsSrc.push(`${e.value.toFixed(3)} @${Math.round(e.startTime)}ms ${src}`);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+}
+const readShifts = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __cls: number; __clsSrc: string[] };
+    return { cls: w.__cls, src: w.__clsSrc };
+  });
+
 test('KARAY-29: düzen kayması (CLS) en çok 0,02; masaüstü ve telefon', async ({ browser }) => {
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
   ]) {
     const ctx = await newContext(browser, viewport);
-    // Kayma toplamıyla birlikte kayan öğeler de kaydedilir: CI'da seyrek görülen aşımda (12.12, 1280 px'te 0,098)
-    // hata iletisi hangi öğenin ne kadar kaydığını söyler. Eşik değişmez.
-    await ctx.addInitScript(() => {
-      const w = window as unknown as { __cls: number; __clsSrc: string[] };
-      w.__cls = 0;
-      w.__clsSrc = [];
-      const describe = (n: Node | null | undefined) => {
-        if (!n || !(n instanceof Element)) return n ? n.nodeName : '?';
-        const id = n.id ? `#${n.id}` : '';
-        const cls = (n.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join('');
-        return `${n.tagName.toLowerCase()}${id}${cls}`;
-      };
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; startTime: number; sources?: { node?: Node | null }[] }[]) {
-          if (e.hadRecentInput) continue;
-          w.__cls += e.value;
-          const src = (e.sources ?? []).map((s) => describe(s.node)).join(', ') || '?';
-          w.__clsSrc.push(`${e.value.toFixed(3)} @${Math.round(e.startTime)}ms ${src}`);
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
+    await watchShifts(ctx);
     const page = await ctx.newPage();
     await page.goto(`${baseURL}/karay`);
     await scrollThrough(page);
     await page.waitForTimeout(600);
-    const { cls, src } = await page.evaluate(() => {
-      const w = window as unknown as { __cls: number; __clsSrc: string[] };
-      return { cls: w.__cls, src: w.__clsSrc };
-    });
+    const { cls, src } = await readShifts(page);
     expect(cls, `${viewport.width}px · kaymalar: ${src.join(' | ') || 'yok'}`).toBeLessThanOrEqual(0.02);
     await ctx.close();
+  }
+});
+
+test('KARAY-29c: sayfanın yarısı gelmişken çizilen ilk ekran, kalanı gelince kaymaz; masaüstü ve telefon', async ({ browser }) => {
+  // KARAY-29'da seyrek görülen aşımın nedeni: ortalanan / alta yaslanan blok yarım çizilip sonradan büyüyordu
+  const half = new HalfLoadedServer(baseURL);
+  await half.start();
+  try {
+    for (const { viewport, after, last } of [
+      { viewport: { width: 1280, height: 800 }, after: 'Bugünkü görevler', last: '.ky-mock__kpi' },
+      { viewport: { width: 390, height: 844 }, after: 'class="ky-hero__cta"', last: '.ky-hero__lead' },
+    ]) {
+      const ctx = await newContext(browser, viewport);
+      await watchShifts(ctx);
+      const page = await ctx.newPage();
+      const send = half.hold('/karay', after);
+      await page.goto(`${half.url}/karay`, { waitUntil: 'commit' });
+      await page.locator(last).first().waitFor({ state: 'attached' });
+      // Yarım sayfa gerçekten çizilmiş olmalı; yoksa sınanan durum oluşmaz
+      await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await expect(page.locator('.ky-hero__stage > .ky-note')).toHaveCount(0);
+      await send();
+      await page.waitForLoadState('load');
+      await expect(page.locator('.ky-hero__copy')).toBeVisible();
+      await expect(page.locator('.ky-mock')).toBeVisible();
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const { cls, src } = await readShifts(page);
+      expect(cls, `${viewport.width}px · kaymalar: ${src.join(' | ') || 'yok'}`).toBeLessThanOrEqual(0.02);
+      await ctx.close();
+    }
+  } finally {
+    await half.stop();
   }
 });
 
