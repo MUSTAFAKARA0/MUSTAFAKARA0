@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { correctExtension } from '@/app/actions/billing';
+import { reachServer } from '@/components/common/reach-server';
 import { ExtensionPaymentFields, focusPaymentField, NO_PERSONAL_DATA, type PaymentFieldErrors } from '@/components/platform/extension-payment-fields';
 import { RefundRecords } from '@/components/platform/refund-records';
 import { Badge } from '@/components/ui/badge';
@@ -94,7 +95,7 @@ function CorrectionForm({ chain, onDone }: { chain: ExtensionChain; onDone: () =
     const r = normalizeCorrectionReason(reason);
     if (!r.ok) return reject(r.code, r.error);
     setPending(true);
-    const res = await correctExtension(chain.eventId, current.seq, payment, reason);
+    const res = await reachServer(() => correctExtension(chain.eventId, current.seq, payment, reason));
     setPending(false);
     if (!res.ok) {
       reject(res.code ?? '', res.error);

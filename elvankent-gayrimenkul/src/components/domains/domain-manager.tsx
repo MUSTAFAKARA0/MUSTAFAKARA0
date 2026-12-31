@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { CheckCircle2, Copy, ExternalLink, Eye, EyeOff, Globe, Link2, Plus, RefreshCw, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/panel/action-controls';
@@ -209,7 +210,7 @@ export function DomainManager({ domains, actions, canAdd = true, addDisabledReas
             e.preventDefault();
             setPending(true);
             setError(null);
-            const res = await actions.add(host);
+            const res = await reachServer(() => actions.add(host));
             setPending(false);
             if (!res.ok) {
               setError(res.fieldErrors?.hostname?.[0] ?? res.error);

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import type { VariantProps } from 'class-variance-authority';
 import { Button, type buttonVariants } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function ActionButton({
   async function run(): Promise<boolean> {
     setPending(true);
     try {
-      const res = await action();
+      const res = await reachServer(action);
       if (!res.ok) {
         toast.error(res.error);
         return false;
@@ -114,7 +115,7 @@ export function AutoSaveSelect({
     setCurrent(next);
     setPending(true);
     try {
-      const res = await onSave(next || null);
+      const res = await reachServer(() => onSave(next || null));
       if (!res.ok) {
         setCurrent(previous);
         toast.error(res.error);

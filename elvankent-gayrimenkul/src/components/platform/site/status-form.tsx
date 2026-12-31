@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { toast } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { Field, Select, Textarea } from '@/components/ui/form-controls';
@@ -22,7 +23,7 @@ export function SiteStatusForm({ orgId, status, message }: { orgId: string; stat
       onSubmit={async (e) => {
         e.preventDefault();
         setPending(true);
-        const res = await setSiteStatus(orgId, { status: value, message: text });
+        const res = await reachServer(() => setSiteStatus(orgId, { status: value, message: text }));
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
         toast.success(res.message ?? 'Kaydedildi.');

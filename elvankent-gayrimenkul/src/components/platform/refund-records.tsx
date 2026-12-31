@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { addRefund, correctRefund } from '@/app/actions/billing';
+import { reachServer } from '@/components/common/reach-server';
 import { focusPaymentField, NO_PERSONAL_DATA, type PaymentFieldErrors } from '@/components/platform/extension-payment-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -105,7 +106,7 @@ function RefundForm({ eventId, paidOn, left, current, onDone }: { eventId: strin
       if (!r.ok) return reject(r.code, r.error);
     }
     setPending(true);
-    const res = current ? await correctRefund(refundId, current.seq, voided ? null : value, reason) : await addRefund(eventId, refundId, value);
+    const res = await reachServer(() => (current ? correctRefund(refundId, current.seq, voided ? null : value, reason) : addRefund(eventId, refundId, value)));
     setPending(false);
     if (!res.ok) {
       reject(res.code ?? '', res.error);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import Link from '@/components/common/intent-link';
 import { toast } from '@/components/ui/toast';
 import { ArrowLeft, ArrowRight, Check, ExternalLink, ImagePlus, Laptop, LayoutTemplate, Loader2, Monitor, Smartphone, Sparkles, Tablet, X } from 'lucide-react';
@@ -185,12 +186,12 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
   async function create() {
     if (!manifest) return;
     setCreating('hesap');
-    const res = await createSite({
+    const res = await reachServer(() => createSite({
       account: { name: info.companyName.trim() || info.siteName, ...account },
       info: info as SiteInfoInput,
       manifest,
       customDomain: domainMode === 'custom' ? customDomain : undefined,
-    });
+    }));
     if (!res.ok) {
       setCreating(null);
       const fe: Record<string, string> = {};
@@ -215,7 +216,7 @@ export function SiteWizard({ catalog }: { catalog: WizardCatalog }) {
       if (!up?.ok) warnings.push('Logo yüklenemedi; Marka sekmesinden tekrar yükleyebilirsiniz.');
     }
     setCreating('yayin');
-    const pub = await publishNewSite(res.data.id, activate);
+    const pub = await reachServer(() => publishNewSite(res.data.id, activate));
     if (!pub.ok) warnings.push(`Site oluşturuldu ancak yayınlanamadı: ${pub.error}`);
     setCreating(null);
     setDone({ id: res.data.id, slug: res.data.slug, email: res.data.ownerEmail, ownerAccount: res.data.ownerAccount, warnings, published: pub.ok, invitation: res.data.invitation });

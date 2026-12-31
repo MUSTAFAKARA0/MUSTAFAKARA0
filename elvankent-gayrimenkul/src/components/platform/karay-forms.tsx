@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
+import { reachServer } from '@/components/common/reach-server';
 import { useSavedValue } from '@/components/common/dirty-guard';
 import { flushSync } from 'react-dom';
 import { Trash2 } from 'lucide-react';
@@ -31,7 +32,7 @@ export function KarayLeadEditor({ id, status, note }: { id: string; status: stri
       onSubmit={async (e) => {
         e.preventDefault();
         setPending(true);
-        const res = await updateKarayLead(id, value, text);
+        const res = await reachServer(() => updateKarayLead(id, value, text));
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
         toast.success(res.message ?? 'Kaydedildi.');
@@ -75,7 +76,7 @@ export function KarayLeadDelete({ id }: { id: string }) {
         confirmLabel="Kalıcı olarak sil"
         destructive
         onConfirm={async () => {
-          const res = await deleteKarayLead(id);
+          const res = await reachServer(() => deleteKarayLead(id));
           if (!res.ok) {
             toast.error(res.error);
             return false;
@@ -185,7 +186,7 @@ export function KarayProfileForm({ initial: server }: { initial: Values }) {
         }}
         onSave={async () => {
           setPending(true);
-          const res = await updateKarayProfile(values);
+          const res = await reachServer(() => updateKarayProfile(values));
           setPending(false);
           setErrors({});
           if (!res.ok) {
@@ -214,7 +215,7 @@ export function OrgNoteForm({ orgId }: { orgId: string }) {
       onSubmit={async (e) => {
         e.preventDefault();
         setPending(true);
-        const res = await addOrgNote(orgId, text);
+        const res = await reachServer(() => addOrgNote(orgId, text));
         setPending(false);
         if (!res.ok) return void toast.error(res.error);
         toast.success(res.message ?? 'Not eklendi.');
