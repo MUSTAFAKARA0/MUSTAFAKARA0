@@ -359,10 +359,16 @@ test('MR-E02 yönetici → danışman korunur: sıfırlama bağlantı gönderir,
   }
   await expect(p.getByRole('alert').filter({ hasText: 'şifre değişikliği gerekiyor' })).toBeVisible();
   const own = pw();
+  const beforeChange = mails.length;
   await p.getByLabel('Yeni şifre', { exact: true }).fill(own);
   await p.getByLabel('Yeni şifre (tekrar)').fill(own);
   await p.getByRole('button', { name: 'Şifreyi kaydet' }).click();
   await expect(p.getByText('Şifreniz güncellendi', { exact: false })).toBeVisible({ timeout: 15_000 });
+  // Bilgi e-postası: yalnız bu kişiye, bağlantısız ve şifresiz
+  const info = () => mails.slice(beforeChange).filter((m) => m.subject === 'Hesap şifreniz değiştirildi');
+  await expect.poll(() => info().map((m) => m.to), { timeout: 20_000 }).toEqual([[g.email]]);
+  expect(info()[0].text + info()[0].html).not.toMatch(/https?:|href/);
+  expect(info()[0].text + info()[0].html).not.toContain(own);
   expect(psql(`select password_change_required from public.profiles where id = '${g.id}'`)).toBe('f');
   // Uyarı şifre değişince hemen kalkar; aynı adres (?sifre=degistir) yeniden açılınca da geri gelmez
   await expect(p.getByRole('alert').filter({ hasText: 'şifre değişikliği gerekiyor' })).toHaveCount(0);
