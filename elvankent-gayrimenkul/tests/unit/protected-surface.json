@@ -1180,6 +1180,11 @@
   "libraryUsage",
   "listLibrary"
  ],
+ "src/modules/media/metadata.ts": [
+  "OriginalsBucket",
+  "cleanStoredOriginal",
+  "stripPrivateMetadata"
+ ],
  "src/modules/media/photo-limit.ts": [
   "LimitMediaRef",
   "countOtherReadyPhotos",

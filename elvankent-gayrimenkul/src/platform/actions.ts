@@ -94,7 +94,7 @@ const DB_MESSAGES: Record<string, string> = {
   // P2-A · müşteri yönetimi
   assignment_forbidden: 'Atamayı yalnız ofis sahibi ya da yöneticisi değiştirebilir. Ortak havuzdaki talebi "Üstlen" ile alabilirsiniz.',
   already_claimed: 'Bu talep başka bir danışman tarafından üstlenildi.',
-  invalid_merge: 'Bu kayıtlar birleştirilemez (silinmiş ya da anonimleştirilmiş kayıt olabilir).',
+  invalid_merge: 'Bu kayıtlar birleştirilemez (silinmiş ya da kişisel bilgileri silinmiş kayıt olabilir).',
   invalid_transfer: 'Devir için kaynak ve hedef farklı kişiler olmalıdır.',
   confirmation_required: 'Onay metni eşleşmiyor.',
   invalid_customer: 'Müşteri bulunamadı.',

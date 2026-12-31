@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmSessionLeave } from '@/components/common/dirty-guard';
 import Link from '@/components/common/intent-link';
 import { NavProgress } from '@/components/common/nav-progress';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -207,6 +208,7 @@ function OrgSwitcher({ org, orgs, userRole }: Pick<ShellProps, 'org' | 'orgs'> &
             disabled={pending}
             onSelect={() =>
               startTransition(async () => {
+                if (!(await confirmSessionLeave())) return;
                 const data = new FormData();
                 data.set('orgId', o.id);
                 await switchOrganization(data);
@@ -256,7 +258,15 @@ function UserMenu({ user, siteUrl }: Pick<ShellProps, 'user' | 'siteUrl'>) {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem destructive disabled={pending} onSelect={() => startTransition(() => signOut())}>
+        <DropdownMenuItem
+          destructive
+          disabled={pending}
+          onSelect={() =>
+            startTransition(async () => {
+              if (await confirmSessionLeave()) await signOut();
+            })
+          }
+        >
           <LogOut /> {pending ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
         </DropdownMenuItem>
       </DropdownMenuContent>

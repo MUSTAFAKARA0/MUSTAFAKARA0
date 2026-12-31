@@ -638,7 +638,7 @@ export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibil
           label="İptal edilen"
           value={cardValue(data.totals.cancelled)}
           icon={Hourglass}
-          hint="Kriteri iptal edilen tekil müşteri (anonimleştirme sayılmaz)"
+          hint="Kriteri iptal edilen tekil müşteri (kişisel bilgileri silinen sayılmaz)"
         />
       </div>
 

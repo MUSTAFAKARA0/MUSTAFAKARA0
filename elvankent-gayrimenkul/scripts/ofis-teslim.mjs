@@ -195,13 +195,15 @@ function okunurYaz(kok, veri, dosyalar) {
     writeFileSync(path.join(kok, 'okunur', `${dosya}.csv`), toCsv(kolon, satirlar.map((r) => Object.fromEntries(r.map((v, i) => [String(i), hucre(v)])))), { flag: 'wx', mode: 0o600 });
   };
 
+  // Para birimi sütunu olmayan veritabanında aidat ve depozito ₺'dir; tutar boşsa hücre de boştur
+  const paraBirimi = (tutar, birim) => (tutar === null || tutar === undefined ? null : (birim ?? 'TRY'));
   yaz(
     'ilanlar',
-    ['İlan no', 'Başlık', 'Açıklama', 'Durum', 'Çöp kutusunda', 'İlan türü', 'Kategori', 'Emlak tipi', 'Fiyat', 'Para birimi', 'Aidat', 'Depozito', 'İl', 'İlçe', 'Mahalle', 'Açık adres', 'Enlem', 'Boylam', 'Ada', 'Parsel', 'Brüt m²', 'Net m²', 'Oda', 'Bina yaşı', 'Kat', 'Toplam kat', 'Banyo', 'Isıtma', 'Otopark', 'Tapu durumu', 'Kullanım durumu', 'Asansör', 'Eşyalı', 'Krediye uygun', 'Site adı', 'Cephe', 'Manzara', 'Donanım', ...ilan.LISTING_EXTRA_EXPORT.map((c) => c.label), 'Fotoğraf sayısı', 'Site adresi', 'Yayın tarihi', 'Oluşturulma', 'Güncellenme'],
+    ['İlan no', 'Başlık', 'Açıklama', 'Durum', 'Çöp kutusunda', 'İlan türü', 'Kategori', 'Emlak tipi', 'Fiyat', 'Para birimi', 'Aidat', 'Aidat para birimi', 'Depozito', 'Depozito para birimi', 'İl', 'İlçe', 'Mahalle', 'Açık adres', 'Enlem', 'Boylam', 'Ada', 'Parsel', 'Brüt m²', 'Net m²', 'Oda', 'Bina yaşı', 'Kat', 'Toplam kat', 'Banyo', 'Isıtma', 'Otopark', 'Tapu durumu', 'Kullanım durumu', 'Asansör', 'Eşyalı', 'Krediye uygun', 'Site adı', 'Cephe', 'Manzara', 'Donanım', ...ilan.LISTING_EXTRA_EXPORT.map((c) => c.label), 'Fotoğraf sayısı', 'Site adresi', 'Yayın tarihi', 'Oluşturulma', 'Güncellenme'],
     s('properties').map((p) => {
       const k = konumlar.get(p.id) ?? {};
       const a = parseller.get(p.id) ?? p;
-      return [p.reference_no, p.title, p.description, etiket(ilan.STATUS_LABELS, p.status), evet(Boolean(p.deleted_at)), etiket(ilan.LISTING_TYPE_LABELS, p.listing_type), etiket(ilan.CATEGORY_LABELS, p.category), yer('property_types', p.property_type_id), p.price, p.currency, p.dues, p.deposit, yer('cities', p.city_id), yer('districts', p.district_id), yer('neighborhoods', p.neighborhood_id), k.address, k.latitude, k.longitude, a.block_no, a.parcel_no, p.gross_m2, p.net_m2, p.rooms_label, p.building_age, etiket(ilan.FLOOR_LABELS, p.floor), p.total_floors, p.bathroom_count, etiket(ilan.HEATING_LABELS, p.heating), etiket(ilan.PARKING_LABELS, p.parking), etiket(ilan.DEED_STATUS_LABELS, p.deed_status), etiket(ilan.USAGE_STATUS_LABELS, p.usage_status), evet(p.has_elevator), evet(p.is_furnished), evet(p.credit_eligible), p.complex_name, etiket(ilan.FACADE_LABELS, p.facades), etiket(ilan.VIEW_LABELS, p.views), (donanim.get(p.id) ?? []).join(', '), ...ilan.LISTING_EXTRA_EXPORT.map((c) => ilan.listingExtraCell(c, p[c.key])), fotograf.filter((m) => m.property_id === p.id).length, `/ilan/${p.slug}`, zaman(p.published_at), zaman(p.created_at), zaman(p.updated_at)];
+      return [p.reference_no, p.title, p.description, etiket(ilan.STATUS_LABELS, p.status), evet(Boolean(p.deleted_at)), etiket(ilan.LISTING_TYPE_LABELS, p.listing_type), etiket(ilan.CATEGORY_LABELS, p.category), yer('property_types', p.property_type_id), p.price, p.currency, p.dues, paraBirimi(p.dues, p.dues_currency), p.deposit, paraBirimi(p.deposit, p.deposit_currency), yer('cities', p.city_id), yer('districts', p.district_id), yer('neighborhoods', p.neighborhood_id), k.address, k.latitude, k.longitude, a.block_no, a.parcel_no, p.gross_m2, p.net_m2, p.rooms_label, p.building_age, etiket(ilan.FLOOR_LABELS, p.floor), p.total_floors, p.bathroom_count, etiket(ilan.HEATING_LABELS, p.heating), etiket(ilan.PARKING_LABELS, p.parking), etiket(ilan.DEED_STATUS_LABELS, p.deed_status), etiket(ilan.USAGE_STATUS_LABELS, p.usage_status), evet(p.has_elevator), evet(p.is_furnished), evet(p.credit_eligible), p.complex_name, etiket(ilan.FACADE_LABELS, p.facades), etiket(ilan.VIEW_LABELS, p.views), (donanim.get(p.id) ?? []).join(', '), ...ilan.LISTING_EXTRA_EXPORT.map((c) => ilan.listingExtraCell(c, p[c.key])), fotograf.filter((m) => m.property_id === p.id).length, `/ilan/${p.slug}`, zaman(p.published_at), zaman(p.created_at), zaman(p.updated_at)];
     }),
   );
   yaz(
@@ -211,7 +213,7 @@ function okunurYaz(kok, veri, dosyalar) {
   );
   yaz(
     'musteriler',
-    ['Ad soyad', 'Telefon', 'E-posta', 'Kaynak', 'Danışman', 'Aşama', 'Müşteri türü', 'Tercih edilen iletişim', 'Bölge', 'Notlar', 'KVKK onayı', 'Pazarlama izni', 'Arşivde', 'Silinmiş', 'Kayıt tarihi'],
+    ['Ad soyad', 'Telefon', 'E-posta', 'Kaynak', 'Danışman', 'Aşama', 'Müşteri türü', 'Tercih edilen iletişim', 'Bölge', 'Notlar', 'Aydınlatma metnini okudu', 'Pazarlama izni', 'Arşivde', 'Silinmiş', 'Kayıt tarihi'],
     s('customers').map((c) => [c.full_name, c.phone, c.email, etiket(crm.LEAD_SOURCE_LABELS, c.source), kisi(c.assigned_to), etiket(crm.LIFECYCLE_LABELS, c.lifecycle_stage), etiket(crm.CUSTOMER_TYPE_LABELS, c.customer_type), etiket(crm.PREFERRED_CONTACT_LABELS, c.preferred_contact), c.area, c.notes, zaman(c.kvkk_consent_at), zaman(c.marketing_consent_at), evet(Boolean(c.archived_at)), evet(Boolean(c.deleted_at)), zaman(c.created_at)]),
   );
   yaz(

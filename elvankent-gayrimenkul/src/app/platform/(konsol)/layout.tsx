@@ -1,11 +1,11 @@
 import Link from '@/components/common/intent-link';
 import Image from 'next/image';
-import { ExternalLink, LogOut } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { PlatformNav } from '@/components/platform/platform-nav';
 import { NavToggle } from '@/components/platform/nav-toggle';
+import { SignOutButton } from '@/components/platform/sign-out-button';
 import { PlatformWordmark } from '@/components/brand/platform-wordmark';
 import emblem from '@/platform/branding/assets/karays-amblem.webp';
-import { signOutPlatform } from '@/app/actions/auth';
 import { PLATFORM_BRAND } from '@/platform/branding/platform-brand';
 import { requireSuperAdminPage } from '@/platform/auth/session';
 
@@ -38,11 +38,7 @@ export default async function PlatformConsoleLayout({ children }: LayoutProps<'/
           <ExternalLink className="size-4" aria-hidden /> <span className="k-lbl">{PLATFORM_BRAND.name} sitesi</span>
         </a>
         <span className="k-mail">{session.user.email}</span>
-        <form action={signOutPlatform}>
-          <button type="submit" aria-label="Çıkış" className="k-ib">
-            <LogOut className="size-4" aria-hidden /> <span className="k-lbl">Çıkış</span>
-          </button>
-        </form>
+        <SignOutButton />
       </header>
       <div className="k-body">
         <aside id="k-side" className="k-side" aria-label="Platform yönetimi">

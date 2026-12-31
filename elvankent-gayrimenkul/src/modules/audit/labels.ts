@@ -95,7 +95,9 @@ const FIELD_LABELS: Record<string, string> = {
   price_negotiable: 'pazarlık payı',
   price_previous_currency: 'önceki fiyatın para birimi',
   dues: 'aidat',
+  dues_currency: 'aidatın para birimi',
   deposit: 'depozito',
+  deposit_currency: 'depozitonun para birimi',
   city_id: 'il',
   district_id: 'ilçe',
   neighborhood_id: 'mahalle',
@@ -401,7 +403,7 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
         tone: 'warning',
       };
     case 'customer.anonymized':
-      return { text: 'Bir müşteri kaydını anonimleştirdi', detail: null, tone: 'warning' };
+      return { text: 'Bir müşterinin kişisel bilgilerini sildi', detail: null, tone: 'warning' };
     case 'customer.purged':
       return { text: 'Bir müşteri kaydını kalıcı olarak sildi', detail: null, tone: 'danger' };
     case 'crm.transferred':

@@ -459,7 +459,7 @@ test('SPU-07 erişilebilirlik: pano ve talep detayında axe bulgusu yok', async 
   for (const path of ['/admin/satis', '/admin/satis?benim=1', `/admin/talepler/${S.ids.l1}`]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    if (path.includes('talepler')) await expect(page.getByText('KVKK aydınlatma onayı:')).toBeVisible();
+    if (path.includes('talepler')) await expect(page.getByText('Aydınlatma metnini okudu:')).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), path).toEqual([]);
   }

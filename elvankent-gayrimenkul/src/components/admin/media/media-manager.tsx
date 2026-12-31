@@ -20,6 +20,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { MediaImage } from '@/components/common/media-image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -73,10 +74,12 @@ interface MediaManagerProps {
   propertyTitle: string;
   initialMedia: AdminMedia[];
   canManage: boolean;
+  /** Başka adım açıkken gizlidir: yükleme sürer, hata bildirimle söylenir */
+  hidden?: boolean;
   onMediaChange?: (media: AdminMedia[]) => void;
 }
 
-export function MediaManager({ propertyId, propertyTitle, initialMedia, canManage, onMediaChange }: MediaManagerProps) {
+export function MediaManager({ propertyId, propertyTitle, initialMedia, canManage, hidden = false, onMediaChange }: MediaManagerProps) {
   const [media, setMedia] = useState<AdminMedia[]>(initialMedia);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -101,18 +104,19 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
     onMediaChange?.(media);
   }, [media, onMediaChange]);
 
-  // Yükleme sürerken sayfadan ayrılma uyarısı
+  const hiddenRef = useRef(hidden);
   useEffect(() => {
-    const active = queue.some((q) => q.status === 'uploading' || q.status === 'processing' || q.status === 'queued');
-    if (!active) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
+    hiddenRef.current = hidden;
+    return () => {
+      hiddenRef.current = false;
     };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [queue]);
+  }, [hidden]);
+
+  // Yüklenmesi bitmemiş ya da yeniden denenebilir fotoğraf varken sayfadan ayrılma uyarısı
+  useDirtyGuard(queue.some((q) => q.status !== 'error' || q.retryable));
 
   const patch = useCallback((key: string, changes: Partial<QueueItem>) => {
+    if (changes.status === 'error' && hiddenRef.current) toast.error('Yüklenemeyen fotoğraf var. Fotoğraflar adımına bakın.', { id: 'foto-yuklenemedi' });
     setQueue((q) => q.map((item) => (item.key === key ? { ...item, ...changes } : item)));
   }, []);
 
@@ -342,7 +346,7 @@ export function MediaManager({ propertyId, propertyTitle, initialMedia, canManag
   }
 
   return (
-    <div>
+    <div hidden={hidden}>
       {canManage && (
         <div
           onDragOver={(e) => {

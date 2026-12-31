@@ -72,7 +72,7 @@ export const presentationBody = z.discriminatedUnion('action', [
       phone,
       email: z.union([z.literal(''), z.email({ error: 'Geçerli bir e-posta yazın.' }).max(160)]),
       message: z.string().trim().max(1000),
-      kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini onaylayın.' }),
+      kvkk: z.literal(true, { error: 'Devam etmek için KVKK aydınlatma metnini okuduğunuzu işaretleyin.' }),
       /** Bal küpü: insanlar boş bırakır */
       trap: z.string().max(200).optional(),
     })

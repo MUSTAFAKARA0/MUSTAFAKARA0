@@ -49,7 +49,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       },
       {
         heading: 'İşlenen kişisel veriler',
-        body: 'Kimlik (ad soyad); iletişim (e-posta, telefon, şehir); mesleki bilgi (emlak ofisinin adı); talep bilgisi (form mesajı, görüşme notları, teklif ve abonelik bilgileri); müşteriler için fatura ve ödeme bilgileri; işlem güvenliği (IP adresinin geri döndürülemez özeti, tarayıcı bilgisi, panel giriş ve denetim kayıtları, iki adımlı doğrulama bilgisi).',
+        body: 'Kimlik (ad soyad); iletişim (e-posta, telefon, şehir); mesleki bilgi (emlak ofisinin adı); talep bilgisi (form mesajı, görüşme notları, teklif ve abonelik bilgileri); müşteriler için fatura ve ödeme bilgileri; işlem güvenliği (IP adresinden gizli bir anahtarla üretilen özet, tarayıcı bilgisi, panel giriş ve denetim kayıtları, iki adımlı doğrulama bilgisi).',
       },
       {
         heading: 'İşleme amaçları ve hukuki sebepler',
@@ -72,7 +72,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
     title: 'Gizlilik politikası',
     sections: [
       { heading: 'Kapsam', body: `Bu politika ${C.unvan} ("KARAYS") tarafından işletilen karays.com sitesi ve KARAYS yönetim paneli için geçerlidir. KARAYS altyapısıyla yayımlanan emlak ofisi web sitelerinde ilgili ofisin gizlilik politikası ve aydınlatma metni geçerlidir.` },
-      { heading: 'Topladığımız bilgiler', body: 'Formlarda kendi isteğinizle verdiğiniz bilgiler (ad soyad, e-posta, telefon, ofis adı, şehir, mesaj); müşterilerimiz için hesap, abonelik ve fatura bilgileri; güvenlik için gerekli teknik kayıtlar (IP adresinin geri döndürülemez özeti, tarayıcı bilgisi, giriş kayıtları). Ham IP adresini form kayıtlarında saklamayız.' },
+      { heading: 'Topladığımız bilgiler', body: 'Formlarda kendi isteğinizle verdiğiniz bilgiler (ad soyad, e-posta, telefon, ofis adı, şehir, mesaj); müşterilerimiz için hesap, abonelik ve fatura bilgileri; güvenlik için gerekli teknik kayıtlar (IP adresinden gizli bir anahtarla üretilen özet, tarayıcı bilgisi, giriş kayıtları). Ham IP adresini form kayıtlarında saklamayız.' },
       { heading: 'Kullanım amaçları', body: 'Talebinize yanıt vermek, hizmeti sunmak ve geliştirmek, güvenliği sağlamak ve yasal yükümlülükleri yerine getirmek. Ayrıntılar KVKK aydınlatma metnindedir.' },
       { heading: 'Paylaşım', body: `Kişisel verilerinizi satmayız ve reklam amacıyla paylaşmayız. Yalnızca hizmeti sunmak için çalıştığımız alt hizmet sağlayıcılarla ve mevzuat gereği yetkili kurumlarla paylaşırız: ${ALT_ISLEYENLER} Sağlayıcıların bir kısmı yurt dışındadır; ayrıntı ve güvenceler KVKK aydınlatma metnindedir.` },
       { heading: 'Ofis verileri', body: 'Emlak ofislerinin panelde tuttuğu müşteri, talep, randevu ve ilan verileri ofise aittir. KARAYS bu verileri yalnızca veri işleme sözleşmesi çerçevesinde, ofisin talimatıyla ve hizmetin sunulması için işler; kendi amaçları için kullanmaz ve satmaz.' },
@@ -88,7 +88,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       { heading: 'Kapsam', body: "Bu politika karays.com ve KARAYS panelinde kullanılan çerezler ve benzeri teknolojiler (tarayıcı yerel depolaması) hakkında bilgi verir; KVKK'nın Çerez Uygulamaları Hakkında Rehberi dikkate alınmıştır." },
       {
         heading: 'Zorunlu çerezler ve depolama (onay gerekmez)',
-        body: 'eg:consent (tarayıcı yerel depolaması; çerez tercihinizi 12 ay saklar). Yalnızca panele giriş yapan kullanıcılar için: sb-…-auth-token (oturumun güvenli sürdürülmesi; birden fazla parçaya bölünebilir), eg_scope (giriş yapılan alanın seçimi; tarayıcı oturumu), eg_active_org (seçili kurum; 180 gün). Bu kayıtlar talep ettiğiniz hizmetin ve güvenliğin sağlanması için gereklidir ve birinci taraftır.',
+        body: 'eg:consent (tarayıcı yerel depolaması; çerez tercihinizi 12 ay saklar). Yalnızca panele giriş yapan kullanıcılar için: sb-…-auth-token (oturumun güvenli sürdürülmesi; birden fazla parçaya bölünebilir; panel 30 gün kullanılmazsa biter), eg_scope (giriş yapılan alanın seçimi; tarayıcı oturumu), eg_active_org (seçili kurum; 180 gün), ky:admin-theme (panelin açık ya da koyu görünümü; tarayıcı yerel depolaması, siz silene kadar). Bu kayıtlar talep ettiğiniz hizmetin ve güvenliğin sağlanması için gereklidir ve birinci taraftır.',
       },
       {
         heading: 'Analitik (yalnızca onayınızla)',
@@ -105,7 +105,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       { heading: 'Taraflar ve nitelik', body: `${C.unvan} ("KARAYS") ile hizmeti satın alan emlak işletmesi ("Müşteri"). Müşteri sözleşmeyi ticari veya mesleki faaliyeti kapsamında kurduğunu ve tüketici sıfatı taşımadığını beyan eder; bu beyan doğru olduğu sürece 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği uygulanmaz. Bu özet, taraflarca kabul edilecek tam hizmet sözleşmesinin yerini tutmaz.` },
       { heading: 'Hizmet', body: 'Müşterinin alan adında barındırılan web sitesi, ilan yönetimi, müşteri/talep ve randevu modülleri, site düzenleyici, yedekleme ve teknik destek. Plan kapsamı, limitler ve ücretler teklif ve sipariş özetinde belirtilir.' },
       { heading: 'Müşterinin sorumlulukları', body: "İlan ve site içeriğinin (fiyat, metrekare, imar, fotoğraf, telif) doğruluğu ve hukuka uygunluğu Müşteriye aittir. Müşteri; Taşınmaz Ticareti Hakkında Yönetmelik'e uygun olarak ilanlarında yetki belgesi numarasını ve iletişim bilgilerini göstermeyi, mülk sahibiyle yazılı yetkilendirme sözleşmesi olmadan ilan yayımlamamayı, elektronik ortamda yayımlanan ve paylaşılan ilanlar için Elektronik İlan Doğrulama Sistemi (EİDS) kapsamındaki kimlik ve yetki doğrulama yükümlülüklerine uymayı, ilan fotoğraf ve metinleri üzerinde gerekli haklara sahip olmayı, ticari elektronik ileti mevzuatına uymayı ve kendi sitesinin veri sorumlusu olarak KVKK yükümlülüklerini yerine getirmeyi kabul eder." },
-      { heading: 'İçerik bildirimleri', body: `KARAYS, Müşteri içeriğini önceden denetlemekle yükümlü değildir; hukuka aykırı içeriğin usulüne uygun bildirimi veya yetkili merci kararı hâlinde içeriği yayından kaldırabilir ve Müşteriyi bilgilendirir. KARAYS, 5651 sayılı Kanun kapsamında yer sağlayıcı sıfatıyla hareket eder. Bildirimler: ${C.eposta}.` },
+      { heading: 'İçerik bildirimleri', body: `KARAYS, Müşteri içeriğini önceden denetlemekle yükümlü değildir; hukuka aykırı içeriğin usulüne uygun bildirimi veya yetkili merci kararı hâlinde içeriği yayından kaldırabilir ve Müşteriyi bilgilendirir. Sitenin yazılım ve barındırma altyapısını KARAYS sağlar; içeriği Müşteri oluşturur. Bildirimler: ${C.eposta}.` },
       { heading: 'Kişisel veriler', body: 'Müşterinin site ve panel verileri bakımından Müşteri veri sorumlusu, KARAYS veri işleyendir; ilişki "Veri işleme sözleşmesi" sayfasındaki hükümlere tabidir.' },
       { heading: 'Fikri mülkiyet', body: 'Yazılım, tema ve şablonlar KARAYS\'a aittir; Müşteriye sözleşme süresince devredilemez, münhasır olmayan kullanım lisansı verilir. Müşteri içeriği ve alan adı Müşteriye aittir.' },
       { heading: 'Fesih ve verilerin iadesi', body: 'Fesih sonrası Müşteri [30] gün boyunca verilerini dışa aktarabilir; ardından veriler canlı sistemden ve yedeklerden en geç [90] gün içinde silinir (yasal saklama zorunluluğu olanlar hariç).' },
@@ -122,7 +122,7 @@ export const KARAY_LEGAL: KarayLegalDoc[] = [
       { heading: 'Alt veri işleyenler ve yurt dışı aktarım', body: `Ofis şu alt veri işleyenlere onay verir: ${ALT_ISLEYENLER} Yeni bir alt veri işleyen en az [30] gün önce bildirilir; Ofis haklı gerekçeyle itiraz edebilir. KARAYS, yurt dışındaki alt veri işleyenlerle Kurul'un ilan ettiği Standart Sözleşme – Modül 3'ü (veri işleyenden veri işleyene) imzalamak ve imzadan itibaren beş iş günü içinde Kurum'a bildirmekle yükümlüdür; imza ve bildirim durumunu Ofis'e yazılı olarak bildirir.` },
       { heading: 'Veri ihlali', body: "KARAYS, Ofis verilerini etkileyen bir ihlali öğrendiği andan itibaren gecikmeksizin ve en geç 24 saat içinde Ofis'e bildirir ve Ofis'in Kurul'a 72 saat içinde bildirim yapabilmesi için gereken bilgiyi sağlar." },
       { heading: 'Sözleşme sonu', body: 'Hizmet sona erdiğinde Ofis [30] gün boyunca verilerini dışa aktarabilir; ardından KARAYS verileri canlı sistemden ve yedeklerden en geç [90] gün içinde siler ve talep hâlinde silme beyanı verir.' },
-      { heading: 'Teknik tedbirler', body: 'TLS şifreleme; ofisler arası satır bazlı yetkilendirme; rol bazlı erişim ve iki adımlı doğrulama; denetim kayıtları; form kayıtlarında ham IP yerine geri döndürülemez özet; hız sınırlama; günlük yedekleme ve geri yükleme provası; hata kayıtlarında e-posta ve telefon maskelenmesi.' },
+      { heading: 'Teknik tedbirler', body: 'TLS şifreleme; ofisler arası satır bazlı yetkilendirme; rol bazlı erişim ve iki adımlı doğrulama; denetim kayıtları; form kayıtlarında ham IP yerine gizli bir anahtarla üretilen özet; hız sınırlama; günlük yedekleme ve geri yükleme provası; hata kayıtlarında e-posta ve telefon maskelenmesi.' },
     ],
   },
   {

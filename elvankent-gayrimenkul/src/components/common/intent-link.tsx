@@ -3,6 +3,7 @@
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ComponentProps } from 'react';
+import { confirmLeave } from '@/components/common/dirty-guard';
 import { useNavProgress } from '@/components/common/nav-progress';
 
 /**
@@ -13,6 +14,7 @@ import { useNavProgress } from '@/components/common/nav-progress';
  * bağlantı için sunucuda düzeni (oturum + ofis sorguları) ayrı ayrı çalıştırıyordu.
  * Ölçüm: tek panel sayfası açılışı 136–206 Supabase isteği üretiyordu (12 bağlantı × 2).
  *
+ * Kaydedilmemiş form varken geçiş onay ister (dirty-guard.ts); yeni sekme ve indirmede onNavigate çalışmaz, sorulmaz.
  * Ofis panelinde geçiş ilerleme çizgisiyle yapılır (nav-progress.tsx).
  */
 export default function IntentLink({ prefetch, href, onMouseEnter, onTouchStart, onFocus, onNavigate, ...props }: ComponentProps<typeof NextLink>) {
@@ -40,7 +42,7 @@ export default function IntentLink({ prefetch, href, onMouseEnter, onTouchStart,
       onNavigate={(e) => {
         let stopped = false;
         onNavigate?.({ preventDefault: () => (stopped = true) });
-        if (stopped) return e.preventDefault();
+        if (stopped || !confirmLeave(typeof href === 'string' ? href : undefined)) return e.preventDefault();
         if (!navigate || typeof href !== 'string') return;
         e.preventDefault();
         navigate(href, { replace: props.replace, scroll: props.scroll });

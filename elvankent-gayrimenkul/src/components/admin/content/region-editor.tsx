@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { StepSection, TextAreaField, TextField } from '@/components/admin/editor/fields';
@@ -72,12 +73,7 @@ export function RegionEditor({ initial, locations, siteBase, siteHost }: { initi
   const [snapshot, setSnapshot] = useState(current);
   const dirty = current !== snapshot;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  useDirtyGuard(dirty);
 
   const cityOptions = useMemo(() => locations.cities.map((c) => ({ value: c.id, label: c.name })), [locations.cities]);
   const districtOptions = useMemo(

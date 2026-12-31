@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
+import { useSavedValue } from '@/components/common/dirty-guard';
 import { flushSync } from 'react-dom';
 import { Trash2 } from 'lucide-react';
 import { toast } from '@/components/ui/toast';
@@ -135,8 +136,9 @@ const GROUPS: { title: string; description: string; fields: { key: keyof Omit<Va
   },
 ];
 
-export function KarayProfileForm({ initial }: { initial: Values }) {
+export function KarayProfileForm({ initial: server }: { initial: Values }) {
   const router = useRouter();
+  const [initial, markSaved] = useSavedValue(server);
   const [values, setValues] = useState<Values>(initial);
   const [pending, setPending] = useState(false);
   const [, startTransition] = useTransition();
@@ -192,6 +194,7 @@ export function KarayProfileForm({ initial }: { initial: Values }) {
             return void toast.error(res.error);
           }
           toast.success(res.message ?? 'Kaydedildi.');
+          markSaved(values);
           startTransition(() => router.refresh());
         }}
       />

@@ -15,7 +15,7 @@ import { dayKeyedPath } from '@/modules/properties/closed-day';
 import { hstsForHost } from '@/platform/tenant/hsts';
 import { robotsTagForHost } from '@/platform/tenant/robots-tag';
 import { isIndexable } from '@/lib/site-env';
-import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
+import { SESSION_COOKIE_OPTIONS, sessionCookieWrite } from '@/lib/supabase/cookie-options';
 
 /**
  * İstek yönlendirici (Next.js 16 proxy, Node.js çalışma zamanı).
@@ -24,7 +24,8 @@ import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
  *    /t/{anahtar}{yol} rotasına YENİDEN YAZILIR (adres çubuğu değişmez).
  *    Böylece her ofisin sayfaları ISR önbelleğinde ayrı tutulur.
  * 2) Güvenlik: istemcinin gönderdiği `x-tenant-key` başlığı HER ZAMAN sunucuda
- *    hesaplanan değerle değiştirilir; /t/* iç rotalarına doğrudan erişim kapalıdır.
+ *    hesaplanan değerle değiştirilir; /t/* iç rotalarına doğrudan erişim kapalıdır
+ *    (dış istek next.config.ts'te ana sayfaya yönlendirilir; buraya ulaşırsa 404).
  * 2b) Yüzey ayrımı (resolveRequestSurface): kiracı alan adında KARAY konsolu
  *    (/platform, /api/platform) ve KARAY sayfası (/karay) 404'tür.
  * 3) /admin, /platform ve /onizleme: Supabase oturum çerezleri yenilenir,
@@ -82,7 +83,7 @@ async function withSession(request: NextRequest, requestHeaders: Headers, rewrit
         // Yenilenen çerezler hem sunucu bileşenlerine (istek) hem tarayıcıya (yanıt) iletilir
         requestHeaders.set('cookie', request.cookies.toString());
         response = build();
-        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, sessionCookieWrite(options));
       },
     },
   });
@@ -116,6 +117,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // alan adında /platform, /api/platform ve /karay hiç işlenmez, çerez yazılmaz.
   const { route } = resolveRequestSurface(pathname, host, SURFACE_CONFIG);
   if (route.kind === 'not-found') return notFound();
+
+  // Güvenlik bildirim dosyası (public/.well-known) her alan adında aynıdır; site sayfasına çevrilmez
+  if (pathname === '/.well-known/security.txt') return NextResponse.next();
 
   const tenantKey = tenantKeyForHost(host, HOST_CONFIG);
   const requestHeaders = new Headers(request.headers);

@@ -1,4 +1,4 @@
-import { formatArea, formatListingPrice, formatNumber, formatPrice, yesNo } from '@/lib/format';
+import { formatArea, formatFee, formatListingPrice, formatPrice, yesNo } from '@/lib/format';
 import { DEED_STATUS_LABELS, floorLabel, HEATING_LABELS, PARKING_LABELS } from '@/modules/properties/constants';
 import { extraRows } from '@/modules/properties/listing-extras';
 import type { PropertyDetail } from '@/modules/properties/types';
@@ -50,7 +50,7 @@ export const COMPARE_ROWS: CompareRow[] = [
   extra('Hisse durumu'),
   extra('İskân (yapı kullanma izni)', 'İskân'),
   extra('Enerji kimlik sınıfı'),
-  { label: 'Aidat', value: (p) => (p.dues ? `${formatNumber(p.dues)} ₺` : null) },
+  { label: 'Aidat', value: (p) => (p.dues ? formatFee(p.dues, p.duesCurrency) : null) },
   { label: 'Konum', value: (p) => [p.neighborhoodName, p.districtName].filter(Boolean).join(', ') || null },
   { label: 'Özellikler', value: (p) => p.features.map((f) => f.label).join(', ') || null },
 ];

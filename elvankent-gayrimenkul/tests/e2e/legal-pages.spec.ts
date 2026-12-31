@@ -10,6 +10,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *  YS-02  kip kapalı ofiste form bölümü eskisi gibi; boş yer düz ifadeyle yazılır, taslak uyarısı durur
  *  YS-03  panel: boş yer varken onay verilemez (sunucu da reddeder), doldurunca verilir, sitedeki uyarı kalkar; metin değişince onay düşer; onaylı kayıttaki boş yer listede görünür
  *  YS-04  kipten önce kaydedilmiş metin değişmez; panel uyarır ve hazır metne döndürür
+ *  YS-05  güvenlik bildirim dosyası ofis adresinde ve ana adreste düz yazı olarak açılır
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -173,4 +174,12 @@ test('YS-04 kipten önce kaydedilmiş metin', async ({ page, browser }) => {
   const visitor = await (await browser.newContext()).newPage();
   expect(await visitorText(visitor, 'kip', '/kullanim-kosullari')).not.toContain(eski.slice(0, 20));
   await visitor.context().close();
+});
+
+test('YS-05 güvenlik bildirim dosyası düz yazı olarak açılır', async ({ page, request }) => {
+  for (const res of [await page.goto(site(Object.keys(O)[0], '/.well-known/security.txt')), await request.get('/.well-known/security.txt')]) {
+    expect(res!.status()).toBe(200);
+    expect(res!.headers()['content-type']).toMatch(/^text\/plain/);
+    expect(await res!.text()).toMatch(/^Contact: mailto:/m);
+  }
 });

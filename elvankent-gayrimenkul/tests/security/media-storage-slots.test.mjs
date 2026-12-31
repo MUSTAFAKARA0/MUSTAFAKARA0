@@ -14,6 +14,7 @@
  *   SL-11b varyant yuvası sınırları: taban başına 6 dosya, güncel dışı en çok 2 taban, media kovasında üzerine yazma yok
  *   SL-11c KI-45: eski tabanlar birikince ofis oturumu klasörü listeleyip 15 dk'dan eski tabanları siler; yeni taban yeniden yazılır
  *   SL-12  service_role: yeni nesne yükler (geri yükleme --apply); sonlanmış nesnenin üzerine yalnız bakım penceresinde
+ *   SL-14  konum bilgisi: oturumla yüklenen özgün dosya, bekleyen ve başarısız satırda temiz kopyasıyla değiştirilir; satır sonlanır
  *   SL-13  yardımcı fonksiyonlar anon'a kapalı; C kendini korur (B yoksa 'apply B first'); dosya sırası
  *
  * CI'da (CI=true) atlanmaz, hata verir.
@@ -25,6 +26,8 @@ import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
+import sharp from 'sharp';
+import { cleanStoredOriginal } from '../../src/modules/media/metadata.ts';
 import { pruneStaleBasesIn, STRAY_BASE_MIN_AGE_MS } from '../../src/modules/media/stray-bases.ts';
 import { freePrefix } from '../support/org-prefix.mjs';
 
@@ -143,7 +146,7 @@ const objectSize = async (bucket, path) => {
 };
 
 /** Oturum istemcisiyle kanonik bekleyen satır (uygulamanın yaptığı gibi) */
-async function pendingRow(org, kind = 'property_photo') {
+async function pendingRow(org, kind = 'property_photo', byteSize = 4096) {
   const id = randomUUID();
   const folder = kind === 'post_cover' ? `organizations/${org.id}/content/${id}` : `organizations/${org.id}/properties/${org.propertyId}/images/${id}`;
   const r = await org.owner.client.from('media_assets').insert({
@@ -155,7 +158,7 @@ async function pendingRow(org, kind = 'property_photo') {
     original_path: `${folder}/original`,
     mime_type: JPEG,
     // KI-42 (E): imzalı/oturumla yüklenen orijinal bildirilen boyutu aşamaz; bu dosyadaki başarılı yüklemeler ≤ 2048 bayt
-    byte_size: 4096,
+    byte_size: byteSize,
     original_filename: 'x.jpg',
     created_by: org.owner.id,
   });
@@ -395,6 +398,36 @@ describe('SL-11c KI-45 eski taban temizliği (döndürme 1 gün kilitlenmez)', {
     const still = await O.a.owner.client.storage.from('media').list(row.base);
     assert.equal(still.data?.length, 1);
   });
+});
+
+describe('SL-14 özgün dosyadaki konum bilgisi', { skip }, () => {
+  for (const status of ['pending', 'failed']) {
+    test(`${status} satır: depodaki dosya temiz kopyasıyla değişir, satır temiz dosyanın boyutuyla sonlanır`, async () => {
+      const client = O.a.owner.client;
+      const input = await sharp({ create: { width: 900, height: 600, channels: 3, background: '#7a8c6e' } })
+        .withMetadata({ orientation: 6 })
+        .withExifMerge({ IFD0: { Artist: 'KisiselIz' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '39/1 55/1 0/1' } })
+        .jpeg({ quality: 30 })
+        .toBuffer();
+      assert.ok(input.includes('KisiselIz'));
+      const row = await pendingRow(O.a, 'property_photo', input.length);
+      const s = await sign(client, row.original);
+      assert.ifError(s.error);
+      assert.ifError((await client.storage.from('media-originals').uploadToSignedUrl(row.original, s.data.token, input, { contentType: JPEG })).error);
+      if (status === 'failed') assert.ifError((await client.rpc('media_mark_failed', { p_media: row.id, p_error: 'x' })).error);
+
+      assert.equal(await cleanStoredOriginal(service.storage.from('media-originals'), row.original, input, JPEG), 'clean');
+      const stored = Buffer.from(await (await client.storage.from('media-originals').download(row.original)).data.arrayBuffer());
+      assert.equal(stored.includes('KisiselIz'), false);
+      assert.equal((await sharp(stored).metadata()).orientation, 6);
+
+      const base = `${row.folder}/${rev()}`;
+      assert.ifError((await uput(client, 'media', `${base}/w320.webp`, 500, WEBP)).error);
+      const f = await client.rpc('media_finalize', { p_media: row.id, p_expected_base: null, p_public_base: base, p_variant_widths: [320], p_width: 600, p_height: 900, p_blur: null });
+      assert.ifError(f.error);
+      assert.equal(f.data.byte_size, stored.length);
+    });
+  }
 });
 
 describe('SL-12 service_role ve bakım penceresi', { skip: dbSkip }, () => {

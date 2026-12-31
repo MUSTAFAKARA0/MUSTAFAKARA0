@@ -401,7 +401,7 @@ export default async function LeadDetailPage({ params }: PageProps<'/admin/talep
             )}
             {customer?.kvkk_consent_at && (
               <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-success">
-                <ShieldCheck className="size-4" aria-hidden /> KVKK aydınlatma onayı: {formatDate(customer.kvkk_consent_at)}
+                <ShieldCheck className="size-4" aria-hidden /> Aydınlatma metnini okudu: {formatDate(customer.kvkk_consent_at)}
               </p>
             )}
             {otherLeads.length > 0 && (

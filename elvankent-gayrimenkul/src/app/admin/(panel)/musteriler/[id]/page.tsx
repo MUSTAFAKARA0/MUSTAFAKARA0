@@ -116,7 +116,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
             {customer.stage && <Badge variant={LIFECYCLE_TONES[customer.stage]}>{LIFECYCLE_LABELS[customer.stage]}</Badge>}
             {customer.customerType && <Badge variant="neutral">{CUSTOMER_TYPE_LABELS[customer.customerType]}</Badge>}
             {customer.archivedAt && <Badge variant="neutral">Arşivde</Badge>}
-            {anonymized && <Badge variant="warning">Anonimleştirildi</Badge>}
+            {anonymized && <Badge variant="warning">Kişisel bilgileri silindi</Badge>}
           </span>
         }
         description={`Kayıt: ${formatDate(customer.createdAt)}${customer.source ? ` · ${LEAD_SOURCE_LABELS[customer.source]}` : ''}`}
@@ -130,7 +130,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       {anonymized && (
         <p role="status" className="mb-5 flex items-start gap-2.5 rounded-xl bg-warning-soft p-4 text-[13.5px] text-warning">
           <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Bu müşterinin kişisel verileri {formatDate(customer.anonymizedAt!)} tarihinde anonimleştirildi. Talep ve randevuların tarih, durum ve kaynak bilgisi
+          Bu müşterinin kişisel verileri {formatDate(customer.anonymizedAt!)} tarihinde silindi. Talep ve randevuların tarih, durum ve kaynak bilgisi
           istatistik için korunur.
         </p>
       )}
@@ -239,7 +239,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
               )}
               {customer.kvkkConsentAt && (
                 <p className="mt-4 flex items-center gap-1.5 text-[12.5px] text-success">
-                  <ShieldCheck className="size-4" aria-hidden /> KVKK onayı: {formatDate(customer.kvkkConsentAt)}
+                  <ShieldCheck className="size-4" aria-hidden /> Aydınlatma metnini okudu: {formatDate(customer.kvkkConsentAt)}
                 </p>
               )}
             </Panel>
@@ -442,7 +442,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
               </ul>
             </Panel>
           )}
-          <Panel title="Kayıt ve kişisel veri" variant="danger" description="Bu işlemler kayıt altına alınır. Anonimleştirme ve kalıcı silme geri alınamaz.">
+          <Panel title="Kayıt ve kişisel veri" variant="danger" description="Bu işlemler kayıt altına alınır. Kişisel bilgileri silme ve kalıcı silme geri alınamaz.">
             <div className="flex flex-col gap-2">
               {ctx.can('data.export') && (
                 <>
@@ -480,10 +480,10 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
                   variant="danger-ghost"
                   className="justify-start"
                   confirm={{
-                    title: 'Kişisel veriler anonimleştirilsin mi?',
+                    title: 'Kişisel bilgiler silinsin mi?',
                     description:
-                      'Ad, telefon, e-posta, notlar, ek iletişim bilgileri, talep mesajları, görüşme notları ve randevu notları kalıcı olarak silinir; sunum bağlantıları iptal edilir. Talep ve randevuların tarih ve durum bilgisi istatistik için kalır. Geri alınamaz.',
-                    confirmLabel: 'Anonimleştir',
+                      'Ad, telefon, e-posta, notlar, ek iletişim bilgileri, talep mesajları, görüşme notları ve randevu notları kalıcı olarak silinir; sunum bağlantıları iptal edilir. Arama tercihleri (bölge, bütçe) ile talep ve randevuların tarih ve durum bilgisi istatistik için kalır. Geri alınamaz.',
+                    confirmLabel: 'Kişisel bilgileri sil',
                     destructive: true,
                   }}
                   action={async () => {
@@ -491,7 +491,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
                     return anonymizeCustomer(customer.id);
                   }}
                 >
-                  <EyeOff /> Anonimleştir (KVKK)
+                  <EyeOff /> Kişisel bilgileri sil (KVKK)
                 </ActionButton>
               )}
               {canManagePrivacy && (

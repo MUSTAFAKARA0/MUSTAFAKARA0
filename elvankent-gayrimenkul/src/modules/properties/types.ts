@@ -63,7 +63,9 @@ export interface PropertyDetail extends PropertyCard, ListingExtras {
   updatedAt: string;
   priceNegotiable: boolean;
   dues: number | null;
+  duesCurrency: CurrencyCode;
   deposit: number | null;
+  depositCurrency: CurrencyCode;
   cityId: number | null;
   districtId: number | null;
   neighborhoodId: number | null;

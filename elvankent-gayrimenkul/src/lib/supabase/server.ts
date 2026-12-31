@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { publicEnv } from '@/lib/env';
-import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookie-options';
+import { SESSION_COOKIE_OPTIONS, sessionCookieWrite } from '@/lib/supabase/cookie-options';
 import { withReadDeadline } from '@/lib/supabase/read-deadline';
 import { serverEnv } from '@/lib/server-env';
 import type { Database } from '@/types/supabase';
@@ -25,7 +25,7 @@ export async function createSessionClient(): Promise<DB> {
       },
       setAll(cookiesToSet) {
         try {
-          for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, options);
+          for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, sessionCookieWrite(options));
         } catch {
           // Server Component içinden çerez yazılamaz; oturum yenilemesi proxy.ts'de yapılır.
         }
