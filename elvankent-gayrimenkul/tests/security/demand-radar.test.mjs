@@ -788,6 +788,7 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
         '_crm_radar_secondary',
         '_crm_radar_stats',
         'crm_radar',
+        'crm_radar_customers',
         'crm_radar_trend',
       ],
     );
