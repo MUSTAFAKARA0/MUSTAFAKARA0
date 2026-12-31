@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useDirtyGuard } from '@/components/common/dirty-guard';
 import { toast } from '@/components/ui/toast';
 import { Check, Plus, Save, Trash2, X } from 'lucide-react';
 import { TextAreaField, TextField } from '@/components/admin/editor/fields';
@@ -81,12 +82,7 @@ export function CompanyForm({
   const dirty = JSON.stringify(v) !== snapshot;
   const set = <K extends keyof CompanyValues>(key: K, value: CompanyValues[K]) => setV((s) => ({ ...s, [key]: value }));
 
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  useDirtyGuard(dirty);
 
   const validPrimary = /^#[0-9a-f]{6}$/i.test(v.primary_color);
   const validAccent = /^#[0-9a-f]{6}$/i.test(v.accent_color);
