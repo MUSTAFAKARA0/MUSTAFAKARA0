@@ -108,10 +108,11 @@ export function TaskEditor({
 
   async function submit() {
     if (busy) return;
-    // Yarım yazılmış tarih ya da saat boş değer verir; "yok" sayılıp kaydedilmesin
+    // Yarım yazılmış tarih ya da saat boş değer verir; "yok" sayılıp kaydedilmesin. Kapalı alan (tarihsiz görevin saati) gönderilmez, denetlenmez
     const half: Record<string, string> = {};
     for (const [id, field] of [['date', 'dueDate'], ['time', 'dueTime'], ['until', 'repeatUntil']]) {
-      if ((document.getElementById(`${uid}-${id}`) as HTMLInputElement | null)?.validity.badInput) half[field] = 'Eksik yazılmış; tamamlayın ya da silin.';
+      const el = document.getElementById(`${uid}-${id}`) as HTMLInputElement | null;
+      if (el && !el.disabled && el.validity.badInput) half[field] = 'Eksik yazılmış; tamamlayın ya da silin.';
     }
     if (Object.keys(half).length) {
       setErrors(half);

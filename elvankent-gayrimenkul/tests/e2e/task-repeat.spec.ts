@@ -10,7 +10,8 @@ import { avoidIstanbulMidnight } from '../support/day-window.mjs';
  *  TRE-1  Görevler: tekrar ve bitişle görev açma, form uyarıları, tamamlayınca tek yeni görev, "Geri al", işlem geçmişi
  *  TRE-2  Bugün ve Takvim: tamamlanan görev bugünden kalkar, sıradaki takvimde kendi gününde tek kayıttır
  *  TRE-3  telefon: alanlar ve liste taşmaz; düzenleyip tekrar eklenir, iptal tekrarı durdurur
- *  TRE-4  Son tarih klavyeyle tuş tuş değiştirilir: saat, hatırlatma, tekrar ve bitiş korunur; yarım tarih kaydedilmez
+ *  TRE-4  Son tarih klavyeyle tuş tuş değiştirilir: saat, hatırlatma, tekrar ve bitiş korunur; yarım tarih kaydedilmez;
+ *         "Tarih yok" sonrası yarım kalmış saat kaydı engellemez
  *
  * Kendi geçici ofisini oluşturur ve siler. Son tarihler tüm gündür (saate bağlı değil).
  */
@@ -224,4 +225,21 @@ test('TRE-4 son tarih klavyeyle değişince tekrar korunur', async ({ page }) =>
   await expect(tekrar).toHaveValue('none');
   await d.getByRole('button', { name: 'Kaydet' }).click();
   await expect.poll(oku).toEqual({ due_at: null, remind_at: null, repeat_rule: null, repeat_until: null, repeat_day: null });
+  // Yarım yazılmış saat tarih seçiliyken uyarı verir; "Tarih yok" alanı kapatınca kaydı engellemez
+  await expect(d).toBeHidden();
+  await page.getByRole('button', { name: `İşlemler: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Düzenle' }).click();
+  await d.getByRole('button', { name: 'Yarın' }).click();
+  const saat = d.getByLabel(/^Saat/);
+  await saat.focus();
+  await page.keyboard.type('10');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(d.getByText('Saat: Eksik yazılmış; tamamlayın ya da silin.')).toBeVisible();
+  await d.getByRole('button', { name: 'Tarih yok' }).click();
+  await expect(saat).toBeDisabled();
+  await d.getByLabel(/^Not/).fill('Tarihsiz kaydedildi');
+  await d.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(d).toBeHidden();
+  const son = await service!.from('tasks').select('notes, due_at, all_day').eq('organization_id', S.org!).eq('title', title).single();
+  expect(son.data).toEqual({ notes: 'Tarihsiz kaydedildi', due_at: null, all_day: true });
 });
