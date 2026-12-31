@@ -176,13 +176,17 @@ export function taskActorFor(ctx: OrgContext, scope: AgentScope, canWrite = true
   };
 }
 
-/** Tekrar sütunları bu veritabanında var mı. Bir kez görüldüyse yeniden sorulmaz; okunamazsa alan gizlenir. */
-let repeatReady = false;
+/**
+ * Tekrar sütunları bu veritabanında var mı; okunamazsa alan gizlenir. Olumlu yanıt kısa süre saklanır: geçiş geri alınırsa çalışan
+ * sunucu en geç bu süre sonunda alanı göndermeyi bırakır.
+ */
+const REPEAT_TTL_MS = 60_000;
+let repeatSeenAt = 0;
 async function hasRepeat(ctx: OrgContext): Promise<boolean> {
-  if (repeatReady) return true;
+  if (repeatSeenAt && Date.now() - repeatSeenAt < REPEAT_TTL_MS) return true;
   const { error } = await ctx.supabase.from('tasks').select('repeat_rule').limit(1);
-  repeatReady = !error;
-  return repeatReady;
+  repeatSeenAt = error ? 0 : Date.now();
+  return !error;
 }
 
 export async function getTaskAccess(ctx: OrgContext): Promise<TaskAccess> {

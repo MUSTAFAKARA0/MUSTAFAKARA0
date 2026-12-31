@@ -73,7 +73,7 @@ function sahteCtx(eski) {
 }
 
 describe('tekrar sütunları olmayan veritabanı', () => {
-  // Sıra önemli: sütunlar bir kez görülünce yeniden sorulmaz
+  // Sıra önemli: sütunlar görülünce yanıt kısa süre saklanır
   test('liste onlarsız okunur, düzenleyici alanı gizler', async () => {
     const { getTaskAccess, listTasks } = await import('../../src/modules/crm/tasks.ts');
     const { ctx, secilen } = sahteCtx(true);
@@ -90,6 +90,14 @@ describe('tekrar sütunları olmayan veritabanı', () => {
     const r = await listTasks(ctx, {});
     assert.deepEqual([r.tasks[0].repeat, r.tasks[0].repeatUntil], ['monthly', '2027-12-31']);
     assert.equal((await getTaskAccess(ctx)).actor.repeat, true);
+  });
+  test('geçiş geri alınınca çalışan sunucu alanı bir dakika içinde gizler', async (t) => {
+    const { getTaskAccess } = await import('../../src/modules/crm/tasks.ts');
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120_000 });
+    assert.equal((await getTaskAccess(sahteCtx(false).ctx)).actor.repeat, true);
+    t.mock.timers.tick(61_000);
+    assert.equal((await getTaskAccess(sahteCtx(true).ctx)).actor.repeat, false);
+    assert.equal((await getTaskAccess(sahteCtx(false).ctx)).actor.repeat, true);
   });
 });
 
