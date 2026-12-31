@@ -223,7 +223,13 @@ test('SURF-10: dosya uzantısı hilesiyle (ör. /platform/x.png) proxy ve yüzey
     }
   }
   // İç kiracı rotası uzantıyla da kapalı
-  expect((await raw(tenantHost(), `/t/e2esf-${RUN}/x.png`)).status).toBe(404);
+  for (const p of [`/t/e2esf-${RUN}/x.png`, `/t/e2esf-${RUN}`, '/t/_/iletisim', '/t']) {
+    const res = await raw(tenantHost(), p);
+    expect([res.status, res.location], p).toEqual([307, '/']);
+    expect(res.body, p).not.toContain('<html');
+  }
+  // Aynı sayfaların dış adresi yönlendirilmeden açılır
+  expect((await raw(tenantHost(), '/iletisim')).status).toBe(200);
   // KARAY adresinde KARAY görselleri sunulmaya devam eder
   expect((await raw(`localhost:${PORT}`, '/karay/og-karays.png')).status).toBe(200);
 });

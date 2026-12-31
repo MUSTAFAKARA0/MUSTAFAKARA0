@@ -232,10 +232,9 @@ export async function requireTenant(rawKey: string): Promise<Tenant> {
   return tenant;
 }
 
-/** Bulunulan alan adının kiracı anahtarı (proxy'nin hesapladığı değer; istemci başlığı proxy'de silinir) */
+/** Bulunulan alan adının kiracı anahtarı: proxy ile aynı fonksiyon ve yapılandırmayla, yalnız Host başlığından */
 export async function getTenantKeyFromRequest(): Promise<string> {
-  const h = await headers();
-  const key = h.get('x-tenant-key') ?? tenantKeyForHost(h.get('x-forwarded-host') ?? h.get('host'), tenantHostConfig());
+  const key = tenantKeyForHost((await headers()).get('host'), tenantHostConfig());
   // Varsayılan kiracı anahtarı gerçek slug'a çözülür (oturum bağlamı ofisi adresine göre seçer)
   return key === DEFAULT_TENANT_KEY ? ((await defaultTenantSlug()) ?? key) : key;
 }
