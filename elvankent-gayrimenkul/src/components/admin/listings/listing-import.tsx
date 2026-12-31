@@ -99,7 +99,7 @@ export function ListingImport({ siteOnly }: { siteOnly: boolean }) {
   const ready = Boolean(preview && counts && counts.yeni > 0 && !preview.blocked.length && (counts.hata === 0 || skipErrors));
 
   return (
-    <div className="grid max-w-4xl gap-6">
+    <div className="grid max-w-4xl grid-cols-1 gap-6">
       {done && (
         <div ref={doneRef} tabIndex={-1} role="status" data-testid="import-done" className="rounded-2xl border border-border bg-success-soft p-5 outline-none">
           <p className="flex items-center gap-2 text-[15.5px] font-bold text-success">

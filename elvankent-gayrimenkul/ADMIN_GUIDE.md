@@ -94,6 +94,12 @@ Son 7, 30 ya da 90 günün özeti: aktif ilan, görüntülenme, talep ve randevu
 6. **SEO:** arama önizlemesi, başlık, meta açıklama, ilan adresi, paylaşım görseli.
 7. **Yayınlama:** kontrol listesi, **Yayınla / Onaya gönder / Satıldı olarak işaretle / Kiralandı olarak işaretle / Arşivle**, vitrin seçenekleri, QR kod (PNG ve baskı için SVG), PDF broşür, performans, fiyat ve işlem geçmişi.
 
+Yayın için gerekenler: başlık (en az 10 karakter), açıklama (en az 50 karakter), fiyat, il ve ilçe, en az bir fotoğraf.
+
+Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilana uyan müşterileri gösterir (Profesyonel ve Kurumsal).
+
+**Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
+
 ### Excel'den ilan alma
 
 Elinizdeki ilan listesini tek seferde panele alırsınız: **İlanlar › Excel'den al** (ilan ekleyebilen herkes).
@@ -105,12 +111,6 @@ Elinizdeki ilan listesini tek seferde panele alırsınız: **İlanlar › Excel'
 İlanlar **taslak** gelir; fotoğraflarını ekleyip yayınlarsınız. Taslaklar da paketinizin ilan sınırına sayılır; sınır aşılıyorsa hiçbiri eklenmez. Portföy numarası aynı kalan ilan yeniden eklenmez, var olan ilan değişmez: aynı dosyayı güvenle yeniden yükleyebilirsiniz. Panele elle girilmiş ilanlar portföy numarasıyla tanınmaz; başlığı ve fiyatı aynıysa yalnız uyarı çıkar.
 
 Müşteri ve mal sahibi bilgisi alınmaz: bu bilgileri dosyaya yazmayın. Tanınmayan sütunlar okunmaz, açık adreste telefon ya da e-posta varsa satır hatalıdır. Yüklenen dosya saklanmaz.
-
-Yayın için gerekenler: başlık (en az 10 karakter), açıklama (en az 50 karakter), fiyat, il ve ilçe, en az bir fotoğraf.
-
-Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilana uyan müşterileri gösterir (Profesyonel ve Kurumsal).
-
-**Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
 
 ## Müşteri ilişkileri
 
