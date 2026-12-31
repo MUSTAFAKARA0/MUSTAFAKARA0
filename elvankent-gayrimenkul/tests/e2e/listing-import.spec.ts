@@ -188,6 +188,8 @@ test('LI-06 telefonda onay hatası görünür alanda', async ({ page }) => {
   const file = book(...Array.from({ length: 40 }, (_, i) => ilanSatiri(`H-${i}`)));
   await upload(page, 'uzun.xlsx', file);
   const approve = page.getByRole('button', { name: '40 ilanı taslak olarak ekle' });
+  // Önizleme gelmeden aşağıdaki kesinti kurulursa onay değil, önizleme isteği kesilir
+  await expect(approve).toBeEnabled();
   const alert = page.locator('main').getByRole('alert');
   for (const [answer, text] of [
     [null, /Sunucuya ulaşılamadı.*dosyayı yeniden yükleyin/],
