@@ -300,25 +300,45 @@ const HOME_FIELDS: readonly FieldSpec[] = [
   ['ctaHref', 'Düğme bağlantısı', link],
 ];
 
+const NAME_WORDS = 5;
+const NAME_LIMIT = 40;
+
+/** Metin bölümü başlığıyla, başlığı yoksa metninin ilk sözcükleriyle anılır */
 function homeName(s: HomeSectionConfig) {
   const name = HOME_SECTION_NAMES[s.type];
-  return s.type === 'text' && s.title ? `${name}: ${s.title}` : name;
+  if (s.type !== 'text') return name;
+  if (s.title) return `${name}: ${s.title}`;
+  const content = squeeze(s.body ?? s.description ?? s.eyebrow ?? '');
+  if (!content) return name;
+  const start = content.split(' ').slice(0, NAME_WORDS).join(' ');
+  const short = start.slice(0, safeCut(start, NAME_LIMIT));
+  return `${name}: ${quoted(`${short}${short.length < content.length ? '…' : ''}`)}`;
+}
+
+/** Listelenen her bölümün adı; aynı ad birden çok bölümdeyse sırası eklenir */
+function homeNames(b: HomeSectionConfig[], removed: HomeSectionConfig[], a: HomeSectionConfig[]) {
+  const count = new Map<string, number>();
+  for (const s of [...b, ...removed]) count.set(homeName(s), (count.get(homeName(s)) ?? 0) + 1);
+  const named = (s: HomeSectionConfig, place: string) => ((count.get(homeName(s)) ?? 0) > 1 ? `${homeName(s)} (${place})` : homeName(s));
+  return new Map([...b.map((s, i) => [s, named(s, `${i + 1}. sırada`)] as const), ...removed.map((s) => [s, named(s, `eski sürümde ${a.indexOf(s) + 1}. sırada`)] as const)]);
 }
 
 function diffHome(out: Collector, a: HomeSectionConfig[], b: HomeSectionConfig[]) {
   const content = (s: HomeSectionConfig) => clip([s.title, s.description, s.body].filter(Boolean).join('\n') || undefined);
   const list = matchList(a, b, (s) => (s.type === 'text' ? null : s.type));
+  const names = homeNames(b, list.removed, a);
+  const name = (s: HomeSectionConfig) => names.get(s) ?? homeName(s);
   // Yeni sürümdeki sırayla; silinenler sonda
   for (const s of b) {
-    if (list.added.includes(s)) out.add(HOME_PAGE, homeName(s), { kind: 'added', what: 'Bölüm', after: content(s), ...(s.enabled ? {} : { note: 'Bölüm gizli olarak eklendi.' }) });
+    if (list.added.includes(s)) out.add(HOME_PAGE, name(s), { kind: 'added', what: 'Bölüm', after: content(s), ...(s.enabled ? {} : { note: 'Bölüm gizli olarak eklendi.' }) });
     const c = list.common.find((x) => x.after.item === s);
     if (!c) continue;
-    if (c.moved) out.add(HOME_PAGE, homeName(s), moved('Bölüm', c.before.at, c.after.at));
+    if (c.moved) out.add(HOME_PAGE, name(s), moved('Bölüm', c.before.at, c.after.at));
     // Bölümün türü değiştiyse (aynı kimlik, başka içerik) bunu da söyle
-    if (c.before.item.type !== s.type) out.add(HOME_PAGE, homeName(s), valueChange('Bölüm türü', HOME_SECTION_NAMES[c.before.item.type], HOME_SECTION_NAMES[s.type]));
-    out.fields(HOME_PAGE, homeName(s), HOME_FIELDS, c.before.item, s);
+    if (c.before.item.type !== s.type) out.add(HOME_PAGE, name(s), valueChange('Bölüm türü', HOME_SECTION_NAMES[c.before.item.type], HOME_SECTION_NAMES[s.type]));
+    out.fields(HOME_PAGE, name(s), HOME_FIELDS, c.before.item, s);
   }
-  for (const s of list.removed) out.add(HOME_PAGE, homeName(s), { kind: 'removed', what: 'Bölüm', before: content(s) });
+  for (const s of list.removed) out.add(HOME_PAGE, name(s), { kind: 'removed', what: 'Bölüm', before: content(s) });
 }
 
 // --------------------------------------------------------------------------- Menü ve alt bölüm

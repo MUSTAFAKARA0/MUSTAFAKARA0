@@ -59,6 +59,21 @@ describe('SF-01: ne değişti', () => {
     assert.deepEqual(d.pages[0].sections.map((x) => x.name), ['Karşılama alanı (arama)', 'Metin bölümü: Biz', 'Blog / Rehber']);
   });
 
+  test('aynı adlı ve başlıksız metin bölümleri ayırt edilir', () => {
+    const at = (a, b) => rows(diff({ home: home(...a) }, { home: home(...b) })).map((c) => `${c.at} › ${c.what}`);
+    const biz = (id, body) => sec(id, 'text', { title: 'Biz', body });
+    assert.deepEqual(at([sec('hero', 'hero'), biz('t1', 'a'), biz('t2', 'b')], [sec('hero', 'hero'), biz('t1', 'a1'), biz('t2', 'b1')]), [
+      'Ana sayfa › Metin bölümü: Biz (2. sırada) › Metin',
+      'Ana sayfa › Metin bölümü: Biz (3. sırada) › Metin',
+    ]);
+    // Silinen ile aynı adlı eklenen bölüm de karışmaz
+    assert.deepEqual(at([biz('t1', 'a')], [biz('t2', 'b')]), ['Ana sayfa › Metin bölümü: Biz (1. sırada) › Bölüm', 'Ana sayfa › Metin bölümü: Biz (eski sürümde 1. sırada) › Bölüm']);
+    // Başlıksız bölüm metninin ilk sözcükleriyle anılır; metni de yoksa sırasıyla
+    const [x, y] = [sec('x', 'text', { body: 'Hafta sonu\nda açığız, bekleriz efendim, buyurun' }), sec('y', 'text', { description: 'Kısa' })];
+    assert.deepEqual(at([x, y], [y, x]), ['Ana sayfa › Metin bölümü: “Hafta sonu da açığız, bekleriz…” › Bölüm']);
+    assert.deepEqual(at([sec('x', 'text'), sec('y', 'text')], [sec('x', 'text'), sec('y', 'text', { enabled: false })]), ['Ana sayfa › Metin bölümü (2. sırada) › Görünürlük']);
+  });
+
   test('sayfa ayarı kendi sayfasının altında; menü, alt bölüm ve üst bölüm "Bütün sayfalar" altında', () => {
     assert.deepEqual(only({}, { pages: { hakkimizda: { visible: false } } }), { at: 'Hakkımızda › Sayfa ayarları', kind: 'changed', what: 'Görünürlük', before: 'Görünüyor', after: 'Gizli' });
     assert.equal(only({}, { pages: { blog: { visible: true, seoTitle: 'Rehber' } } }).at, 'Blog / Rehber › Google ve paylaşım görünümü');
@@ -136,9 +151,21 @@ describe('SF-04: marka', () => {
   test('taslaktaki bekleyen marka değişikliği yayındakiyle karşılaştırılır; boşaltılamayan alan boş sayılmaz', () => {
     const d = rows(diffSiteVersions(currentSnapshot({}, SETTINGS), currentSnapshot({ brand: { phone: '0312 111 11 11', hero_title: 'Merhaba', display_name: '' } }, SETTINGS)));
     assert.deepEqual(d, [
-      { at: 'Ana sayfa › Karşılama alanı (arama)', kind: 'added', what: 'Başlık', after: 'Merhaba' },
+      { at: 'Ana sayfa › Karşılama alanı (arama)', kind: 'added', what: 'Ana sayfa başlığı (site ayarı)', after: 'Merhaba' },
       { at: 'Bütün sayfalar › İletişim bilgileri', kind: 'changed', what: 'Telefon', before: '0312 000 00 00', after: '0312 111 11 11' },
     ]);
+  });
+
+  test('ofis ayarındaki başlık ile karşılama bölümünün kendi başlığı ayrı adla yazılır; bölümünki öncelikliyse söylenir', () => {
+    const v = (brand, own) => ({ brand: { ...BRAND, ...brand }, home: home(sec('hero', 'hero', own)) });
+    const both = rows(diff(v({ hero_title: 'x', hero_subtitle: 'k' }, { title: 'q' }), v({ hero_title: 'y', hero_subtitle: 'm' }, { title: 'z' })));
+    assert.deepEqual(both.map((c) => [c.what, c.before, c.after, c.note]), [
+      ['Ana sayfa başlığı (site ayarı)', 'x', 'y', 'Karşılama alanında bu değil, bölümün kendi başlığı gösterilir.'],
+      ['Ana sayfa alt başlığı (site ayarı)', 'k', 'm', undefined],
+      ['Başlık', 'q', 'z', undefined],
+    ]);
+    const sub = only(v({ hero_subtitle: 'k' }, { description: 'd' }), v({ hero_subtitle: 'm' }, { description: 'd' }));
+    assert.equal(sub.note, 'Karşılama alanında bu değil, bölümün kendi açıklaması gösterilir.');
   });
 
   test('görsel, konum ve doğrulama kodu yalnız "değişti" der; iki koordinat tek satırdır', () => {
