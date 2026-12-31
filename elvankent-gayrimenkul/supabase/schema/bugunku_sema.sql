@@ -3,7 +3,7 @@
 --
 -- Taze kurulumdan üretildi: npm run db:sema. Veri içermez.
 -- Kaynak: 95 dosya (supabase/migrations: 31, supabase/pending: 64); sonuncusu 20270626000001_demand_radar_list.sql
--- Kaynak özeti (sha256): 8e1826bd9a6806f03af3d80a17f0d3225d2d650125e3974a87fb9f0d050900af
+-- Kaynak özeti (sha256): 64b0ebdc846e2bd70b0d475a7300ceef0ae5987cea99545ccb5b48f89d194947
 -- Sayılar: 91 tablo, 336 işlev, 159 güvenlik kuralı, 180 tetikleyici
 --
 -- Bir işlev ya da tablonun bugünkü hâlini burada arayın ("CREATE FUNCTION public.ad"). Değişiklik yeni bir supabase/pending
@@ -3908,6 +3908,7 @@ $$;
 CREATE FUNCTION public.crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text DEFAULT NULL::text, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date, p_limit integer DEFAULT 25, p_offset integer DEFAULT 0) RETURNS jsonb
     LANGUAGE plpgsql STABLE
     SET search_path TO ''
+    SET plan_cache_mode TO 'force_custom_plan'
     AS $_$
 declare
   f record;

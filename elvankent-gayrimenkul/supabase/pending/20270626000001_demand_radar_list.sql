@@ -27,6 +27,7 @@
 --     müşteri listesinde zaten görebildiği kayıtlar dışında bir şey döndürmez.
 --
 -- Ölçek: karşılanmamış hücrelerde crm_radar_gap ile aynı iki yol ve aynı sınırlar (aşılırsa too_broad).
+-- plan_cache_mode: kriter başına eşleme (_crm_match_pairs) genel plana geçerse her kriterde bütün ofisi tarar; çağrı boyunca özel plan zorlanır.
 --
 -- Tekrar çalıştırılabilir.
 --
@@ -41,6 +42,7 @@ language plpgsql
 stable
 security invoker
 set search_path = ''
+set plan_cache_mode = 'force_custom_plan'
 as $$
 declare
   f record;

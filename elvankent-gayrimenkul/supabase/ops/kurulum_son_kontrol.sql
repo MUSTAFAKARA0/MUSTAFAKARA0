@@ -117,7 +117,7 @@ with beklenen(ozet, tur, ad) as (
   ('4f231631d675ed281535270ceb92c216', 'işlev', 'crm_pool_org_ids()'),
   ('eaf361e27d9f0e07cd6bb3b44659257e', 'işlev', 'crm_purge_customer(p_customer uuid, p_confirm text)'),
   ('9c6700ee2e7ef1651bb37bbb0be775ba', 'işlev', 'crm_radar(p_org uuid, p_filters jsonb)'),
-  ('3284ab42483bf4ae244edcc494ce521c', 'işlev', 'crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer)'),
+  ('793759d740804cdf05e0f4b68c387d29', 'işlev', 'crm_radar_customers(p_org uuid, p_filters jsonb, p_cell text, p_from date, p_to date, p_limit integer, p_offset integer)'),
   ('66b86ee3c8bf81a3249b38ac58bb9a3d', 'işlev', 'crm_radar_gap(p_org uuid, p_filters jsonb)'),
   ('a47b355778b92a42f6bf964181ba263a', 'işlev', 'crm_radar_trend(p_org uuid, p_from date, p_to date, p_as_of timestamp with time zone, p_filters jsonb)'),
   ('48e1c84c73e1a054f24056c8ef89419b', 'işlev', 'crm_reorder_stages(p_org uuid, p_ids uuid[])'),

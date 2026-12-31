@@ -172,7 +172,7 @@ Başlangıç paketinde pano yoktur; aşamayı talep sayfasından değiştirirsin
 
 1. **Analitik > Talep Radar**'da filtreleri seçin ve altı çizili bir **sayıya** (ya da özet kartına) dokunun. Bölge **adına** dokunmak ise bir alt bölgeye iner.
 2. Açılan listede seçiminiz üstte yazar; altında o sayıyı oluşturan müşteriler sıralanır. Satıra dokununca müşteri kartı açılır.
-3. Tarayıcının geri tuşu ya da **Talep Radar'a dön** sizi aynı filtrelerle geri götürür. Sayfanın adresini kaydedebilir ya da ekip arkadaşınıza gönderebilirsiniz.
+3. Tarayıcının geri tuşu ya da **Talep Radar'a dön** sizi aynı filtreler ve dönemle geri götürür. Sayfanın adresini kaydedebilir ya da ekip arkadaşınıza gönderebilirsiniz.
 
 Bilmeniz gerekenler:
 

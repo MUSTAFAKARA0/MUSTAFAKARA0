@@ -6,6 +6,7 @@
  *
  *   DL-01  sahip: ekrandaki HER görünür hücre (üst kart, bölge, üst bölge, konumsuz kovalar, profil) = liste; 8 ayrı süzgeç
  *   DL-02  yönetici: karşılanmamış talep (üst kart ve bölge) = liste; il, ilçe ve mahalle düzeyi
+ *   DL-02b sahip ve danışman: büyük ofiste ön süzgeçli yol (meta.path = prefilter) da aynı sayıyı ve listeyi verir
  *   DL-03  sahip: eğilim (dönem toplamı ve her kova; haftalık ve aylık) = liste
  *   DL-04  danışman own / own_pool / all: kendi Radar'ı = kendi listesi; listedeki her müşteri müşteri tablosunda da görünür,
  *          yetkisi dışındaki müşterinin kimliği hiçbir hücrede dönmez
@@ -13,7 +14,7 @@
  *   DL-06  sayfalama: sayfalar birleşince toplam kadar tekil kimlik; sıra yeni kayıt önce; geçersiz sayfa reddedilir
  *   DL-07  başka ofis, editör ve ziyaretçi reddedilir; Başlangıç feature_unavailable; başka ofisin bölgesi kendi kayıtlarını verir
  *   DL-08  geçersiz hücre invalid_filter; boş hücre (varlık yoklaması) null; çıktıda yalnız total ve ids
- *   DL-09  katalog: invoker, stable, boş search_path; anon / PUBLIC çalıştıramaz
+ *   DL-09  katalog: invoker, stable, boş search_path, özel plan ayarı; anon / PUBLIC çalıştıramaz
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -301,6 +302,83 @@ describe('DL Talep Radar sayısı = müşteri listesi', () => {
     assert.ok(shown >= 12, `karşılaştırılan görünür hücre: ${shown}`);
   });
 
+  test('DL-02b karşılanmamış talep: büyük ofisin ön süzgeçli yolu', async (t) => {
+    if (skip) return t.skip(skip);
+    const org = await makeOrg('buyuk', { owner: 'owner', agent: 'agent' });
+    assert.ifError((await service.from('crm_settings').update({ agent_scope: 'own' }).eq('organization_id', org.id)).error);
+    // Tek işlemde kurulur, gerçek kullanıcı yetkisiyle okunur, geri alınır. 1600 uzak müşteri × 1202 ilan tam yol sınırını aşar;
+    // D1'de 60 (3'te 1'inin bütçesi 3 M ilana yeter), D2'de 24 müşteri (ilan 9 M, kimsenin bütçesi yetmez). Yarısı danışmanın.
+    const stats = 'analyze public.customers, public.search_criteria, public.search_criteria_locations, public.properties;';
+    const seed = `
+      create temp table dl_buyuk on commit drop as
+        select g, gen_random_uuid() as cu, gen_random_uuid() as cr, case when g % 2 = 0 then '${org.u.agent.id}'::uuid end as who,
+               case when g <= 60 then ${tax.d1} when g <= 84 then ${tax.d2} end as d, case when g % 3 = 0 then 3500000 else 2200000 end as bmax
+          from generate_series(1, 1684) g;
+      insert into public.customers (id, organization_id, full_name, phone, assigned_to, created_at)
+        select cu, '${org.id}', 'Büyük Kişi ' || g, '0555 77' || lpad(g::text, 5, '0'), who, now() - interval '90 days' from dl_buyuk;
+      insert into public.search_criteria (id, organization_id, customer_id, title, listing_type, category, location_any, budget_max, currency, status, source)
+        select cr, '${org.id}', cu, 'Büyük liste', 'sale', 'konut', false, bmax, 'TRY', 'active', 'panel' from dl_buyuk;
+      insert into public.search_criteria_locations (criteria_id, organization_id, city_id, district_id)
+        select cr, '${org.id}', case when d is null then ${tax.city2} else ${tax.city} end, d from dl_buyuk;
+      insert into public.properties (id, organization_id, slug, title, reference_no, listing_type, category, property_type_id, status, price, currency,
+          city_id, district_id, gross_m2, room_count, living_room_count, published_at)
+        select gen_random_uuid(), '${org.id}', 'dlb-${RUN}-' || g, 'Büyük ofis ilanı', 'DLB-2026-' || lpad(g::text, 5, '0'), 'sale', 'konut', 1, 'published', case when g = 2 then 9000000 else 3000000 end, 'TRY',
+               case when g <= 2 then ${tax.city} else ${tax.city2} end,
+               case g when 1 then ${tax.d1} when 2 then ${tax.d2} else (select id from public.districts where city_id = ${tax.city2} order by id limit 1) end,
+               120, 3, 1, now()
+          from generate_series(1, 1202) g;
+      ${stats}`;
+    const filters = [{ city_id: tax.city }, { city_id: tax.city, district_id: tax.d1 }, { city_id: tax.city, district_id: tax.d2 }];
+    // Genel plan zorlanır: kriter başına eşleme genel planla her kriterde bütün ofisi tarar ve API süre sınırını (8 sn) aşar; liste
+    // fonksiyonu kendi ayarıyla (plan_cache_mode) bundan etkilenmemelidir. Sayılar ayrı okunur, bu kıyas onların planını sınamaz.
+    const read = (user) => `
+      select set_config('request.jwt.claims', '{"sub":"${user.id}","role":"authenticated","aal":"aal1"}', true) \\g /dev/null
+      set local role authenticated;
+      ${filters
+        .map((f) => {
+          const pf = `'${JSON.stringify({ listing_type: 'sale', ...f })}'`;
+          const cells = ['karsilanmamis', 'etkin', ...(f.district_id ? [] : [tax.d1, tax.d2].flatMap((d) => [`bolge_karsilanmamis:${d}`, `bolge:${d}`]))];
+          return `set local plan_cache_mode = 'force_custom_plan';
+            select jsonb_build_object('gap', public.crm_radar_gap('${org.id}', ${pf}))::text;
+            set local plan_cache_mode = 'force_generic_plan';
+            ${cells.map((c) => `select jsonb_build_object('${c}', public.crm_radar_customers(p_org => '${org.id}', p_filters => ${pf}, p_cell => '${c}', p_limit => 100))::text;`).join('\n')}`;
+        })
+        .join('\n')}
+      reset role;`;
+    const lines = (await psql(`begin; set local session_replication_role = replica; ${seed} set local statement_timeout = '8s'; ${read(org.u.owner)} ${read(org.u.agent)} rollback; ${stats}`))
+      .split('\n')
+      .filter((l) => l.startsWith('{'))
+      .map((l) => JSON.parse(l));
+    // Her sayı satırını kendi listeleri izler
+    const out = [];
+    for (const l of lines) {
+      if (l.gap) out.push({ gap: l.gap, list: {} });
+      else Object.assign(out.at(-1).list, l);
+    }
+    assert.equal(out.length, filters.length * 2);
+    // [il geneli, D1, D2] karşılanmamış / etkin; elle hesap: D1'de 60 kişiden 20'si (danışmanda 30'dan 10'u) eşleşir, D2'de kimse
+    for (const [who, base, want] of [['sahip', 0, [[64, 84], [40, 60], [24, 24]]], ['danışman', filters.length, [[32, 42], [20, 30], [12, 12]]]]) {
+      filters.forEach((f, i) => {
+        const { gap, list: got } = out[base + i];
+        const where = `${who} ${JSON.stringify(f)}`;
+        assert.equal(gap.meta.path, 'prefilter', where);
+        assert.deepEqual([gap.totals.unmet.customers, gap.totals.active.customers], want[i], where);
+        const pairs = [['karsilanmamis', gap.totals.unmet], ['etkin', gap.totals.active]];
+        if (!f.district_id)
+          for (const [d, w] of [[tax.d1, want[1]], [tax.d2, want[2]]]) {
+            const r = gap.regions.find((x) => x.id === d);
+            assert.deepEqual([r.unmet.customers, r.demand.customers], w, `${where} bölge`);
+            pairs.push([`bolge_karsilanmamis:${d}`, r.unmet], [`bolge:${d}`, r.demand]);
+          }
+        for (const [cell, c] of pairs) {
+          assert.equal(got[cell].total, c.customers, `${where} ${cell}`);
+          assert.equal(new Set(got[cell].ids).size, c.customers, `${where} ${cell}: tekil kimlik`);
+        }
+        assert.ok(got.karsilanmamis.ids.every((id) => got.etkin.ids.includes(id)), `${where}: karşılanmamış ⊂ etkin`);
+      });
+    }
+  });
+
   test('DL-03 sahip: eğilim', async (t) => {
     if (skip) return t.skip(skip);
     let shown = 0;
@@ -424,7 +502,7 @@ describe('DL yetki', () => {
     assert.equal(
       await psql(`select p.prosecdef, p.provolatile, array_to_string(p.proconfig, ','), has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute'),
         exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'crm_radar_customers'`),
-      'f|s|search_path=""|f|t|f',
+      'f|s|search_path="",plan_cache_mode=force_custom_plan|f|t|f',
     );
   });
 });
