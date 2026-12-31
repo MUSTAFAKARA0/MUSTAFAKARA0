@@ -1303,7 +1303,9 @@
  ],
  "src/modules/notifications/auth-emails.ts": [
   "PasswordResetReason",
+  "buildPasswordChangedEmail",
   "buildPasswordResetEmail",
+  "notifyPasswordChanged",
   "sendPasswordResetEmail"
  ],
  "src/modules/notifications/demo-guard.ts": [
