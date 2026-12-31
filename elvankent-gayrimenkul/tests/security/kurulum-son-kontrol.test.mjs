@@ -31,8 +31,8 @@ describe('Kurulum son kontrolü', { skip }, () => {
   });
 
   test('SK-03 yetki farkı adıyla görünür', () => {
-    const s = kontrol('grant usage on sequence public.neighborhood_aliases_id_seq to anon', 'grant truncate on table public.posts to authenticated');
-    assert.deepEqual(s.filter((x) => x[0] === '4').map((x) => [x[1], x[2]]).sort(), [['sıra: neighborhood_aliases_id_seq', 'FARKLI'], ['tablo yetkisi: posts · authenticated truncate', 'FAZLA']]);
+    const s = kontrol('grant usage on sequence public.audit_logs_id_seq to anon', 'grant truncate on table public.posts to authenticated');
+    assert.deepEqual(s.filter((x) => x[0] === '4').map((x) => [x[1], x[2]]).sort(), [['sıra: audit_logs_id_seq', 'FARKLI'], ['tablo yetkisi: posts · authenticated truncate', 'FAZLA']]);
     assert.match(s[0][2], /^HATA: 2 fark/);
   });
 });
