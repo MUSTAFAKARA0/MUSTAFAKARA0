@@ -34,7 +34,8 @@ export function RevisionList({
       {rows.map((r) => (
         <li key={r.version} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
           <span className="numeric flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-[13px] font-bold">v{r.version}</span>
-          <div className="min-w-0 flex-1">
+          {/* Telefonda düğmeler alt satıra iner; not ve "Yayında" rozeti daralmaz */}
+          <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
             <p className="truncate text-[14px] font-semibold">
               {r.note || 'Not eklenmemiş'}
               {r.version === currentVersion && (

@@ -54,6 +54,11 @@ describe('SF-01: ne değişti', () => {
     assert.deepEqual([hidden.what, hidden.before, hidden.after], ['Görünürlük', 'Görünüyor', 'Gizli']);
   });
 
+  test('ana sayfa bölümleri yeni sürümdeki sırayla, silinenler sonda', () => {
+    const d = diff({ home: home(sec('blog', 'blog'), sec('hero', 'hero')) }, { home: home(sec('hero', 'hero', { title: 'Merhaba' }), sec('t', 'text', { title: 'Biz' })) });
+    assert.deepEqual(d.pages[0].sections.map((x) => x.name), ['Karşılama alanı (arama)', 'Metin bölümü: Biz', 'Blog / Rehber']);
+  });
+
   test('sayfa ayarı kendi sayfasının altında; menü, alt bölüm ve üst bölüm "Bütün sayfalar" altında', () => {
     assert.deepEqual(only({}, { pages: { hakkimizda: { visible: false } } }), { at: 'Hakkımızda › Sayfa ayarları', kind: 'changed', what: 'Görünürlük', before: 'Görünüyor', after: 'Gizli' });
     assert.equal(only({}, { pages: { blog: { visible: true, seoTitle: 'Rehber' } } }).at, 'Blog / Rehber › Google ve paylaşım görünümü');
@@ -275,7 +280,7 @@ describe('SF-08: adlar ve ekran', () => {
 
   test('değerler metin olarak basılır; yeni sunucu işlemi yok', () => {
     const ui = read('src/components/site-editor/revision-compare.tsx');
-    assert.doesNotMatch(ui, /dangerouslySetInnerHTML|'use client'|<form[^>]*action=\{[^b]/);
+    assert.doesNotMatch(ui, /dangerouslySetInnerHTML|'use client'|<form[^>]*action=\{\w*[aA]ction/);
     assert.doesNotMatch(read('src/site-editor/compare.ts'), /\.rpc\(|\.insert\(|\.update\(|\.delete\(|createServiceClient/);
   });
 });

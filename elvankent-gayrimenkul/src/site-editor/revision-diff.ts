@@ -257,14 +257,17 @@ function homeName(s: HomeSectionConfig) {
 function diffHome(out: Collector, a: HomeSectionConfig[], b: HomeSectionConfig[]) {
   const content = (s: HomeSectionConfig) => clip([s.title, s.description, s.body].filter(Boolean).join('\n') || undefined);
   const list = matchList(a, b, (s) => (s.type === 'text' ? null : s.type));
-  for (const s of list.removed) out.add(HOME_PAGE, homeName(s), { kind: 'removed', what: 'Bölüm', before: content(s) });
-  for (const s of list.added) out.add(HOME_PAGE, homeName(s), { kind: 'added', what: 'Bölüm', after: content(s), ...(s.enabled ? {} : { note: 'Bölüm gizli olarak eklendi.' }) });
-  for (const c of list.common) {
-    if (c.moved) out.add(HOME_PAGE, homeName(c.after.item), moved('Bölüm', c.before.at, c.after.at));
+  // Yeni sürümdeki sırayla; silinenler sonda
+  for (const s of b) {
+    if (list.added.includes(s)) out.add(HOME_PAGE, homeName(s), { kind: 'added', what: 'Bölüm', after: content(s), ...(s.enabled ? {} : { note: 'Bölüm gizli olarak eklendi.' }) });
+    const c = list.common.find((x) => x.after.item === s);
+    if (!c) continue;
+    if (c.moved) out.add(HOME_PAGE, homeName(s), moved('Bölüm', c.before.at, c.after.at));
     // Bölümün türü değiştiyse (aynı kimlik, başka içerik) bunu da söyle
-    if (c.before.item.type !== c.after.item.type) out.add(HOME_PAGE, homeName(c.after.item), valueChange('Bölüm türü', HOME_SECTION_NAMES[c.before.item.type], HOME_SECTION_NAMES[c.after.item.type]));
-    out.fields(HOME_PAGE, homeName(c.after.item), HOME_FIELDS, c.before.item, c.after.item);
+    if (c.before.item.type !== s.type) out.add(HOME_PAGE, homeName(s), valueChange('Bölüm türü', HOME_SECTION_NAMES[c.before.item.type], HOME_SECTION_NAMES[s.type]));
+    out.fields(HOME_PAGE, homeName(s), HOME_FIELDS, c.before.item, s);
   }
+  for (const s of list.removed) out.add(HOME_PAGE, homeName(s), { kind: 'removed', what: 'Bölüm', before: content(s) });
 }
 
 // --------------------------------------------------------------------------- Menü ve alt bölüm

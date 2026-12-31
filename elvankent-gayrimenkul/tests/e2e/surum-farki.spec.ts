@@ -130,7 +130,7 @@ async function expectFirstToSecond(page: Page) {
   await expect(title).toContainText('Değişti');
   await expect(title.getByRole('definition')).toHaveText(['Eski karşılama', 'Yeni karşılama']);
   await expect(box.getByRole('heading', { name: 'Karşılama alanı (arama)' })).toBeVisible();
-  await expect(changes(page, '“İletişim” menü öğesi')).toContainText(/Taşındı.*3\. sıra.*1\. sıra/s);
+  await expect(changes(page, '“İletişim” menü öğesi')).toContainText(/Taşındı[^]*3\. sıra[^]*1\. sıra/);
   await expect(changes(page, 'Telefon').getByRole('definition')).toHaveText(['+903120000001', '+903120000002']);
   // Yazılan HTML çalışmaz, metin olarak okunur
   const added = box.locator('li').filter({ hasText: HTML });
@@ -207,7 +207,14 @@ test('SFE-04: telefon genişliğinde fark listesi yatay taşmaz', async ({ brows
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), q).toBeLessThanOrEqual(1);
   }
   await expect(changes(page, 'Telif yazısı')).toContainText(LONG);
-  await expect(page.getByRole('button', { name: 'Farkı göster' })).toBeInViewport();
+  // Düğmeye basınca sayfa başına değil sonuca gelinir
+  await page.getByRole('button', { name: 'Farkı göster' }).click();
+  await expect(page).toHaveURL(/#surum-karsilastirma$/);
+  await expect(result(page).getByRole('heading', { level: 3 })).toBeInViewport();
+  // Satırdaki düğmeler sürüm notunu ve "Yayında" rozetini kesmez
+  const live = page.getByTestId('site-revisions').getByText('Yayında', { exact: true });
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toBeInViewport({ ratio: 1 });
   if (process.env.SURUM_FARKI_SHOT) await page.screenshot({ path: process.env.SURUM_FARKI_SHOT, fullPage: true });
   await ctx.close();
 });

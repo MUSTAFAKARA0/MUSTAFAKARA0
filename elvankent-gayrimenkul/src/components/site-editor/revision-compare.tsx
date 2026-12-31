@@ -74,7 +74,7 @@ export async function RevisionCompare({
   return (
     <Panel id={PANEL_ID} title="Sürümleri karşılaştır" description="İki sürüm arasında hangi sayfada, hangi bölümde neyin değiştiğini gösterir. Yalnız bilgi verir; siteyi değiştirmez.">
       {/* key: adres değişince (Farkı gör) seçim kutuları da yeni seçimi gösterir */}
-      <form key={selected.join('-')} method="get" action={base} aria-label="Sürüm karşılaştırma" className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+      <form key={selected.join('-')} method="get" action={`${base}#${PANEL_ID}`} aria-label="Sürüm karşılaştırma" className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
         <Field label="Eski" htmlFor="surum-onceki">
           <Select id="surum-onceki" name="onceki" defaultValue={String(selected[0])}>
             {options(selected[0])}
