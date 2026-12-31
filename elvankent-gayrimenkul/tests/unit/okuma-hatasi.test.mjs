@@ -67,6 +67,7 @@ const REVIEWED_EMPTIED = {
   'modules/platform/design-access.ts selectableFamilies': 'yalnız eksik işlev: özellik kapalı görünür',
   'modules/platform/public-contact.ts': 'iletişim satırı çıkmaz',
   'modules/properties/admin-queries.ts listAdminProperties': 'yabancı para notu çıkmaz',
+  'modules/properties/listing-import.ts explainMissing': 'ilanlar yazıldı; eksik sayısı kullanıcıya uyarı olarak döner',
   'modules/properties/queries.ts countForeign': 'yabancı para notu çıkmaz, kayda yazılır',
   'modules/properties/queries.ts getSimilarProperties': 'benzer ilan bölümü çıkmaz, kayda yazılır',
   'platform/audit-write.ts writeSecurityEvent': 'yazma; false yazılmadı demektir',

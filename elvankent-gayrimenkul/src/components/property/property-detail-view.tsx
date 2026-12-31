@@ -10,6 +10,7 @@ import { DetailContactBars } from '@/components/property/detail-contact-bars';
 import { CopyReference } from '@/components/property/copy-reference';
 import { buildDetailSections, MIN_NAV_ITEMS } from '@/components/property/detail-nav-logic';
 import { DetailSectionNav } from '@/components/property/detail-section-nav';
+import { ListingEmbeds } from '@/components/property/listing-embeds';
 import { hasLocation, ListingLocation, type ListingAround } from '@/components/property/listing-location';
 import { DetailsTable, FeatureList, KeyFacts } from '@/components/property/property-facts';
 import { PropertyGrid } from '@/components/property/property-grid';
@@ -18,6 +19,7 @@ import { listingShareUrl, propertyWhatsappMessage, telHref, whatsappHref } from 
 import { formatDate, formatFee, formatListingPrice, formatPhoneDisplay, formatPrice } from '@/lib/format';
 import { areaParts } from '@/modules/properties/area';
 import { CATEGORY_LABELS, LISTING_TYPE_LABELS, LISTING_TYPE_TO_SLUG, STATUS_LABELS } from '@/modules/properties/constants';
+import { embedsTitle } from '@/modules/properties/embeds';
 import type { Parcel } from '@/modules/properties/parcel-rows';
 import { regionListingPath } from '@/modules/properties/routes';
 import type { PropertyCard, PropertyDetail } from '@/modules/properties/types';
@@ -64,7 +66,8 @@ export function PropertyDetailView({ tenant, p, parcel, similar, around, mode = 
   const available = p.status === 'published';
   const typePath = `/${LISTING_TYPE_TO_SLUG[p.listingType]}-${p.typeSlug}`;
   const hasMap = hasLocation(p);
-  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0 });
+  const embeds = embedsTitle(p.embeds);
+  const navItems = buildDetailSections({ description: Boolean(p.description), features: p.features.length > 0, map: hasMap, similar: similar.length > 0, embeds });
   const areaPath = p.citySlug && p.districtSlug ? regionListingPath(p.citySlug, p.districtSlug, p.neighborhoodSlug) : null;
 
   return (
@@ -190,6 +193,12 @@ export function PropertyDetailView({ tenant, p, parcel, similar, around, mode = 
               <p role="note" className="rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-warning">
                 <strong>Demo ilan:</strong> Bu ilan gerçek bir gayrimenkulü temsil etmez; sitenin nasıl göründüğünü göstermek için eklenmiştir.
               </p>
+            )}
+
+            {embeds && (
+              <Section id="video-tur" title={embeds}>
+                <ListingEmbeds items={p.embeds} title={p.title} />
+              </Section>
             )}
 
             {p.description && (

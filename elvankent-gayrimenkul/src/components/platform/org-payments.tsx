@@ -22,28 +22,19 @@ export async function OrgPaymentsPanel({
   orgId,
   subscriptionStatus,
   renewalAt,
-  extensionReady,
-  extensionTypeReady,
-  periodPathsReady,
 }: {
   session: SessionUser;
   orgId: string;
   /** platform_organizations: güncel abonelik (süper yönetici subscriptions tablosunu doğrudan okuyamaz; üye kuralı) */
   subscriptionStatus: string | null;
   renewalAt: string | null;
-  /** platform_extend_subscription (bekleyen migration PX) bu ortamda var mı */
-  extensionReady: boolean;
-  /** tür ve ödeme bilgisini yazan fonksiyon (bekleyen geçiş UT) bu ortamda var mı; yoksa uzatma kapalıdır */
-  extensionTypeReady: boolean;
-  /** havale iadesi (bekleyen geçiş IK) bu ortamda var mı; yoksa iade eklenemez */
-  periodPathsReady: boolean;
 }) {
   const [eventsRes, cancelRes, historyRes, refundsRes] = await Promise.all([
     readOrThrow(
       'Ödeme olayları',
       session.supabase
         .from('subscription_payment_events')
-        .select('*') // extension_type sütunu bekleyen geçişle gelir; adıyla istenirse sütun yokken sorgu düşer
+        .select('*')
         .eq('organization_id', orgId)
         .order('created_at', { ascending: false })
         .limit(50),
@@ -62,8 +53,8 @@ export async function OrgPaymentsPanel({
         .limit(500),
       { pendingSchema: true },
     ),
-    extensionTypeReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_extension_history', { p_org: orgId }) : null,
-    periodPathsReady && session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_refund_history', { p_org: orgId }) : null,
+    session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_extension_history', { p_org: orgId }) : null,
+    session.mfa.aal === 'aal2' ? session.supabase.rpc('platform_refund_history', { p_org: orgId }) : null,
   ]);
   const sub = subscriptionStatus && ['trialing', 'active', 'past_due'].includes(subscriptionStatus) ? { renewal_at: renewalAt } : null;
   const ready = !(eventsRes.error && MISSING.includes(eventsRes.error.code ?? ''));
@@ -91,23 +82,13 @@ export async function OrgPaymentsPanel({
             {sub?.renewal_at ? formatDate(sub.renewal_at) : sub ? 'yok (süresiz)' : '—'}
           </span>
         </p>
-        {!extensionReady ? (
-          <p data-testid="extension-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
-            Dönem uzatma bu ortamda kapalı (bekleyen veritabanı güncellemesi PX).
-          </p>
-        ) : !extensionTypeReady ? (
-          <p data-testid="extension-type-unavailable" className="rounded-xl bg-surface-muted px-4 py-3 text-[13.5px] text-muted-foreground">
-            Dönem uzatma şimdilik kapalı: uzatmanın türü, tutarı ve ödeme tarihi zorunlu, ama yazılacakları veritabanı güncellemesi (extension_type) henüz uygulanmadı. Eksik kayıt oluşmasın diye uzatma o güncellemeden sonra açılır.
-          </p>
-        ) : (
-          <ExtensionForm
-            orgId={orgId}
-            currentEnd={sub?.renewal_at ?? null}
-            canExtend={!!sub}
-            aal2={session.mfa.aal === 'aal2'}
-            pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
-          />
-        )}
+        <ExtensionForm
+          orgId={orgId}
+          currentEnd={sub?.renewal_at ?? null}
+          canExtend={!!sub}
+          aal2={session.mfa.aal === 'aal2'}
+          pastCancelledLabel={cancelledAt ? formatDate(cancelledAt) : null}
+        />
       </div>
       {(chains.length > 0 || historyRes?.error || refundsRes?.error || failed) && (
         <div className="border-t border-border pt-5">

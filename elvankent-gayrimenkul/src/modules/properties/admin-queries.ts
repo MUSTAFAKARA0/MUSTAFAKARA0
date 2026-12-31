@@ -270,6 +270,9 @@ export interface EditorProperty {
   /** Bekleyen geçişin sütunları (20270623000001): uygulanmamışsa satırda yoktur (undefined) */
   dues_currency?: CurrencyCode;
   deposit_currency?: CurrencyCode;
+  /** Bekleyen geçişin sütunları (20270624000001): uygulanmamışsa satırda yoktur (undefined) */
+  video_ref?: string | null;
+  tour_ref?: string | null;
   price_previous: number | null;
   price_dropped_at: string | null;
 }

@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
+import { settled, SIZES, violations } from '../support/erisilebilirlik';
 
 /**
  * Ofis sitesi, ofis paneli, konsol ve ilan broşürü: axe-core WCAG 2.2 A/AA (production build, 390 ve 1440 px).
@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
  *  AXE-03  İlan broşürü: özellik başlıklarının karşıtlığı, QR kodunun adı
  *  AXE-04  Ofis sitesi: ana sayfa, ilan listesi, ilan ayrıntısı, iletişim
  *  AXE-05  Ofis paneli: özet, ilanlar, talepler, müşteriler, görevler
+ *  Öteki panel, konsol ve site ekranları: ekran-okuyucu.spec.ts
  * "Görünen yazı erişilebilir adda geçmeli" kuralı (label-content-name-mismatch, 2.5.3) da açıktır. Yalnız okur; kayıt oluşturmaz.
  */
 const email = process.env.E2E_ADMIN_EMAIL;
@@ -19,21 +20,6 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 test.skip(!email || !password || !url || !serviceKey, 'E2E_ADMIN_* ve Supabase anahtarları tanımlı değil');
 const service = url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-
-const SIZES = [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-];
-
-/** Açılış hareketinde öğeler yarı saydamdır; ölçüm sonlu hareketler bitince yapılır */
-const settled = (page: Page) =>
-  page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
-
-/** İhlaller okunur özet olarak (boş dizi = ihlal yok) */
-async function violations(page: Page) {
-  const { violations: found } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  return found.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.html.slice(0, 120)}`));
-}
 
 async function login(page: Page, area: 'admin' | 'platform') {
   await page.goto(`/${area}/giris`);

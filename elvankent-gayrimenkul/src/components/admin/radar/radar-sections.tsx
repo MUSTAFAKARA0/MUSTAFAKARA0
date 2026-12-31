@@ -32,13 +32,18 @@ import {
   type RadarMapPoint,
   type RadarQuery,
 } from '@/modules/crm/radar-view';
+import { radarCellLinkable } from '@/modules/crm/radar-list';
 import { DemandMap } from './demand-map';
 
 /**
  * P5-2 · Talep Radar bölümleri (sunucu bileşenleri). Sayılar yalnız veritabanı çıktısından yazılır; bastırılmış hücre "<5 ·
- * yetersiz veri" metnidir ve hiçbir zaman bağlantı değildir. Sayının kapsamı liste süzgecinden farklı olduğu için sayı
- * hücreleri listeye bağlanmaz (yanlış süzgeçle farklı sayı gösteren bağlantı verilmez); bölge adı alt bölgeye iner.
+ * yetersiz veri" metnidir ve hiçbir zaman bağlantı değildir. Görünür sayı, onu oluşturan müşterilerin listesine gider (`list`;
+ * veritabanı fonksiyonu kurulu değilse verilmez, sayı bağlantısız kalır); bölge adı alt bölgeye iner.
  */
+
+/** Hücre adı → liste adresi; null: liste bu veritabanında yok */
+export type RadarListLink = ((cell: string) => string) | null;
+export const cardHref = (list: RadarListLink, cell: string, c: RadarCount) => (list && radarCellLinkable(c) ? list(cell) : undefined);
 
 const CATEGORY_LABELS: Record<(typeof RADAR_CATEGORIES)[number], string> = { konut: 'Konut', ticari: 'Ticari', arsa: 'Arsa', diger: 'Diğer' };
 const CURRENCY_LABELS: Record<string, string> = { TRY: '₺ TL', USD: '$ USD', EUR: '€ EUR', GBP: '£ GBP' };
@@ -46,13 +51,27 @@ const day = (d: string | null | undefined) => (d ? formatDate(`${d.slice(0, 10)}
 const shortDay = (d: string) => formatShortDate(`${d.slice(0, 10)}T12:00:00Z`);
 
 /** Hücre: bastırılmışsa ekranda "<5", ekran okuyucuda "<5 · yetersiz veri"; değilse sayı. Açıklama tablonun altındadır (SuppressedNote) */
-export function CountText({ cell, className }: { cell: RadarCount | null | undefined; className?: string }) {
+export function CountText({ cell, className, href }: { cell: RadarCount | null | undefined; className?: string; href?: string | null }) {
   if (!cell || cell.suppressed || cell.customers === null)
     return (
       <span className={cn('numeric relative text-[12.5px] font-medium whitespace-nowrap text-muted-foreground', className)} title={`1–${RADAR_K - 1} tekil müşteri: sayı gösterilmez`}>
         {RADAR_SUPPRESSED_SHORT}
         <span className="sr-only">{RADAR_SUPPRESSED_TEXT.slice(RADAR_SUPPRESSED_SHORT.length)}</span>
       </span>
+    );
+  if (href && radarCellLinkable(cell))
+    return (
+      // Dokunma hedefi görünmez ::after ile satır yüksekliğine genişler
+      <Link
+        href={href}
+        className={cn(
+          "numeric relative rounded text-primary-ink underline decoration-primary/40 underline-offset-4 after:absolute after:-inset-x-3 after:-inset-y-3 after:content-[''] hover:decoration-current",
+          className,
+        )}
+      >
+        {formatNumber(cell.customers)}
+        <span className="sr-only"> müşteri, listeyi aç</span>
+      </Link>
     );
   return <span className={cn('numeric', className)}>{formatNumber(cell.customers)}</span>;
 }
@@ -236,6 +255,7 @@ export function RadarGeneral({
   visibility,
   map,
   exportHref,
+  list,
 }: {
   data: RadarSnapshot;
   q: RadarQuery;
@@ -244,6 +264,7 @@ export function RadarGeneral({
   visibility: string;
   map: { points: RadarMapPoint[]; missing: { id: number; name: string }[]; attribution: string; maxZoom: number };
   exportHref: string | null;
+  list: RadarListLink;
 }) {
   const level = data.meta.level;
   const t = data.totals;
@@ -268,21 +289,23 @@ export function RadarGeneral({
           Özet
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-          <StatCard label="Etkin müşteri" value={cardValue(t)} icon={Users} tone="primary" hint="Etkin kriteri olan tekil müşteri (arşivlenmişler sayılmaz)" />
+          <StatCard href={cardHref(list, 'etkin', t)} label="Etkin müşteri" value={cardValue(t)} icon={Users} tone="primary" hint="Etkin kriteri olan tekil müşteri (arşivlenmişler sayılmaz)" />
           <StatCard
             label="Etkin kriter"
             value={visibleCriteria(t) === null ? cardValue({ customers: null, suppressed: true }) : formatNumber(visibleCriteria(t)!)}
             icon={ListChecks}
             hint="Durumu etkin ve süresi dolmamış arama kriterleri"
           />
-          <StatCard label="Beklemede" value={cardValue(t.on_hold)} icon={Hourglass} hint="Beklemedeki kriteri olan tekil müşteri (etkin sayıya dahil değil)" />
+          <StatCard href={cardHref(list, 'beklemede', t.on_hold)} label="Beklemede" value={cardValue(t.on_hold)} icon={Hourglass} hint="Beklemedeki kriteri olan tekil müşteri (etkin sayıya dahil değil)" />
           <StatCard
+            href={cardHref(list, 'konum_farketmez', data.buckets.location_any)}
             label="Konum fark etmez"
             value={cardValue(data.buckets.location_any)}
             icon={Globe2}
             hint="Bölge tablosuna girmez; coğrafi filtreden bağımsız"
           />
           <StatCard
+            href={cardHref(list, 'konumsuz', data.buckets.location_unknown)}
             label="Konumsuz"
             value={cardValue(data.buckets.location_unknown)}
             icon={MapPinOff}
@@ -299,7 +322,11 @@ export function RadarGeneral({
 
       <Panel
         title={tableTitle}
-        description="Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle filtresini kullanın."
+        description={
+          list
+            ? 'Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir; sayıya tıklayarak o müşterileri listeleyin.'
+            : 'Bölge adına tıklayarak bir alt düzeye inin. Sayılar tekil müşteridir ve müşteri listesine bağlantı vermez. Bir bölgenin müşterilerini görmek için Müşteriler sayfasındaki il, ilçe ve mahalle filtresini kullanın.'
+        }
         bodyClassName="p-0 sm:p-0"
         actions={
           exportHref ? (
@@ -367,7 +394,7 @@ export function RadarGeneral({
                       )}
                     </th>
                     <td className={cn(td, 'text-right')}>
-                      <CountText cell={r} className="font-semibold" />
+                      <CountText cell={r} className="font-semibold" href={list?.(`bolge:${r.id}`)} />
                     </td>
                     <td className={cn(td, 'numeric text-right')}>{formatNumber(r.supply)}</td>
                     <td className={cn(td, 'text-right', r.no_supply ? 'text-[12.5px] text-muted-foreground' : 'numeric')}>{ratioText(r)}</td>
@@ -392,7 +419,7 @@ export function RadarGeneral({
                     </span>
                   </th>
                   <td className={cn(td, 'text-right')}>
-                    <CountText cell={data.upper} className="font-semibold" />
+                    <CountText cell={data.upper} className="font-semibold" href={list?.('ust')} />
                   </td>
                   <td className={cn(td, 'numeric text-right')}>{formatNumber(data.upper.supply_unspecified)}</td>
                   <td className={cn(td, 'text-right text-muted-foreground')}>—</td>
@@ -429,7 +456,7 @@ export function RadarGeneral({
 // -----------------------------------------------------------------------------------------------------------------------------
 // Profil
 // -----------------------------------------------------------------------------------------------------------------------------
-type Row = { key: string; label: React.ReactNode; cell: RadarCount | RadarCell; criteria?: boolean; muted?: boolean };
+type Row = { key: string; label: React.ReactNode; cell: RadarCount | RadarCell; criteria?: boolean; muted?: boolean; list?: string };
 
 function BreakdownTable({
   caption,
@@ -437,12 +464,14 @@ function BreakdownTable({
   rows,
   criteria = false,
   empty = 'Kayıt yok.',
+  list,
 }: {
   caption: string;
   head: string;
   rows: Row[];
   criteria?: boolean;
   empty?: string;
+  list: RadarListLink;
 }) {
   if (rows.length === 0) return <p className="py-2 text-[13.5px] text-muted-foreground">{empty}</p>;
   return (
@@ -462,7 +491,7 @@ function BreakdownTable({
                 {r.label}
               </th>
               <td className={cn(td, 'py-2.5 text-right font-semibold')}>
-                <CountText cell={r.cell} />
+                <CountText cell={r.cell} href={r.list ? list?.(r.list) : null} />
               </td>
               {criteria && (
                 <td className={cn(td, 'py-2.5 text-right')}>
@@ -484,12 +513,14 @@ export function RadarProfile({
   typeName,
   featureName,
   visibility,
+  list,
 }: {
   data: RadarSnapshot;
   q: RadarQuery;
   typeName: (id: number) => string;
   featureName: (id: number) => string;
   visibility: string;
+  list: RadarListLink;
 }) {
   const p = data.profile;
   const b = p.budget;
@@ -501,37 +532,38 @@ export function RadarProfile({
       label: cur === 'TRY' ? bandLabel(x.min, x.max) : 'Üst sınırı belirtilmiş (tek bant)',
       cell: x,
       criteria: true,
+      list: `butce:${x.min}`,
     })),
-    { key: 'min', label: 'Yalnız alt sınır ("en az")', cell: b.min_only, muted: true },
-    { key: 'any', label: 'Fark etmez', cell: b.any, muted: true },
-    { key: 'uns', label: 'Belirtilmemiş', cell: b.unspecified, muted: true },
+    { key: 'min', label: 'Yalnız alt sınır ("en az")', cell: b.min_only, muted: true, list: 'butce:en_az' },
+    { key: 'any', label: 'Fark etmez', cell: b.any, muted: true, list: 'butce:farketmez' },
+    { key: 'uns', label: 'Belirtilmemiş', cell: b.unspecified, muted: true, list: 'butce:yok' },
     ...b.other_currencies.map((o, i) =>
       o.insufficient
         ? { key: `o${i}`, label: RADAR_OTHER_CURRENCIES_TEXT, cell: { customers: null, criteria: null, suppressed: true } as RadarCell, muted: true }
-        : { key: `o${o.currency}`, label: `Diğer para birimi: ${o.currency}`, cell: o as RadarCell, muted: true },
+        : { key: `o${o.currency}`, label: `Diğer para birimi: ${o.currency}`, cell: o as RadarCell, muted: true, list: `butce:${o.currency}` },
     ),
   ];
   const m = p.m2;
   const m2Rows: Row[] = [
-    ...m.bands.map((x) => ({ key: `m${x.min}`, label: bandLabel(x.min, x.max, 'm2'), cell: x })),
-    { key: 'min', label: 'Yalnız alt sınır ("en az")', cell: m.min_only, muted: true },
-    { key: 'any', label: 'Fark etmez', cell: m.any, muted: true },
-    { key: 'uns', label: 'Belirtilmemiş', cell: m.unspecified, muted: true },
+    ...m.bands.map((x) => ({ key: `m${x.min}`, label: bandLabel(x.min, x.max, 'm2'), cell: x, list: `m2:${x.min}` })),
+    { key: 'min', label: 'Yalnız alt sınır ("en az")', cell: m.min_only, muted: true, list: 'm2:en_az' },
+    { key: 'any', label: 'Fark etmez', cell: m.any, muted: true, list: 'm2:farketmez' },
+    { key: 'uns', label: 'Belirtilmemiş', cell: m.unspecified, muted: true, list: 'm2:yok' },
   ];
   const typeRows: Row[] = [
-    ...byVisible(p.property_types.items).map((x) => ({ key: `t${x.id}`, label: typeName(x.id), cell: x })),
-    { key: 'any', label: 'Fark etmez', cell: p.property_types.any, muted: true },
-    { key: 'uns', label: 'Belirtilmemiş', cell: p.property_types.unspecified, muted: true },
+    ...byVisible(p.property_types.items).map((x) => ({ key: `t${x.id}`, label: typeName(x.id), cell: x, list: `tur:${x.id}` })),
+    { key: 'any', label: 'Fark etmez', cell: p.property_types.any, muted: true, list: 'tur:farketmez' },
+    { key: 'uns', label: 'Belirtilmemiş', cell: p.property_types.unspecified, muted: true, list: 'tur:yok' },
   ];
   const roomRows: Row[] | null = p.rooms
     ? [
-        ...p.rooms.items.map((x) => ({ key: `r${x.rooms}`, label: roomLabel(x.rooms), cell: x })),
-        { key: 'any', label: 'Fark etmez', cell: p.rooms.any, muted: true },
-        { key: 'uns', label: 'Belirtilmemiş', cell: p.rooms.unspecified, muted: true },
+        ...p.rooms.items.map((x) => ({ key: `r${x.rooms}`, label: roomLabel(x.rooms), cell: x, list: `oda:${x.rooms}` })),
+        { key: 'any', label: 'Fark etmez', cell: p.rooms.any, muted: true, list: 'oda:farketmez' },
+        { key: 'uns', label: 'Belirtilmemiş', cell: p.rooms.unspecified, muted: true, list: 'oda:yok' },
       ]
     : null;
-  const feat = (items: (RadarCount & { id: number })[], k: string) => byVisible(items).map((x) => ({ key: `${k}${x.id}`, label: featureName(x.id), cell: x }));
-  const sourceRows: Row[] = (['panel', 'web', 'lead'] as const).map((k) => ({ key: k, label: RADAR_SOURCE_LABELS[k], cell: p.sources[k] }));
+  const feat = (items: (RadarCount & { id: number })[], k: 'zorunlu' | 'tercih'): Row[] => byVisible(items).map((x) => ({ key: `${k}${x.id}`, label: featureName(x.id), cell: x, list: `${k}:${x.id}` }));
+  const sourceRows: Row[] = (['panel', 'web', 'lead'] as const).map((k) => ({ key: k, label: RADAR_SOURCE_LABELS[k], cell: p.sources[k], list: `kaynak:${k}` }));
   const listing = q.filters.listing_type === 'sale' ? 'Satılık' : 'Kiralık';
   return (
     <div className="space-y-6">
@@ -544,7 +576,7 @@ export function RadarProfile({
               : 'TL dışı para biriminde tek bant gösterilir. Para birimleri toplanmaz.'
           }
         >
-          <BreakdownTable caption="Bütçe bantları" head="Bant" rows={budgetRows} criteria />
+          <BreakdownTable list={list} caption="Bütçe bantları" head="Bant" rows={budgetRows} criteria />
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[13px]">
             <div>
               <dt className="text-muted-foreground">Medyan üst sınır</dt>
@@ -564,26 +596,26 @@ export function RadarProfile({
           </p>
         </Panel>
         <Panel title="Emlak türü" description="Bir kriter birden çok tür seçebilir.">
-          <BreakdownTable caption="Emlak türüne göre talep" head="Tür" rows={typeRows} />
+          <BreakdownTable list={list} caption="Emlak türüne göre talep" head="Tür" rows={typeRows} />
         </Panel>
         <Panel title="Oda sayısı" description="Yalnız konut talepleri. Bir kriter birden çok oda seçebilir.">
           {roomRows ? (
-            <BreakdownTable caption="Oda sayısına göre talep" head="Oda" rows={roomRows} />
+            <BreakdownTable list={list} caption="Oda sayısına göre talep" head="Oda" rows={roomRows} />
           ) : (
             <p className="py-2 text-[13.5px] text-muted-foreground">Oda kırılımı yalnız konut ve &quot;Tümü&quot; kategorisinde gösterilir.</p>
           )}
         </Panel>
         <Panel title="Metrekare (en çok)" description="Kriterdeki en çok m² değerine göre.">
-          <BreakdownTable caption="Metrekareye göre talep" head="Bant" rows={m2Rows} criteria />
+          <BreakdownTable list={list} caption="Metrekareye göre talep" head="Bant" rows={m2Rows} criteria />
         </Panel>
         <Panel title="Özellikler" description="Zorunlu ve tercih edilen özellikler ayrı sayılır.">
           <h3 className="mb-1 text-[13px] font-bold">Zorunlu</h3>
-          <BreakdownTable caption="Zorunlu özellikler" head="Özellik" rows={feat(p.features.required, 'z')} empty="Zorunlu özellik seçilmemiş." />
+          <BreakdownTable list={list} caption="Zorunlu özellikler" head="Özellik" rows={feat(p.features.required, 'zorunlu')} empty="Zorunlu özellik seçilmemiş." />
           <h3 className="mt-5 mb-1 text-[13px] font-bold">Tercih</h3>
-          <BreakdownTable caption="Tercih edilen özellikler" head="Özellik" rows={feat(p.features.preferred, 't')} empty="Tercih edilen özellik seçilmemiş." />
+          <BreakdownTable list={list} caption="Tercih edilen özellikler" head="Özellik" rows={feat(p.features.preferred, 'tercih')} empty="Tercih edilen özellik seçilmemiş." />
         </Panel>
         <Panel title="Kriter kaynağı" description="Kriterin nereden girildiği.">
-          <BreakdownTable caption="Kaynağa göre talep" head="Kaynak" rows={sourceRows} criteria />
+          <BreakdownTable list={list} caption="Kaynağa göre talep" head="Kaynak" rows={sourceRows} criteria />
         </Panel>
       </div>
       <ReadingNotes asOf={data.meta.as_of} visibility={visibility} />
@@ -594,7 +626,7 @@ export function RadarProfile({
 // -----------------------------------------------------------------------------------------------------------------------------
 // Eğilim
 // -----------------------------------------------------------------------------------------------------------------------------
-export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibility: string }) {
+export function RadarTrendView({ data, visibility, list }: { data: RadarTrend; visibility: string; list: RadarListLink }) {
   const w = data.meta.window;
   const unit = data.meta.granularity === 'week' ? 'Haftalık (Pazartesi – Pazar)' : 'Aylık';
   const last = data.series.at(-1);
@@ -626,8 +658,9 @@ export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibil
       </dl>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Yeni talep" value={cardValue(data.totals.new)} icon={Users} tone="primary" hint="Pencerede kriter oluşturan tekil müşteri" />
+        <StatCard href={cardHref(list, 'yeni', data.totals.new)} label="Yeni talep" value={cardValue(data.totals.new)} icon={Users} tone="primary" hint="Pencerede kriter oluşturan tekil müşteri" />
         <StatCard
+          href={cardHref(list, 'karsilanan', data.totals.fulfilled)}
           label="Karşılanan"
           value={cardValue(data.totals.fulfilled)}
           icon={ListChecks}
@@ -635,6 +668,7 @@ export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibil
           hint="Kriteri karşılandı olarak kapanan tekil müşteri"
         />
         <StatCard
+          href={cardHref(list, 'iptal', data.totals.cancelled)}
           label="İptal edilen"
           value={cardValue(data.totals.cancelled)}
           icon={Hourglass}
@@ -676,14 +710,14 @@ export function RadarTrendView({ data, visibility }: { data: RadarTrend; visibil
                             style={{ width: `${Math.max(4, (v / max) * 64)}px` }}
                           />
                         )}
-                        <CountText cell={s.new} className="font-semibold" />
+                        <CountText cell={s.new} className="font-semibold" href={list?.(`yeni:${s.start}`)} />
                       </span>
                     </td>
                     <td className={cn(td, 'text-right')}>
-                      <CountText cell={s.fulfilled} />
+                      <CountText cell={s.fulfilled} href={list?.(`karsilanan:${s.start}`)} />
                     </td>
                     <td className={cn(td, 'text-right')}>
-                      <CountText cell={s.cancelled} />
+                      <CountText cell={s.cancelled} href={list?.(`iptal:${s.start}`)} />
                     </td>
                   </tr>
                 );

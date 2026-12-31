@@ -158,6 +158,7 @@
  ],
  "src/app/actions/karay-admin.ts": [
   "addOrgNote",
+  "deleteKarayLead",
   "updateKarayLead",
   "updateKarayProfile"
  ],
@@ -207,6 +208,7 @@
   "rotateDomainVerificationAction",
   "sendOwnerInvitationAction",
   "setOrganizationPlan",
+  "setOrganizationRealOffice",
   "setOrganizationSiteOnly",
   "setOrganizationStatus",
   "setOrganizationTrialEnd",
@@ -250,6 +252,13 @@
  "src/modules/analytics/track.ts": [
   "TrackedEvent",
   "trackEvent"
+ ],
+ "src/modules/audit/day-filter.ts": [
+  "AUDIT_ALL_DAYS",
+  "AUDIT_DAYS",
+  "AUDIT_DEFAULT_DAYS",
+  "auditDays",
+  "auditDaysLabel"
  ],
  "src/modules/audit/labels.ts": [
   "AUDIT_CATEGORIES",
@@ -375,10 +384,7 @@
   "AssignableStatus",
   "CurrentSubscription",
   "NEW_TRIAL_DAYS",
-  "PAST_DUE_UNAVAILABLE",
-  "PERIOD_PATHS_UNAVAILABLE",
   "PLAN_CONFIRM_CODE",
-  "TRIAL_PLAN_UNAVAILABLE",
   "currentEnd",
   "endedLateNote",
   "initialPlanSelection",
@@ -438,14 +444,6 @@
   "refundErrorField",
   "refundableAmount",
   "sumAmounts"
- ],
- "src/modules/billing/rpc-probe.ts": [
-  "ProbeClient",
-  "extensionAvailable",
-  "extensionTypeAvailable",
-  "periodPathsAvailable",
-  "siteOnlyAvailable",
-  "trialPlanChangeAvailable"
  ],
  "src/modules/billing/state.ts": [
   "ApplyResult",
@@ -834,6 +832,17 @@
   "TtlPromiseCache",
   "radarGapCacheKey"
  ],
+ "src/modules/crm/radar-list.ts": [
+  "RADAR_LIST_PAGE_SIZE",
+  "RADAR_LIST_PATH",
+  "RadarCellNames",
+  "isTrendCell",
+  "parseRadarCell",
+  "radarCellLabel",
+  "radarCellLinkable",
+  "radarListHref",
+  "radarListNote"
+ ],
  "src/modules/crm/radar-shared.ts": [
   "BUDGET_BANDS_TRY",
   "M2_BANDS",
@@ -914,11 +923,13 @@
   "RadarError",
   "RadarResult",
   "canExportDemandRadar",
+  "canListRadarCustomers",
   "canSeeDemandRadar",
   "classifyRadarError",
   "getDemandGap",
   "getDemandRadar",
-  "getDemandTrend"
+  "getDemandTrend",
+  "getRadarCustomers"
  ],
  "src/modules/crm/region-filter.ts": [
   "QueryErrorLike",
@@ -966,9 +977,13 @@
   "DueState",
   "REMINDER_OPTIONS",
   "ReminderOption",
+  "RepeatOption",
+  "RepeatResult",
   "TASK_FIELD_LABELS",
   "TASK_PRIORITIES",
   "TASK_PRIORITY_LABELS",
+  "TASK_REPEATS",
+  "TASK_REPEAT_LABELS",
   "TASK_STATUSES",
   "TASK_STATUS_LABELS",
   "TASK_STATUS_TONES",
@@ -977,6 +992,7 @@
   "TaskData",
   "TaskInput",
   "TaskPriority",
+  "TaskRepeat",
   "TaskStatus",
   "addDays",
   "dayStartIso",
@@ -984,6 +1000,7 @@
   "formatDue",
   "localDate",
   "localTime",
+  "repeatNote",
   "taskInputSchema",
   "toDueIso",
   "toRemindIso",
@@ -1266,6 +1283,9 @@
  "src/modules/monitoring/client.ts": [
   "reportClientError"
  ],
+ "src/modules/monitoring/detailed.ts": [
+  "detailedHealth"
+ ],
  "src/modules/monitoring/health.ts": [
   "CheckState",
   "HEALTH_TIMEOUT_MS",
@@ -1468,6 +1488,10 @@
   "listPlatformOrgs",
   "listPlatformSites"
  ],
+ "src/modules/platform/real-office.ts": [
+  "RealOfficeState",
+  "realOfficeState"
+ ],
  "src/modules/platform/sites.ts": [
   "SITE_STATUS_META",
   "SiteAdmin",
@@ -1622,6 +1646,15 @@
   "readListingParts",
   "writeListingParts"
  ],
+ "src/modules/properties/embeds.ts": [
+  "EMBED_ERRORS",
+  "EMBED_PATTERNS",
+  "EmbedKind",
+  "ListingEmbed",
+  "embedRef",
+  "embedsTitle",
+  "listingEmbed"
+ ],
  "src/modules/properties/filters.ts": [
   "ListingPreset",
   "ListingQuery",
@@ -1643,6 +1676,24 @@
   "extrasAvailable",
   "hasExtra",
   "shareRatioOk"
+ ],
+ "src/modules/properties/listing-import-view.ts": [
+  "IMPORT_MAX_BYTES",
+  "IMPORT_MAX_ROWS",
+  "IMPORT_RESULT_LABELS",
+  "ImportColumnValues",
+  "ImportPreview",
+  "ImportResponse",
+  "ImportResultKind",
+  "ImportRow"
+ ],
+ "src/modules/properties/listing-import.ts": [
+  "ImportOptions",
+  "ImportPlan",
+  "listingImportTemplate",
+  "listingImportValues",
+  "planListingImport",
+  "writeListingImport"
  ],
  "src/modules/properties/location-display.ts": [
   "DISTRICT_SCALE",

@@ -20,7 +20,7 @@ if [[ ! "$DB_URL" =~ ^postgres(ql)?://([^@/]*@)?(127\.0\.0\.1|localhost)(:[0-9]+
 fi
 
 OPS=supabase/ops
-RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund listing_fields site_closed_guard neighborhood_points fee_currency)
+RUNBOOKS=(quota_lock ops02_limits media_quota_lock company_name media_finalize_rpc media_privileges media_storage_slots media_stray_sweep media_size_guard tenant_member_guard license_no pilot_trial_end org_setup tenant_hardening platform_admin_mfa subscription_entitlements feature_matrix customer_management sales_pipeline search_criteria tasks_today calendar_digest activity_integrity crm_analytics customer_assign match_core assignment_scope match_events presentations task_scope member_admin_guard task_notify_scope privilege_cleanup member_invites demand_radar demand_radar_gap subscription_term payment_provider payment_extension lead_note_anonymize social_url_scheme password_flag password_flag_gate privacy_minimize price_drop_rule trial_plan_change presentation_request_assign list_indexes task_read_fast location_privacy form_safety crm_integrity platform_exposure location_data notification_audit_fix site_visibility location_places site_only extension_type payment_refund listing_fields site_closed_guard neighborhood_points fee_currency listing_embeds task_repeat demand_radar_list real_office_console)
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -306,6 +306,28 @@ if [ -d "$OPS/fee_currency" ]; then
   if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/fee_currency/05_rollback.sql" >"$OUT/fc.guard.out" 2>&1; then fail "fee_currency/05 dovizli tutar varken DURMADI"; fi
   grep -q "DUR: 1 ilanda ₺ dışında" "$OUT/fc.guard.out" || { cat "$OUT/fc.guard.out" >&2; fail "fee_currency/05 beklenen DUR iletisini vermedi"; }
   sql -c "begin; set local session_replication_role = replica; update public.properties set deposit = null, deposit_currency = 'TRY' where id = '$fc_id'; commit;" >/dev/null || fail "fee_currency: sentetik tutar silinemedi"
+  echo "  tamam: DUR, sutunlar yerinde"
+fi
+
+# Video ve sanal tur: yazilmis baglanti varken 05 durur (sutunla birlikte silinirdi)
+if [ -d "$OPS/listing_embeds" ]; then
+  echo "== listing_embeds: veri varken geri donus"
+  le_id="$(sql -Atc "select id from public.properties where video_ref is null and tour_ref is null order by id limit 1")"
+  [ -n "$le_id" ] || fail "listing_embeds: provada ilan yok"
+  sql -c "begin; set local session_replication_role = replica; update public.properties set tour_ref = 'matterport:PROVA000000' where id = '$le_id'; commit;" >/dev/null || fail "listing_embeds: sentetik tur yazilamadi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/listing_embeds/05_rollback.sql" >"$OUT/le.guard.out" 2>&1; then fail "listing_embeds/05 veri varken DURMADI"; fi
+  grep -q "DUR: 1 ilanda video ya da sanal tur var" "$OUT/le.guard.out" || { cat "$OUT/le.guard.out" >&2; fail "listing_embeds/05 beklenen DUR iletisini vermedi"; }
+  sql -c "begin; set local session_replication_role = replica; update public.properties set tour_ref = null where id = '$le_id'; commit;" >/dev/null || fail "listing_embeds: sentetik tur silinemedi"
+  echo "  tamam: DUR, sutunlar yerinde"
+fi
+
+# Tekrarlayan gorev varken 05 durur (tekrar bilgisi sutunla birlikte silinirdi); acik gorev ve sutunlar yerinde kalir
+if [ -d "$OPS/task_repeat" ]; then
+  echo "== task_repeat: veri varken geri donus"
+  sql -c "insert into public.tasks (organization_id, title, due_at, repeat_rule) select id, 'tr-prova', now(), 'weekly' from public.organizations limit 1" >/dev/null || fail "task_repeat: sentetik gorev eklenemedi"
+  if psql "$DB_URL" -X -v ON_ERROR_STOP=1 -q -f "$OPS/task_repeat/05_rollback.sql" >"$OUT/tr.guard.out" 2>&1; then fail "task_repeat/05 tekrarlayan gorev varken DURMADI"; fi
+  grep -q "DUR: 1 görevde tekrar bilgisi var" "$OUT/tr.guard.out" || { cat "$OUT/tr.guard.out" >&2; fail "task_repeat/05 beklenen DUR iletisini vermedi"; }
+  [ "$(sql -Atc "delete from public.tasks where title = 'tr-prova' and repeat_rule = 'weekly' returning 1")" = 1 ] || fail "task_repeat: sentetik gorev silinemedi"
   echo "  tamam: DUR, sutunlar yerinde"
 fi
 

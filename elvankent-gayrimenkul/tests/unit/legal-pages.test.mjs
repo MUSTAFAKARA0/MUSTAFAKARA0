@@ -10,6 +10,7 @@
  *  YM-08  hazır metin, imzalanmamış aktarım sözleşmesine dayanıldığını söylemez; yurt dışına aktarımı söyler
  *  YM-09  gizlilik metni, iki kipte de, basılınca Google Haritalar'a gidildiğini söyler
  *  YM-10  hazır metin ile kod aynı şeyi söyler: künye, silme, sayılan veriler, favoriler, panel tercihi, IP özeti
+ *  YM-11  gizlilik metninin "Üçüncü taraf hizmetler" listesi, iki kipte de, basınca yüklenen video ve sanal turu anlatır
  *  YM-12  KVKK ve çerez metinleri, iki kipte de, açılan video ve sanal turda karşı siteye ulaşan bilgiyi ve onun çerezlerini söyler
  *  YM-06  kip kesin okunmadıysa geniş metin seçilir
  */
@@ -93,6 +94,14 @@ describe('YM yasal sayfalar', () => {
     }
     assert.ok(findKarayPublicLegal('cerez-politikasi').sections.some((s) => s.body.includes(ADMIN_THEME_KEY)));
     for (const t of [kvkk, privacy, cookies]) assert.doesNotMatch(t, /geri döndürülemez/);
+  });
+
+  test('YM-11 gizlilik metni video ve sanal turu anlatır', () => {
+    const madde = "- Bir ilanda video ya da sanal tur varsa yalnızca siz bastığınızda YouTube, Vimeo ya da Matterport'tan yüklenir. O anda IP adresiniz gibi bağlantı bilgileriniz bu siteye gider ve o sitenin kendi gizlilik kuralları geçerli olur.";
+    for (const siteOnly of [false, true]) {
+      const liste = pageTemplate('privacy', siteOnly).split('## Üçüncü taraf hizmetler\n')[1].split('\n## ')[0];
+      assert.equal(liste.split('\n').filter((s) => s === madde).length, 1, `yalnız site: ${siteOnly}`);
+    }
   });
 
   test('YM-12 KVKK ve çerez metinleri açılan videoyu anlatır', () => {

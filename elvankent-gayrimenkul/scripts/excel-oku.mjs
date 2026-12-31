@@ -10,14 +10,17 @@ import { crc32, inflateRawSync } from 'node:zlib';
 
 export const SINIR = { dosya: 20 << 20, acik: 60 << 20, girdi: 2000, satir: 10_000, sutun: 100, hucre: 32_767 };
 
+/** Panel ekranı (src/modules/properties/listing-import.ts): istek boyutu ve tek sunucu isteğinde bitecek iş için daha dar sınırlar */
+export const PANEL_SINIR = { ...SINIR, dosya: 4 << 20, acik: 30 << 20, satir: 500 };
+
 /** Beklenen durdurma: kullanıcıya yalnız iletisi yazılır */
 export class Dur extends Error {}
 
 // ------------------------------------------------------------------ Zip
 
 /** Yalnız istenen girdileri açar; toplam açılmış boyut sınırlıdır */
-export function zipAc(buf) {
-  if (buf.length > SINIR.dosya) throw new Dur(`dosya çok büyük (en fazla ${SINIR.dosya >> 20} MB)`);
+export function zipAc(buf, sinir = SINIR) {
+  if (buf.length > sinir.dosya) throw new Dur(`dosya çok büyük (en fazla ${sinir.dosya >> 20} MB)`);
   let son = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65_535); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) {
@@ -40,7 +43,7 @@ export function zipAc(buf) {
     girdiler.set(ad, { bayrak: buf.readUInt16LE(yer + 8), yontem: buf.readUInt16LE(yer + 10), crc: buf.readUInt32LE(yer + 16), sikisik: buf.readUInt32LE(yer + 20), boy: buf.readUInt32LE(yer + 24), bas: buf.readUInt32LE(yer + 42) });
     yer += 46 + adBoy + ekBoy + notBoy;
   }
-  let kalan = SINIR.acik;
+  let kalan = sinir.acik;
   return {
     var: (ad) => girdiler.has(ad),
     oku(ad) {
@@ -177,7 +180,7 @@ function hucre({ tip, deger, formul, stil }, { ortak, tarihStil, d1904 }) {
 const sutunNo = (harfler) => [...harfler].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
 /** Bir çalışma sayfası → [{ no, hucreler: Map<sütun, hücre>, gizli }]; boş satırlar atlanır, satır numarası Excel'dekidir */
-function sayfaOku(s, baglam) {
+function sayfaOku(s, baglam, sinir) {
   const satirlar = [];
   let satir = null;
   let no = 0;
@@ -213,7 +216,7 @@ function sayfaOku(s, baglam) {
       h = null;
     } else if (o.kapa === 'row' && satir) {
       if (satir.hucreler.size) satirlar.push(satir);
-      if (satirlar.length > SINIR.satir) throw new Dur(`çok fazla satır (en fazla ${SINIR.satir})`);
+      if (satirlar.length > sinir.satir + 1) throw new Dur(`çok fazla satır (başlık dışında en fazla ${sinir.satir})`);
       satir = null;
     }
   }
@@ -222,8 +225,8 @@ function sayfaOku(s, baglam) {
 }
 
 /** @returns {{ ad: string, satirlar: () => { no: number, hucreler: Map<number, object> }[] }[]} */
-export function xlsxOku(buf) {
-  const z = zipAc(buf);
+export function xlsxOku(buf, sinir = SINIR) {
+  const z = zipAc(buf, sinir);
   const iliskiler = {};
   for (const o of xml(z.oku('xl/_rels/workbook.xml.rels'))) {
     if (o.ac === 'Relationship' && o.oz.TargetMode !== 'External') iliskiler[o.oz.Id] = o.oz.Target?.startsWith('/') ? o.oz.Target.slice(1) : `xl/${o.oz.Target}`;
@@ -266,20 +269,31 @@ export function xlsxOku(buf) {
     ad,
     satirlar: () => {
       if (!parca) throw new Dur(`"${ad}" sayfası okunamadı`);
-      return sayfaOku(z.oku(parca), { ortak, tarihStil, d1904 });
+      return sayfaOku(z.oku(parca), { ortak, tarihStil, d1904 }, sinir);
     },
   }));
 }
 
-/** CSV (UTF-8; ayraç ; ya da ,). Satır numarası Excel'de görünen numaradır (başlık 1): tırnak içindeki satır sonu yeni satır sayılmaz. */
-export function csvOku(buf) {
-  if (buf.length > SINIR.dosya) throw new Dur(`dosya çok büyük (en fazla ${SINIR.dosya >> 20} MB)`);
-  let s;
+/**
+ * CSV baytları → metin. UTF-8 değilse ve `turkce` istenmişse Windows-1254 (Türkçe Excel'in "CSV (virgülle ayrılmış)" çıktısı) sayılır;
+ * o durumda harflerin doğruluğu bilinemez, çağıran kullanıcıya söylemelidir.
+ */
+export function csvMetni(buf, { sinir = SINIR, turkce = false } = {}) {
+  if (buf.length > sinir.dosya) throw new Dur(`dosya çok büyük (en fazla ${sinir.dosya >> 20} MB)`);
   try {
-    s = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    return { metin: new TextDecoder('utf-8', { fatal: true }).decode(buf), kodlama: 'utf-8' };
   } catch {
-    throw new Dur('CSV dosyası UTF-8 değil; Excel\'de "CSV UTF-8 (virgülle ayrılmış)" olarak kaydedin');
+    const s = turkce ? new TextDecoder('windows-1254').decode(buf) : '';
+    // Metin dosyasında bulunmayan denetim karakterleri: UTF-16 ya da CSV olmayan (ikili) dosya
+    if (!s || /[\u0000-\u0008\u000e-\u001f\u007f-\u009f]/.test(s)) throw new Dur('CSV dosyası UTF-8 değil; Excel\'de "CSV UTF-8 (virgülle ayrılmış)" olarak kaydedin');
+    return { metin: s, kodlama: 'windows-1254' };
   }
+}
+
+/** CSV (ayraç ; ya da ,). Satır numarası Excel'de görünen numaradır (başlık 1): tırnak içindeki satır sonu yeni satır sayılmaz. */
+export function csvOku(buf, secenek = {}) {
+  const sinir = secenek.sinir ?? SINIR;
+  const s = csvMetni(buf, secenek).metin;
   const ilk = s.slice(0, (s.search(/\r?\n/) + 1 || s.length + 1) - 1);
   const ayrac = ilk.split(';').length >= ilk.split(',').length ? ';' : ',';
   const satirlar = [];
@@ -294,7 +308,7 @@ export function csvOku(buf) {
   };
   const bitir = () => {
     if (hucreler.size) satirlar.push({ no, hucreler });
-    if (satirlar.length > SINIR.satir) throw new Dur(`çok fazla satır (en fazla ${SINIR.satir})`);
+    if (satirlar.length > sinir.satir + 1) throw new Dur(`çok fazla satır (başlık dışında en fazla ${sinir.satir})`);
     hucreler = new Map();
     no++;
     sutun = 0;

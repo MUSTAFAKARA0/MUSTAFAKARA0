@@ -11,6 +11,7 @@ import { PlatformDomainsPanel } from '@/components/platform/domains-panel';
 import { OwnerInvitationCard } from '@/components/platform/owner-invitation';
 import { SiteOnlyCard } from '@/components/platform/site-only-card';
 import { OrgSetupCard } from '@/components/platform/org-setup-card';
+import { RealOfficeCard } from '@/components/platform/real-office-card';
 import { OrgPaymentsPanel } from '@/components/platform/org-payments';
 import { getOrgSetup } from '@/site-editor/setup';
 import { findDesignFamily } from '@/site-factory/families';
@@ -24,7 +25,6 @@ import { isUuid } from '@/lib/utils';
 import { readOrThrow } from '@/lib/supabase/read';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listOpenEndedOrgIds } from '@/modules/billing/open-ended';
-import { extensionAvailable, extensionTypeAvailable, periodPathsAvailable, siteOnlyAvailable, trialPlanChangeAvailable } from '@/modules/billing/rpc-probe';
 import { termPolicy, termRule } from '@/modules/billing/term-rules';
 import { isOpenEndedActive } from '@/modules/billing/subscription-term';
 import { listPlans, ORG_STATUS_LABELS, SUBSCRIPTION_LABELS } from '@/modules/platform/queries';
@@ -52,7 +52,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
   const openEnded = await listOpenEndedOrgIds(session, org.id);
   const openEndedNow = openEnded ? openEnded.has(org.id) : isOpenEndedActive(org);
 
-  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, extensionReady, trialPlanReady, siteOnlyReady, siteOnlyRes, extensionTypeReady, periodPathsReady] = await Promise.all([
+  const [usersRes, logs, tenant, invitation, notesRes, setupRead, siteRes, entitlement, siteOnlyRes] = await Promise.all([
     readOrThrow('Kullanıcılar', session.supabase.rpc('platform_users', { p_limit: USER_LIST_LIMIT })),
     listAuditLogs(session.supabase, { viewer: 'platform', orgId: id, page: 1 }),
     org.status === 'active' ? getTenant(org.slug) : Promise.resolve(null),
@@ -61,16 +61,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
     getOrgSetup(session.supabase, id),
     readOrThrow('Site ayarları', session.supabase.from('site_configs').select('published').eq('organization_id', id).maybeSingle()),
     readOrThrow('Abonelik durumu', session.supabase.rpc('org_entitlement', { p_org: id }), { pendingSchema: true }),
-    // PX · fonksiyon yoksa uzatma formu kapalı gösterilir ve uyarı çalışan yola yönlendirir
-    extensionAvailable(session.supabase),
-    // TP · yalnız denemedeki ofiste sorulur; fonksiyon yoksa paket değişikliği kapalı gösterilir
-    org.subscription_status === 'trialing' ? trialPlanChangeAvailable(session.supabase) : Promise.resolve(true),
-    siteOnlyAvailable(session.supabase),
     session.supabase.rpc('public_site_only', { p_org: id }),
-    // UT · yoksa tür ve ödeme bilgisi yazılamaz: uzatma kapalı gösterilir, nedeni yazılır
-    extensionTypeAvailable(session.supabase),
-    // IK · yoksa dönemi ileri alan plan / deneme işlemi ve iade kapalı gösterilir
-    periodPathsAvailable(session.supabase),
   ]);
   const policy = termPolicy(entitlement.data?.[0]);
   const familyName = (fid: string | null | undefined) => (fid ? (findDesignFamily(fid)?.name ?? fid) : null);
@@ -166,16 +157,10 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
             {openEndedNow && (
               <p role="alert" data-testid="open-ended-warning" className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-[13.5px] text-warning">
                 Süresiz aktif abonelik: dönem sonu yok, ofis ödeme olmadan süresiz tam haktadır. Bilinçli bir istisna değilse{' '}
-                {extensionReady && extensionTypeReady ? (
-                  <>
-                    <a href="#odemeler" className="font-semibold underline underline-offset-2">
-                      Ödemeler › Dönemi uzat
-                    </a>{' '}
-                    ile bir dönem sonu verin (abonelik satırı korunur; iki adımlı doğrulama gerekir).
-                  </>
-                ) : (
-                  <>aşağıda durum Aktif iken bir dönem sonu seçip uygulayın (yeni abonelik satırı açılır; iki adımlı doğrulama gerekir).</>
-                )}
+                <a href="#odemeler" className="font-semibold underline underline-offset-2">
+                  Ödemeler › Dönemi uzat
+                </a>{' '}
+                ile bir dönem sonu verin (abonelik satırı korunur; iki adımlı doğrulama gerekir).
               </p>
             )}
             <PlanForm
@@ -186,14 +171,12 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               trialEndsAt={org.trial_ends_at ?? null}
               renewalAt={org.renewal_at ?? null}
               termRule={termRule('paid', policy)}
-              trialPlanReady={trialPlanReady}
-              periodPathsReady={periodPathsReady}
               aal2={session.mfa.aal === 'aal2'}
             />
-            {org.subscription_status === 'trialing' && <TrialEndForm key={org.trial_ends_at} orgId={org.id} endsAt={org.trial_ends_at} termRule={termRule('trial', policy)} periodPathsReady={periodPathsReady} />}
+            {org.subscription_status === 'trialing' && <TrialEndForm key={org.trial_ends_at} orgId={org.id} endsAt={org.trial_ends_at} termRule={termRule('trial', policy)} />}
           </Panel>
 
-          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} extensionReady={extensionReady} extensionTypeReady={extensionTypeReady} periodPathsReady={periodPathsReady} />
+          <OrgPaymentsPanel session={session} orgId={org.id} subscriptionStatus={org.subscription_status} renewalAt={org.renewal_at ?? null} />
 
           <Panel title="Alan adları" description="TXT ile doğrulanan ve KARAYS'a yönlendirilen (aktif) alan adında site açılır.">
             <PlatformDomainsPanel session={session} orgId={org.id} fallbackUrl={tenant?.siteAddress ?? null} />
@@ -247,7 +230,7 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
           </Panel>
           <Panel title="Yalnız site ve ilan" description="Müşteri verisi tutmayan ofis kipi.">
             {/* Durum okunamadıysa düğme gösterilmez: yanlış yönde işlem yapılmasın */}
-            <SiteOnlyCard orgId={org.id} orgName={org.name} available={siteOnlyReady && !siteOnlyRes.error} enabled={siteOnlyRes.data === true} />
+            <SiteOnlyCard orgId={org.id} orgName={org.name} available={!siteOnlyRes.error} enabled={siteOnlyRes.data === true} />
           </Panel>
           <Panel title="Sahip hesabı" description="Şifre kimseye gösterilmez; sahip tek kullanımlık davet bağlantısıyla kendisi belirler.">
             <OwnerInvitationCard
@@ -268,6 +251,9 @@ export default async function PlatformOrgPage({ params }: PageProps<'/platform/o
               currentFamily={familyName(publishedFamily)}
               selectedFamily={familyName(setupRead.setup?.selectedFamily)}
             />
+          </Panel>
+          <Panel title="Gerçek ofis" description="Demo şeridini yalnız bu ofiste kapatır.">
+            <RealOfficeCard session={session} org={org} />
           </Panel>
           <Panel title="Kullanım">
             <dl className="space-y-4 text-[13.5px]">

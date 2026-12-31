@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from '@/components/common/intent-link';
 import { Suspense } from 'react';
-import { Building2, Plus, Trash2 } from 'lucide-react';
+import { Building2, FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import { ListingsFilters, ListingsFiltersSkeleton } from '@/components/admin/listings/listings-filters';
 import { ListingsTable } from '@/components/admin/listings/listings-table';
 import { EmptyFiltered } from '@/components/panel/empty-filtered';
@@ -78,6 +78,15 @@ export default async function ListingsPage({ searchParams }: PageProps<'/admin/i
         title="İlanlar"
         breadcrumbs={[{ label: 'Ofis paneli', href: '/admin' }, { label: 'İlanlar' }]}
         description={`${formatNumber(counts.all)} ilan · ${formatNumber(counts.published)} yayında${filtersActive ? ` · ${formatNumber(total)} sonuç` : ''}`}
+        actions={
+          ctx.can('properties.create') ? (
+            <Button asChild variant="outline">
+              <Link href="/admin/ilanlar/aktar">
+                <FileSpreadsheet /> Excel&apos;den al
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
 
       <nav aria-label="İlan durumu" className="tab-strip scrollbar-none relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">

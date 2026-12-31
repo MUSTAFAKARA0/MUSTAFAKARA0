@@ -21,7 +21,7 @@ Havale / EFT ile alınan ödemenin konsoldaki karşılığıdır. **Gerçek tahs
 | Bağımlılık | PP (payment_provider) canlıda olmalı ve olay uygulama gövdesi incelenen sürümle aynı olmalı (gövde özeti `12150da0406bdfc43cae7cd1455cc10f`: süper yönetici dalı aal2 ister; 01 / 03 DUR verir) |
 | Değişmeyen | `platform_apply_payment_event`, `platform_record_payment_event`, `platform_set_org_plan`, ödeme olayı okuma kuralı, `accept_online_payments`, `enforce_*` bayrakları |
 | Mevcut veri | Güncellenmez (yalnız fonksiyon eklenir) |
-| Kod sırası | Serbest: fonksiyon yokken konsol formu "henüz etkin değil" der, hiçbir şey yazılmaz |
+| Kod sırası | Serbest: fonksiyon yokken konsol formu "henüz etkin değil" der, hiçbir şey yazılmaz. **31.12.2026'dan sonraki kod bu paketi kurulu varsayar**: paket geri alınırsa ilgili konsol işlemi hata verir ve hiçbir şey yazmaz; önce eski uygulama sürümüne dönülür. |
 | Geri alma | `05_rollback.sql` yalnız fonksiyonu kaldırır; yazılmış olaylar, notlar ve denetim kayıtları kalır (veri durağı gerekmez). **PP geri alınacaksa önce bu betik**; `extension_type` kuruluysa önce o geri alınır (yoksa DUR) |
 | Sonraki paket | `extension_type` uygulanınca bu fonksiyon oturuma kapanır ve yalnız türü zorunlu isteyen fonksiyon içeriden çağırır; `04`'ün 2. satırı o zaman HATA verir. Bu paketin `03`'ü yeniden çalıştırılırsa `extension_type`'ın `03`'ü de yeniden çalıştırılır |
 

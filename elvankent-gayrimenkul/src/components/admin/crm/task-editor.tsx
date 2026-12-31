@@ -19,11 +19,14 @@ import {
   TASK_FIELD_LABELS,
   TASK_PRIORITIES,
   TASK_PRIORITY_LABELS,
+  TASK_REPEATS,
+  TASK_REPEAT_LABELS,
   addDays,
   localDate,
   taskInputSchema,
   toRemindIso,
   type ReminderOption,
+  type RepeatOption,
   type TaskInput,
   type TaskPriority,
 } from '@/modules/crm/tasks-schema';
@@ -90,8 +93,9 @@ export function TaskEditor({
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) =>
     setValue((p) => {
       const next = { ...p, [k]: v };
-      // Tarih silinince saat ve hatırlatma da boşalır (görünmeyen eski değer kaydedilmesin)
-      if (k === 'dueDate' && !v) return { ...next, dueTime: '', reminder: 'none' as ReminderOption };
+      // Tarih klavyeyle yazılırken alan geçici olarak boş gelir: saat, hatırlatma ve tekrar burada silinmez, kapalı görünür.
+      // Tarih gerçekten boşsa gönderirken boşaltılır (submit)
+      if (k === 'repeat' && v === 'none') return { ...next, repeatUntil: '' };
       return next;
     });
   const today = localDate(new Date());
@@ -104,9 +108,26 @@ export function TaskEditor({
 
   async function submit() {
     if (busy) return;
+    // Yarım yazılmış tarih ya da saat boş değer verir; "yok" sayılıp kaydedilmesin. Kapalı alan (tarihsiz görevin saati) gönderilmez, denetlenmez
+    const half: Record<string, string> = {};
+    for (const [id, field] of [['date', 'dueDate'], ['time', 'dueTime'], ['until', 'repeatUntil']]) {
+      const el = document.getElementById(`${uid}-${id}`) as HTMLInputElement | null;
+      if (el && !el.disabled && el.validity.badInput) half[field] = 'Eksik yazılmış; tamamlayın ya da silin.';
+    }
+    if (Object.keys(half).length) {
+      setErrors(half);
+      focusFirstError();
+      return;
+    }
     const input: TaskInput = {
       ...value,
       ...(value.dueDate ? {} : { dueTime: '', reminder: 'none' as ReminderOption }),
+      // Tekrar sütunları yoksa alan görünmez ve gönderilmez (veritabanı bilinmeyen alanı reddeder)
+      ...(!actor.repeat
+        ? { repeat: undefined, repeatUntil: undefined }
+        : value.dueDate
+          ? { repeat: value.repeat ?? 'none', repeatUntil: value.repeatUntil ?? '' }
+          : { repeat: 'none' as RepeatOption, repeatUntil: '' }),
       customerId: links.customerId ?? null,
       leadId: links.leadId ?? null,
       propertyId: links.propertyId ?? null,
@@ -248,6 +269,7 @@ export function TaskEditor({
                   set('dueDate', '');
                   set('dueTime', '');
                   set('reminder', 'none');
+                  set('repeat', 'none');
                 }}
                 className="min-h-9 rounded-full px-3 text-[13px] font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
               >
@@ -309,6 +331,53 @@ export function TaskEditor({
               </div>
             )}
           </div>
+
+          {actor.repeat && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Tekrar"
+                htmlFor={`${uid}-repeat`}
+                error={errors.repeat}
+                hint={
+                  !value.dueDate
+                    ? (value.repeat ?? 'none') === 'none'
+                      ? 'Tekrar için son tarih seçin.'
+                      : 'Son tarih boş kalırsa görev tekrarlanmaz.'
+                    : (value.repeat ?? 'none') === 'none'
+                      ? undefined
+                      : value.repeat === 'monthly' && Number(value.dueDate.slice(8)) > 28
+                        ? 'Tamamlayınca sıradaki görev açılır. Bu gün olmayan aylarda ayın son günü alınır.'
+                        : 'Tamamlayınca sıradaki görev açılır. İptal ederseniz tekrar da durur.'
+                }
+              >
+                <Select
+                  id={`${uid}-repeat`}
+                  value={value.repeat ?? 'none'}
+                  disabled={!value.dueDate}
+                  aria-invalid={Boolean(errors.repeat) || undefined}
+                  onChange={(e) => set('repeat', e.target.value as RepeatOption)}
+                >
+                  {(['none', ...TASK_REPEATS] as const).map((r) => (
+                    <option key={r} value={r}>
+                      {TASK_REPEAT_LABELS[r]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {value.dueDate && (value.repeat ?? 'none') !== 'none' && (
+                <Field label="Tekrar bitişi" htmlFor={`${uid}-until`} error={errors.repeatUntil} optional hint="Boşsa süresiz">
+                  <Input
+                    id={`${uid}-until`}
+                    type="date"
+                    min={value.dueDate}
+                    value={value.repeatUntil ?? ''}
+                    aria-invalid={Boolean(errors.repeatUntil) || undefined}
+                    onChange={(e) => set('repeatUntil', e.target.value)}
+                  />
+                </Field>
+              )}
+            </div>
+          )}
 
           <fieldset>
             <legend className="mb-1.5 text-[13px] font-semibold text-foreground/85">Öncelik</legend>

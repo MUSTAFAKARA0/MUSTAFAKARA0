@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-controls';
 import { formatNumber } from '@/lib/format';
 import { firstParam, isUuid, parsePositiveInt } from '@/lib/utils';
+import { AUDIT_ALL_DAYS, AUDIT_DAYS, auditDays, auditDaysLabel } from '@/modules/audit/day-filter';
 import { AUDIT_CATEGORIES, type AuditCategory } from '@/modules/audit/labels';
 import { listAuditLogs } from '@/modules/audit/queries';
 import { listPlatformOrgs } from '@/modules/platform/queries';
@@ -15,15 +16,13 @@ import { requireSuperAdminPage } from '@/platform/auth/session';
 
 export const metadata: Metadata = { title: 'Sistem kayıtları' };
 
-const DAYS = [1, 7, 30, 90];
-
 export default async function PlatformLogsPage({ searchParams }: PageProps<'/platform/kayitlar'>) {
   const session = await requireSuperAdminPage();
   const sp = await searchParams;
   const orgParam = firstParam(sp.org);
   const orgId = orgParam === 'platform' ? null : isUuid(orgParam) ? orgParam : undefined;
   const category = (Object.keys(AUDIT_CATEGORIES) as AuditCategory[]).find((c) => c === firstParam(sp.kategori));
-  const days = DAYS.includes(Number(firstParam(sp.tarih))) ? Number(firstParam(sp.tarih)) : undefined;
+  const days = auditDays(firstParam(sp.tarih));
   const q = firstParam(sp.q);
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
   const [orgs, { rows, total, pageCount }] = await Promise.all([listPlatformOrgs(session), listAuditLogs(session.supabase, { viewer: 'platform', orgId, category, days, q, page })]);
@@ -81,13 +80,13 @@ export default async function PlatformLogsPage({ searchParams }: PageProps<'/pla
             <label htmlFor="pl-tarih" className="sr-only">
               Tarih
             </label>
-            <Select id="pl-tarih" name="tarih" defaultValue={days ? String(days) : ''} className="h-10">
-              <option value="">Tüm zamanlar</option>
-              {DAYS.map((d) => (
+            <Select id="pl-tarih" name="tarih" defaultValue={days ? String(days) : AUDIT_ALL_DAYS} className="h-10">
+              {AUDIT_DAYS.map((d) => (
                 <option key={d} value={d}>
-                  {d === 1 ? 'Son 24 saat' : `Son ${d} gün`}
+                  {auditDaysLabel(d)}
                 </option>
               ))}
+              <option value={AUDIT_ALL_DAYS}>{auditDaysLabel(undefined)}</option>
             </Select>
           </div>
           <div className="flex gap-2">
@@ -100,11 +99,11 @@ export default async function PlatformLogsPage({ searchParams }: PageProps<'/pla
           </div>
         </form>
         {rows.length === 0 ? (
-          <EmptyPanel icon={ShieldCheck} title="Kayıt bulunamadı" />
+          <EmptyPanel icon={ShieldCheck} title="Kayıt bulunamadı" description={`Aralık: ${auditDaysLabel(days)}`} />
         ) : (
           <>
             <AuditList rows={rows} orgNames={orgNames} linkTargets={false} />
-            <p className="border-t border-border px-6 py-3 text-[12.5px] text-muted-foreground">{formatNumber(total)} kayıt</p>
+            <p className="border-t border-border px-6 py-3 text-[12.5px] text-muted-foreground">{formatNumber(total)} kayıt · {auditDaysLabel(days)}</p>
           </>
         )}
       </Panel>

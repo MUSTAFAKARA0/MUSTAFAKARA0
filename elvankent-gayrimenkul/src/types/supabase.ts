@@ -895,6 +895,10 @@ export type Database = {
           created_by: string | null
           created_at: string
           updated_at: string
+          repeat_rule: string | null
+          repeat_until: string | null
+          repeat_day: number | null
+          repeat_next: string | null
         }
         Insert: {
           id?: string
@@ -919,6 +923,10 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          repeat_rule?: string | null
+          repeat_until?: string | null
+          repeat_day?: number | null
+          repeat_next?: string | null
         }
         Update: {
           id?: string
@@ -943,6 +951,10 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          repeat_rule?: string | null
+          repeat_until?: string | null
+          repeat_day?: number | null
+          repeat_next?: string | null
         }
         Relationships: [
           {
@@ -2669,6 +2681,8 @@ export type Database = {
           share_denominator: number | null
           crop_info: string | null
           transit_distance_m: number | null
+          video_ref: string | null
+          tour_ref: string | null
           floor_position: string | null
           og_media_id: string | null
           dues_currency: Database['public']['Enums']['currency_code']
@@ -2752,6 +2766,8 @@ export type Database = {
           share_denominator?: number | null
           crop_info?: string | null
           transit_distance_m?: number | null
+          video_ref?: string | null
+          tour_ref?: string | null
           floor_position?: never
           og_media_id?: string | null
           dues_currency?: Database['public']['Enums']['currency_code']
@@ -2835,6 +2851,8 @@ export type Database = {
           share_denominator?: number | null
           crop_info?: string | null
           transit_distance_m?: number | null
+          video_ref?: string | null
+          tour_ref?: string | null
           floor_position?: never
           og_media_id?: string | null
           dues_currency?: Database['public']['Enums']['currency_code']
@@ -3529,6 +3547,10 @@ export type Database = {
       }
       crm_radar_gap: {
         Args: { p_org: string; p_filters?: Json }
+        Returns: Json
+      }
+      crm_radar_customers: {
+        Args: { p_org: string; p_filters: Json; p_cell?: string; p_from?: string; p_to?: string; p_limit?: number; p_offset?: number }
         Returns: Json
       }
       digest_claim: {
@@ -4459,6 +4481,10 @@ export type Database = {
       release_flag: {
         Args: { p_key: string }
         Returns: boolean
+      }
+      platform_set_real_office: {
+        Args: { p_org: string; p_real: boolean; p_slug: string }
+        Returns: string
       }
       platform_set_site_only: {
         Args: { p_enabled: boolean; p_org: string }

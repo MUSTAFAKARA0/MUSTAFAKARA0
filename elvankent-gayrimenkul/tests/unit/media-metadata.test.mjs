@@ -11,7 +11,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { crc32 } from 'node:zlib';
 import sharp from 'sharp';
 import { cleanStoredOriginal, stripPrivateMetadata } from '../../src/modules/media/metadata.ts';
@@ -19,7 +19,8 @@ import { processImage } from '../../src/modules/media/processing.ts';
 
 const SECRET = 'KisiselIz';
 const XMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="39,55.1N" exif:note="${SECRET}"/></rdf:RDF></x:xmpmeta>`;
-const noise = randomBytes(90 * 60 * 3);
+// Sabit gürültü: rastgele piksellerde sonu kesik JPEG'in görüntü verisi bazen kendiliğinden tam bitiyordu (KB-06 ara sıra düşerdi)
+const noise = createHash('shake256', { outputLength: 90 * 60 * 3 }).update('media-metadata').digest();
 
 /** Konum, kişi, makine bilgisi ve yön taşıyan fotoğraf */
 async function photo(format, { orientation = 6, options = {} } = {}) {

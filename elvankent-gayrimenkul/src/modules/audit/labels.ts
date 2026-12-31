@@ -138,6 +138,8 @@ const FIELD_LABELS: Record<string, string> = {
   share_denominator: 'payda',
   crop_info: 'ekili / dikili ürün',
   transit_distance_m: 'durağa mesafe',
+  video_ref: 'video bağlantısı',
+  tour_ref: 'sanal tur bağlantısı',
   closed_on: 'satış / kiralama tarihi',
   og_media_id: 'paylaşım görseli',
   created_by: 'ilanı ekleyen',
@@ -234,6 +236,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: 'Yetkisiz işlem denemesi engellendi', detail: typeof m.permission === 'string' ? `Gerekli yetki: ${PERMISSION_LABELS[m.permission as Permission] ?? m.permission}` : null, tone: 'danger' };
     case 'property.created':
       return { text: `${target} ilanını oluşturdu`, detail: null, tone: 'neutral' };
+    case 'property.imported':
+      return { text: `Excel / CSV dosyasından ${Number(m.added) || 0} taslak ilan ekledi`, detail: null, tone: 'neutral' };
     case 'property.updated':
       return { text: `${target} ilanını güncelledi`, detail: fieldList(m.fields), tone: 'neutral' };
     case 'property.status_changed':
@@ -428,6 +432,10 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} ofisini oluşturdu`, detail: null, tone: 'neutral' };
     case 'organization.status_changed':
       return { text: `${target} ofisinin durumunu değiştirdi`, detail: m.from || m.to ? `${pick(ORG_STATUS, m.from)} → ${pick(ORG_STATUS, m.to)}` : null, tone: 'warning' };
+    case 'organization.real_office_marked':
+      return { text: 'Ofisi gerçek ofis olarak işaretledi', detail: 'Demo şeridi bu ofiste kapandı', tone: 'warning' };
+    case 'organization.real_office_unmarked':
+      return { text: 'Gerçek ofis işaretini kaldırdı', detail: 'Demo şeridi bu ofiste yeniden görünür', tone: 'warning' };
     case 'organization.site_only_enabled':
       return { text: 'Ofisi yalnız site ve ilan kipine aldı', detail: 'Müşteri bölümleri ve ziyaretçi formları kapandı', tone: 'warning' };
     case 'organization.site_only_disabled':
@@ -436,6 +444,8 @@ export function describeAudit(row: AuditRow): { text: string; detail: string | n
       return { text: `${target} planını güncelledi`, detail: null, tone: 'neutral' };
     case 'platform.lead_updated':
       return { text: 'KARAYS talebinin durumunu güncelledi', detail: m.old_status || m.new_status ? `${pick(PLATFORM_LEAD_STATUS, m.old_status)} → ${pick(PLATFORM_LEAD_STATUS, m.new_status)}` : null, tone: 'neutral' };
+    case 'platform.lead_deleted':
+      return { text: 'KARAYS talebini sildi', detail: null, tone: 'warning' };
     case 'platform.settings_updated':
       return { text: 'KARAYS ayarlarını güncelledi', detail: null, tone: 'neutral' };
     case 'subscription.changed':

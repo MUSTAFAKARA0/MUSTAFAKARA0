@@ -293,7 +293,7 @@ export default async function SettingsPage() {
             <ul className="divide-y divide-border">
               {[
                 { href: '/admin/sirket', label: 'Marka ve Görünüm', hint: 'Logo, renkler, iletişim', icon: Building, show: true },
-                { href: '/admin/seo', label: 'SEO', hint: 'Arama ve paylaşım görünümü', icon: Search, show: ctx.can('seo.manage') },
+                { href: '/admin/seo', label: 'SEO ve yönlendirmeler', hint: 'Arama ve paylaşım görünümü', icon: Search, show: ctx.can('seo.manage') },
                 { href: '/admin/kullanicilar', label: 'Kullanıcılar', hint: 'Ekip ve roller', icon: UserCog, show: ctx.can('users.manage') },
               ]
                 .filter((l) => l.show)

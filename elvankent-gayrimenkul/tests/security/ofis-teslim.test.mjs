@@ -241,6 +241,13 @@ function ilanAlanlari() {
   return var_;
 }
 
+/** Bekleyen geçişle gelen sütun var mı (CI'da uygulanmış olmalı) */
+function sutunVar(tablo, sutun) {
+  const var_ = psql(`select count(*) from information_schema.columns where table_schema = 'public' and table_name = '${tablo}' and column_name = '${sutun}'`) === '1';
+  if (!var_ && process.env.CI) throw new Error(`CI: ${tablo}.${sutun} geçişi uygulanmamış`);
+  return var_;
+}
+
 /** payment_refund geçişi uygulanmış mı (CI'da uygulanmış olmalı) */
 function iadeTablosu() {
   const var_ = psql(`select to_regclass('public.subscription_extension_refunds') is not null`) === 't';
@@ -324,6 +331,10 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
   test('OTS-02 · teslim paketi eksiksiz, okunur ve yalnız bu ofisin verisi', async () => {
     const ekAlan = ilanAlanlari();
     if (ekAlan) psql(`update public.properties set energy_class = 'yok', has_encumbrance = false, toilet_count = 2, transit_distance_m = 350 where id = '${A.kayit.ilan}'`);
+    const medyaAlani = sutunVar('properties', 'tour_ref');
+    if (medyaAlani) psql(`update public.properties set video_ref = 'youtube:abcdefghijk', tour_ref = 'matterport:abcdefghijk' where id = '${A.kayit.ilan}'`);
+    const tekrarAlani = sutunVar('tasks', 'repeat_rule');
+    if (tekrarAlani) psql(`update public.tasks set due_at = '2027-03-01T09:00:00Z', repeat_rule = 'weekly', repeat_until = '2027-06-30' where id = '${A.kayit.gorev}'`);
     const once = [ofisOzeti(A), ofisOzeti(B)];
     paket = await teslimEt(A, 'paket-acik');
     assert.deepEqual([ofisOzeti(A), ofisOzeti(B)], once, 'teslim yalnız okur');
@@ -363,6 +374,11 @@ describe('OTS · ofis teslimi ve silinmesi', { skip }, () => {
     assert.match(ilanlar.toString(), /;Enerji kimlik sınıfı;İskân durumu;İpotek ya da haciz;Tuvalet;Hisse durumu;Pay;Payda;Ekili \/ dikili ürün;Durağa mesafe \(m\);Satış \/ kiralama tarihi;/);
     assert.match(ilanlar.toString(), /;Para birimi;Aidat;Aidat para birimi;Depozito;Depozito para birimi;/);
     assert.match(ilanlar.toString(), ekAlan ? /;Belge yok;;Yok;2;;;;;350;;/ : /;;;;;;;;;;/);
+    assert.match(ilanlar.toString(), /;Fotoğraf sayısı;Video;Sanal tur;Site adresi;/);
+    if (medyaAlani) assert.match(ilanlar.toString(), /;https:\/\/www\.youtube\.com\/watch\?v=abcdefghijk;https:\/\/my\.matterport\.com\/show\/\?m=abcdefghijk;/);
+    const gorevler = readFileSync(path.join(paket, 'okunur/gorevler.csv'), 'utf8');
+    assert.match(gorevler, /;Son tarih;Tekrar;Tekrar bitişi;Öncelik;/);
+    if (tekrarAlani) assert.match(gorevler, /;Her hafta;30\.06\.2027;/);
     for (const f of ['okunur/musteriler.csv', 'tablolar/customers.csv']) {
       const csv = readFileSync(path.join(paket, f), 'utf8');
       assert.match(csv, new RegExp(`'=1\\+1 ${isaret.a}`), f);

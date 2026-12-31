@@ -139,8 +139,8 @@ function BrandChip({ brand }: { brand: OgBrand }) {
   );
 }
 
-/** URL'de sürüm parametresi (?v=) bulunduğu için CDN'de uzun süre saklanabilir */
-export const OG_CACHE_PUBLIC = 'public, max-age=3600, s-maxage=604800, stale-while-revalidate=604800';
+/** Site bakıma alınınca eski görsel en çok bir saat sunulur: ortak önbellek süresi kısa, bayat kopya sunulmaz */
+export const OG_CACHE_PUBLIC = 'public, max-age=600, s-maxage=3600';
 
 function headers(cacheControl = OG_CACHE_PUBLIC): Record<string, string> {
   return { 'Cache-Control': cacheControl };

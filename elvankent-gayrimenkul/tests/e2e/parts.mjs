@@ -5,7 +5,7 @@
  * Yeni bir spec dosyası listelere eklenmedikçe parça 1'e düşer: hiçbir dosya parçaların dışında kalmaz.
  * E2E_PART tanımsızsa (yerel çalıştırma) bütün testler koşar.
  */
-export const PART2_FILES = ['early-input', 'ekranlar', 'design-families', 'karay-site', 'site-factory-responsive'];
+export const PART2_FILES = ['early-input', 'ekranlar', 'design-families', 'karay-site', 'site-factory-responsive', 'ekran-okuyucu'];
 
 export const PART3_FILES = [
   'billing-pages',
