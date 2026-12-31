@@ -224,6 +224,14 @@ test('RL-03 sayfalama, boş durum, geçersiz adres', async ({ page }) => {
   await expect(people(page)).toHaveCount(25);
   await page.goto(`/admin/analitik/talep-listesi?tur=kiralik&hucre=etkin`);
   await expect(page.getByText('Bu seçimde müşteri yok')).toBeVisible();
+  // Geçersiz dönem: Radar'daki uyarı listede de yazar; dönemi kullanmayan sayıda uyarı çıkmaz
+  const warn = page.getByText('Tarih aralığı geçersiz; son 30 gün gösteriliyor.');
+  await page.goto('/admin/analitik/talep-listesi?bolum=egilim&hucre=yeni&bas=2026-13-01&bit=2026-12-20');
+  await count(page, 33);
+  await expect(warn).toBeVisible();
+  await page.goto('/admin/analitik/talep-listesi?hucre=etkin&bas=2026-13-01&bit=2026-12-20');
+  await count(page, 33);
+  await expect(warn).toHaveCount(0);
   for (const bad of ['', 'hucre=bilinmeyen', 'hucre=butce%3A123', 'hucre=yeni%3A2026-02-30', 'il=999999&hucre=etkin']) {
     await page.goto(`/admin/analitik/talep-listesi?${bad}`);
     await expect(page.getByText('Bu seçim geçerli değil')).toBeVisible();

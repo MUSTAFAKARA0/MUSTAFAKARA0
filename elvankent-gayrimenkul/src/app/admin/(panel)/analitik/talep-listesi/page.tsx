@@ -45,7 +45,7 @@ export default async function RadarListPage({ searchParams }: PageProps<'/admin/
   const q = parseRadarQuery(sp);
   const cell = parseRadarCell(firstParam(sp.hucre));
   const page = Math.max(1, parsePositiveInt(firstParam(sp.sayfa), 10_000) ?? 1);
-  const { period } = resolvePeriod(q.period, new Date());
+  const { period, error: periodError } = resolvePeriod(q.period, new Date());
   const trend = cell !== null && isTrendCell(cell);
   const back = radarHref(q);
   const backLink = (
@@ -107,7 +107,7 @@ export default async function RadarListPage({ searchParams }: PageProps<'/admin/
   return (
     <>
       <AdminPageHeader title="Talep Radar listesi" description={`${formatNumber(total)} müşteri`} actions={backLink} />
-      <RadarNotices notices={q.notices} />
+      <RadarNotices notices={trend && periodError ? [...q.notices, periodError] : q.notices} />
       <div className="rounded-2xl border border-border bg-surface shadow-xs">
         <div className="space-y-2.5 border-b border-border px-5 py-4 sm:px-6">
           <h2 className="text-[15px] font-bold break-words">{label}</h2>
