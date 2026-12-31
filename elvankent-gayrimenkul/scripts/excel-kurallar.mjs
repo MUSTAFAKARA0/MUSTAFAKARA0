@@ -2,7 +2,8 @@
  * Excel aktarımının kuralları (saf; veritabanına bağlanmaz). Satırları denetler ve her satır için tek sonuç verir.
  *
  * Uzunluk, aralık, telefon ve e-posta kuralları uygulamanın kendi şemalarından gelir. Belirsiz değer tahmin edilmez, hata olur.
- * "@/…" adlarını çözen bir yükleyici gerekir (scripts/excel-aktar.mjs kurar; testlerde register-alias.mjs).
+ * İki kullanan: komut satırı (scripts/excel-aktar.mjs) ve panel ekranı (src/modules/properties/listing-import.ts).
+ * "@/…" adlarını çözen bir yükleyici gerekir (komut satırında excel-aktar.mjs kurar; testlerde register-alias.mjs).
  * Testler: tests/unit/excel-aktar.test.mjs
  */
 import { createHash, scryptSync } from 'node:crypto';
@@ -163,7 +164,12 @@ const secenek = (etiketler, gizli = false) => {
     const m = metinOku(h);
     if (m.hata) return m;
     const v = harita.get(slugify(m.v));
-    return v === undefined ? olmaz(gizli ? `listede yok (${Object.values(etiketler).join(', ')})` : `${goster(m.v)} listede yok`) : deger(v);
+    if (v !== undefined) return deger(v);
+    const adlar = Object.values(etiketler);
+    if (gizli) return olmaz(`listede yok (${adlar.join(', ')})`);
+    const aranan = slugify(m.v);
+    const yakin = aranan.length > 2 ? adlar.filter((ad) => slugify(ad).includes(aranan)) : [];
+    return olmaz(`${goster(m.v)} listede yok${yakin.length ? `; yakın değerler: ${yakin.join(', ')}` : ` (${adlar.join(', ')})`}`);
   };
 };
 const ilanTuru = secenek(LISTING_TYPE_LABELS);
@@ -171,11 +177,16 @@ const musteriTipi = secenek(CUSTOMER_TYPE_LABELS, true); // müşteri sayfasınd
 const KAT_ADLARI = { ...FLOOR_LABELS, bahce: 'Bahçe', giris: 'Giriş', zemin: 'Zemin', cati: 'Çatı', villa: 'Villa', bodrum: 'Bodrum' };
 const katAdi = secenek({ ...Object.fromEntries(Object.entries(FLOOR_LABELS).filter(([k]) => !/^\d/.test(k))) });
 const katKisa = secenek(Object.fromEntries(Object.entries(KAT_ADLARI).filter(([k]) => !/^\d/.test(k))));
+const KAT_SECENEK = Object.entries(KAT_ADLARI).filter(([k]) => !/^\d/.test(k)).map(([, ad]) => ad);
 const kat = (h) => {
   const n = tamSayi(h);
   if (!n.hata) return n.v >= 1 ? deger(String(n.v)) : olmaz('0 yerine Zemin ya da Giriş yazın');
-  const k = katKisa(h);
-  return k.hata ? katAdi(h) : k;
+  for (const cevir of [katKisa, katAdi]) {
+    const k = cevir(h);
+    if (!k.hata) return k;
+  }
+  const m = metinOku(h);
+  return m.hata ? m : olmaz(`${goster(m.v)} listede yok (yalnız rakam: 1, 2, 3 …; ya da ${KAT_SECENEK.join(', ')})`);
 };
 const paraBirimi = (h) => {
   const m = metinOku(h);
@@ -185,6 +196,15 @@ const paraBirimi = (h) => {
 };
 const DURUMLAR = { yayinda: 'Yayında', satildi: 'Satıldı', kiralandi: 'Kiralandı', beklemede: 'Beklemede' };
 const durum = secenek(DURUMLAR);
+/** Seçmeli sütunlar ve kabul edilen değerler (panel ekranındaki liste); kurallarla aynı kaynaktan */
+export const kabulEdilenler = (tipler) =>
+  [
+    ['tur', Object.values(LISTING_TYPE_LABELS)],
+    ['tip', tipler.map((t) => t.name)],
+    ['currency', ['TRY', 'USD', 'EUR']],
+    ['floor', ['1', '2', '3', ...KAT_SECENEK]],
+    ['durum', Object.values(DURUMLAR)],
+  ].map(([k, degerler]) => ({ sutun: ILAN_SUTUN[k].ad, degerler }));
 
 const AYLAR = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
 /** Gün: tarih hücresi, GG.AA.YYYY, YYYY-AA-GG, "5 Ocak 2024". GG/AA/YYYY yalnız gün 12'den büyükse (ay/gün sırası belirsiz). */
@@ -294,10 +314,25 @@ function okuyucu(sayfa, satir) {
   };
 }
 
-function yerBul(o, h, durumu, mahallesizKabul) {
+const yerAra = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
+
+/** Dosyadaki satırların geçtiği ilçeler: mahalle listesi büyük olduğundan panel yalnız bunların mahallelerini okur */
+export function gerekenIlceler(ham, { iller, ilceler }) {
+  const { harita } = basliklar('ilan', ham[0]);
+  const adlar = new Map();
+  for (const { hucreler } of ham.slice(1)) {
+    const h = {};
+    for (const [k, v] of hucreler) if (harita.has(k) && v.t === 'metin') h[harita.get(k)] = v.v;
+    if (h.il && h.ilce && h.mahalle) adlar.set(JSON.stringify([slugify(h.il), slugify(h.ilce)]), h);
+  }
+  const out = new Set();
+  for (const h of adlar.values()) for (const c of yerAra(iller, h.il)) for (const d of yerAra(ilceler.filter((x) => x.city_id === c.id), h.ilce)) out.add(d.id);
+  return [...out];
+}
+
+function yerBul(o, h, durumu, secim) {
   const bos = { city_id: null, district_id: null, neighborhood_id: null };
   const [il, ilce, mahalle] = ['il', 'ilce', 'mahalle'].map((k) => o.al(k));
-  const ara = (liste, ad) => liste.filter((x) => [x.slug, slugify(x.name)].includes(slugify(ad)));
   // Aynı ilçede aynı adlı yerler varsa yazılan tür ("Mah.", "Köyü") belirler; yine de belirsizse satır hata verir. Semt tek mahalleye bağlıysa o mahalle yazılır
   const mahalleAra = (liste, ad) => {
     const ayni = placeMatches(liste, ad, (x) => x.name, (x) => x.kind === 'koy');
@@ -312,24 +347,40 @@ function yerBul(o, h, durumu, mahallesizKabul) {
     else if (!h.il) o.uyari('il', 'boş; yayından önce panelde seçilmeli');
     return bos;
   }
-  const c = ara(durumu.iller, il);
+  const c = yerAra(durumu.iller, il);
   if (c.length !== 1) return o.hata('il', `${goster(il)} yer listesinde yok`), bos;
   if (!ilce) {
     if (h.mahalle) o.hata('ilce', 'boş, ama mahalle yazılmış');
     else if (!h.ilce) o.uyari('ilce', 'boş; yayından önce panelde seçilmeli');
     return { ...bos, city_id: c[0].id };
   }
-  const d = ara(durumu.ilceler.filter((x) => x.city_id === c[0].id), ilce);
+  const d = yerAra(durumu.ilceler.filter((x) => x.city_id === c[0].id), ilce);
   if (d.length !== 1) return o.hata('ilce', `${goster(ilce)} bu ilin ilçe listesinde yok`), bos;
   const yer = { ...bos, city_id: c[0].id, district_id: d[0].id };
   if (!mahalle) return yer;
   const m = mahalleAra(durumu.mahalleler.filter((x) => x.district_id === d[0].id), sade(mahalle));
   if (m.length === 1) return { ...yer, neighborhood_id: m[0].id };
   const neden = `${goster(mahalle)} bu ilçenin mahalle listesinde ${m.length ? 'birden çok kez var' : 'yok'}`;
-  if (mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);
-  else o.hata('mahalle', `${neden} (mahallesiz yazmak için --mahallesiz-kabul)`);
+  if (secim.mahallesizKabul) o.uyari('mahalle', `${neden}; ilan mahallesiz yazılır`);
+  else o.hata('mahalle', `${neden} (${secim.mahallesizIpucu ?? 'mahallesiz yazmak için --mahallesiz-kabul'})`);
   return yer;
 }
+
+/**
+ * Metinde telefon ya da e-posta (tekrar sayıları sınırlı: uzun metinde de doğrusal). Yaygın yazımları yakalar, hepsini değil.
+ * Başında 0 / 90 / 0090 olan numarada hanelerin nasıl bölündüğüne bakılmaz; gün.ay.yıl ile başlayan sayı dizisi numara sayılmaz.
+ */
+const AYRAC = String.raw`[\s().\/_\-\u2010-\u2015\u2212]`;
+const ILETISIM = new RegExp(
+  [
+    String.raw`(?<!\d)(?!\d\d[.\/\-][01]\d[.\/\-](?:19|20)\d\d)(?:(?:00|\+)?90|0)${AYRAC}{0,3}[2-5](?:${AYRAC}{0,3}\d){9}(?!\d)`,
+    String.raw`(?<!\d)5\d{2}${AYRAC}{0,3}\d{3}${AYRAC}{0,3}\d{2}${AYRAC}{0,3}\d{2}(?!\d)`,
+    // Baştaki 0'ı yazılmamış sabit hat: yalnız 3-3-2-2 bölünmüşse (fiyat ve ada / parsel ile karışmasın)
+    String.raw`(?<!\d)[2-4]\d{2}[\s)\-]{1,3}\d{3}[\s\-]{1,3}\d{2}[\s\-]{1,3}\d{2}(?!\d)`,
+    String.raw`[\p{L}\p{N}_.+\-]@(?:[\p{L}\p{N}_\-]{1,63}\.){1,4}\p{L}{2}`,
+  ].join('|'),
+  'iu',
+);
 
 function ilanSatiri(satir, durumu, secim) {
   const { h } = satir;
@@ -370,7 +421,14 @@ function ilanSatiri(satir, durumu, secim) {
     total_floors: o.al('total_floors', tamSayi),
   });
   const adres = o.sema(adresSemasi, { address: o.al('address'), latitude: null, longitude: null });
-  const yer = yerBul(o, h, durumu, secim.mahallesizKabul);
+  const yer = yerBul(o, h, durumu, secim);
+  if (secim.adresYasak && adres?.address) o.hata('address', secim.adresYasak);
+  if (secim.iletisimDenetle) {
+    if (ILETISIM.test(adres?.address ?? '')) o.hata('address', 'telefon ya da e-posta var; kişi bilgisi alınmaz, hücrede yalnız adres kalsın');
+    // Başlık sitede görünür ve ilanın işlem kaydına da yazılır: uyarı yetmez
+    if (ILETISIM.test(veri?.title ?? '')) o.hata('title', 'telefon ya da e-posta var; başlıktan silin');
+    if (ILETISIM.test(veri?.description ?? '')) o.uyari('description', 'telefon ya da e-posta var; bu metin sitede görünür, mal sahibinin bilgisiyse silin');
+  }
   if (satir.hatalar.length) return;
   if (!h.price) o.uyari('price', 'boş; yayından önce panelde girilmeli');
   if (veri.title !== baslik) o.uyari('title', 'HTML etiketi silindi');
@@ -420,7 +478,8 @@ const ORNEK = {
 /**
  * @param {{ ilan?: object[], musteri?: object[] }} sayfalar okunmuş satırlar; ilki başlık
  * @param {object} durumu ofisin veritabanındaki hâli (excel-aktar.mjs › durumOku)
- * @param {{ mahallesizKabul?: boolean, simdi: Date }} secim
+ * @param {{ mahallesizKabul?: boolean, simdi: Date, mahallesizIpucu?: string, adresYasak?: string | null, copIpucu?: string, iletisimDenetle?: boolean }} secim
+ *   Son dördünü yalnız panel verir: mahalle hatasındaki öneri, dolu açık adresin hata metni, çöp kutusundaki ilanda ne yapılacağı, metinde telefon / e-posta denetimi
  */
 export function planla(sayfalar, durumu, secim) {
   const satirlar = [];
@@ -448,7 +507,7 @@ export function planla(sayfalar, durumu, secim) {
   }
 
   // Aynı portföy numarası: içerik de aynıysa fazlası yinelenendir, farklıysa hangisinin doğru olduğu bilinmez
-  const imza = (s) => JSON.stringify(Object.keys(ILAN_SUTUN).map((k) => s.h[k] ?? null));
+  const imza = (s) => createHash('sha256').update(JSON.stringify(Object.keys(ILAN_SUTUN).map((k) => s.h[k] ?? null))).digest('hex');
   const gruplar = Map.groupBy(satirlar.filter((s) => s.portfoy && s.sayfa === 'ilan'), (s) => s.portfoy);
   for (const grup of gruplar.values()) {
     if (grup.length === 1) continue;
@@ -488,7 +547,7 @@ export function planla(sayfalar, durumu, secim) {
         : s.dosyada
           ? ['dosyada', s.dosyada]
           : eski
-            ? ['ofiste', `daha önce aktarılmış${eski.silinmis ? ' (şimdi çöp kutusunda)' : ''}`]
+            ? ['ofiste', `daha önce aktarılmış${eski.silinmis ? ` (şimdi çöp kutusunda)${secim.copIpucu ? `; ${secim.copIpucu}` : ''}` : ''}`]
             : silinen.has(id)
               ? ['ofiste', 'daha önce aktarılmış, kişisel verisi sonradan silinmiş']
               : s.sayfa === 'musteri' && s.telefon && ofisTel.has(s.telefon)

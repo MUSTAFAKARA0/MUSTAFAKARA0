@@ -100,6 +100,20 @@ Yayındaki ilanın altında **Uygun müşteriler** bölümü, kriterleri bu ilan
 
 **Çöp kutusu:** silinen ilan sitede görünmez, geri yüklenebilir. **Kalıcı olarak sil** geri alınamaz.
 
+### Excel'den ilan alma
+
+Elinizdeki ilan listesini tek seferde panele alırsınız: **İlanlar › Excel'den al** (ilan ekleyebilen herkes).
+
+1. **Boş şablonu indir** ile sütun başlıklarını alın, ilanlarınızı alt satırlara yazıp Excel (.xlsx) ya da CSV olarak kaydedin. En fazla 4 MB ve 500 ilan. Formül yerine değer yazın; Durum sütununda **Yayında** yazan satırlar alınır. İlan Türü, Emlak Tipi, Para Birimi, Kat ve Durum sütunlarına yazabileceğiniz değerler ekrandaki **Kabul edilen değerler** listesindedir. Arsada imar türü seçilir: yalnız "Arsa" değil, **Konut İmarlı Arsa**, **Ticari İmarlı Arsa** ya da **Sanayi Arsası** yazın. Katı rakamla yazın (5).
+2. **Dosya seç** deyin. Panel satırları tek tek gösterir: **Eklenecek, Hatalı, Dosyada yinelenen, Ofiste zaten var, Sınırı aşıyor, Atlandı**. Hatalı satırda hangi sütunun neden kabul edilmediği yazar. Bu aşamada hiçbir ilan eklenmez.
+3. Dosyayı düzeltip yeniden seçin ya da **hatalı satırı atla** kutusunu işaretleyin, sonra **… ilanı taslak olarak ekle** düğmesiyle onaylayın.
+
+İlanlar **taslak** gelir; fotoğraflarını ekleyip yayınlarsınız. Taslaklar da paketinizin ilan sınırına sayılır; sınır aşılıyorsa hiçbiri eklenmez. Portföy numarası aynı kalan ilan yeniden eklenmez, var olan ilan değişmez: aynı dosyayı güvenle yeniden yükleyebilirsiniz. Panele elle girilmiş ilanlar portföy numarasıyla tanınmaz; başlığı ve fiyatı aynıysa yalnız uyarı çıkar.
+
+**Yanlış listeyi aldıysanız:** taslakları silmek tek başına yetmez; çöp kutusundaki ilan da "Ofiste zaten var" sayılır. Ofis sahibi ya da yönetici ilanları **çöp kutusundan kalıcı olarak silsin**, sonra düzelttiğiniz dosyayı yeniden yükleyin. Birkaç ilan yanlışsa silmeden panelden düzeltmek daha kolaydır.
+
+Müşteri ve mal sahibi bilgisi alınmaz: bu bilgileri dosyaya yazmayın. Tanınmayan sütunlar okunmaz. Başlıkta ya da açık adreste telefon ya da e-posta bulunursa satır hatalı sayılır, açıklamada bulunursa uyarı çıkar. Bu denetim yaygın yazımları yakalar, hepsini değil; kişi adını da tanımaz. Dosyayı göndermeden kendiniz de bakın. Yüklenen dosya saklanmaz.
+
 ## Müşteri ilişkileri
 
 ### Müşteriler
@@ -185,7 +199,9 @@ Logo, site simgesi, şirket adı, slogan, ticari unvan, hizmet bölgesi, tanıt�
 | Sayfalar | Sayfaların görünürlüğü ve başlıkları |
 | SEO görünürlüğü / İletişim | Sitenin arama motorlarına açık ya da kapalı olması, genel başlık; telefon, e-posta, adres |
 | Alan Adı | Kendi alan adınızı bağlama |
-| Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş |
+| Geçmiş | Yayın sürümleri; **Geri yükle** ile eski sürüme dönüş, **Farkı gör** ile karşılaştırma |
+
+**Sürümleri karşılaştırma:** Geçmiş sekmesinde **Farkı gör**, o sürümde bir öncekine göre neyin değiştiğini listeler. Üstteki **Sürümleri karşılaştır** kutusundan istediğiniz iki sürümü ya da **Taslak** ile **Yayındaki site**yi seçip **Farkı göster** deyin; yayınlamadan önce neyin değişeceğini böyle görürsünüz. Liste sayfa ve bölüm başlıklarıyla gelir; her satırda **Eklendi, Silindi, Taşındı** ya da **Değişti** ile eski ve yeni hâli yazar. Karşılaştırma siteyi değiştirmez. İlanlar, blog yazıları ve sayfa metinleri site sürümüne dahil olmadığından listede yer almaz.
 
 **Alan adı bağlama:** alan adını ekleyin → gösterilen TXT kaydını alan adı sağlayıcınızda oluşturup **Doğrula** deyin → yönlendirme kaydını ekleyip **Bağlantıyı kontrol et** deyin. Durum **Aktif** olunca site bu adreste açılır. DNS yayılması 48 saati bulabilir.
 
