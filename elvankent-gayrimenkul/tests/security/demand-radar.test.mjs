@@ -788,12 +788,13 @@ describe('TR Talep Radar yetki ve gizlilik', () => {
         '_crm_radar_secondary',
         '_crm_radar_stats',
         'crm_radar',
+        'crm_radar_customers',
         'crm_radar_trend',
       ],
     );
     for (const [name, definer, config, volatility, anonExec, authExec, publicExec] of rows) {
       assert.equal(definer, 'false', `${name}: SECURITY INVOKER`);
-      assert.equal(config, 'search_path=""', `${name}: boş search_path`);
+      assert.equal(config, name === 'crm_radar_customers' ? 'search_path="",plan_cache_mode=force_custom_plan' : 'search_path=""', `${name}: boş search_path`);
       const pure = [
         '_crm_radar_cell',
         '_crm_radar_count',

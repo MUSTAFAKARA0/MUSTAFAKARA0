@@ -21,7 +21,8 @@ import { MIN_SAMPLE } from '@/modules/crm/analytics-period';
 import { getMembers } from '@/modules/crm/admin-queries';
 import type { Enums } from '@/types/supabase';
 import { RadarFilterForm, RadarGeneral, RadarNotices, RadarProfile, RadarSectionNav, RadarTrendView } from '@/components/admin/radar/radar-sections';
-import { canExportDemandRadar, getDemandRadar, getDemandTrend, type RadarResult } from '@/modules/crm/radar';
+import { canExportDemandRadar, canListRadarCustomers, getDemandRadar, getDemandTrend, type RadarResult } from '@/modules/crm/radar';
+import { radarListHref } from '@/modules/crm/radar-list';
 import { RADAR_TREND_MIN_DAYS, type RadarSnapshot, type RadarTrend } from '@/modules/crm/radar-shared';
 import { isGapSection, parseRadarQuery, radarMapPoints, radarRpcFilters, radarSearch, radarView, type RadarQuery } from '@/modules/crm/radar-view';
 import { RadarGapSection, RadarGapSkeleton } from '@/components/admin/radar/radar-gap';
@@ -531,6 +532,8 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
   const cityName = cities.find((c) => c.id === q.filters.city_id)?.name ?? null;
   const districtName = districts.find((d) => d.id === q.filters.district_id)?.name ?? null;
   const visibility = await visibilityText(ctx, q);
+  // Sayıdan listeye: fonksiyon bu veritabanında yoksa sayılar bağlantısız kalır. Eğilimde ekrandaki dönem sabit tarihle taşınır
+  const list = (await canListRadarCustomers(ctx)) ? (cell: string) => radarListHref(q, cell, period) : null;
   const exportHref = canExportDemandRadar(ctx) ? `/api/admin/analitik/talep?${radarSearch(q, { bolum: null }, false).toString()}` : null;
   const keep: Record<string, string | undefined> = Object.fromEntries([['sekme', 'talep'], ...radarSearch(q, {}, false).entries()]);
 
@@ -552,15 +555,15 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
   } else if (isGapSection(q.section) && snap?.data) {
     body = (
       <Suspense key={radarSearch(q, {}, false).toString()} fallback={<RadarGapSkeleton q={q} />}>
-        <RadarGapSection ctx={ctx} q={q} visibility={visibility} />
+        <RadarGapSection ctx={ctx} q={q} visibility={visibility} list={list} />
       </Suspense>
     );
   } else if (q.section === 'egilim' && trend?.data) {
-    body = <RadarTrendView data={trend.data} visibility={visibility} />;
+    body = <RadarTrendView data={trend.data} visibility={visibility} list={list} />;
   } else if (snap?.data && q.section === 'profil') {
     const typeName = (id: number) => tax?.propertyTypes.find((t) => t.id === id)?.name ?? `Tür #${id}`;
     const featureName = (id: number) => tax?.features.find((f) => f.id === id)?.label ?? `Özellik #${id}`;
-    body = <RadarProfile data={snap.data} q={q} typeName={typeName} featureName={featureName} visibility={visibility} />;
+    body = <RadarProfile data={snap.data} q={q} typeName={typeName} featureName={featureName} visibility={visibility} list={list} />;
   } else if (snap?.data) {
     const level = snap.data.meta.level;
     // Mahalle düzeyinde yalnız tablodaki mahallelerin noktası okunur
@@ -592,6 +595,7 @@ async function DemandTab({ ctx, sp, nav }: { ctx: OrgContext; sp: SP; nav: React
         visibility={visibility}
         map={{ points, missing, attribution: mapCfg.attribution, maxZoom: mapCfg.maxZoom }}
         exportHref={exportHref}
+        list={list}
       />
     );
   } else body = null;

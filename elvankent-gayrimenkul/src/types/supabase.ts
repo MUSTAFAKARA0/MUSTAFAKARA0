@@ -3549,6 +3549,10 @@ export type Database = {
         Args: { p_org: string; p_filters?: Json }
         Returns: Json
       }
+      crm_radar_customers: {
+        Args: { p_org: string; p_filters: Json; p_cell?: string; p_from?: string; p_to?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       digest_claim: {
         Args: { p_now?: string; p_limit?: number }
         Returns: { run_id: number; user_id: string; organization_id: string; local_date: string; attempt: number }[]
