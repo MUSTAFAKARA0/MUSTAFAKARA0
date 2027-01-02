@@ -1,5 +1,6 @@
 'use server';
 
+import { getCrmMode } from '@/modules/crm/customers';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -84,7 +85,9 @@ export async function saveCustomer(id: string | null, input: CustomerInput): Pro
     const data = customerSchema.parse(input);
     if (id) {
       await assertOwned(ctx, 'customers', id);
-      const { data: saved, error } = await ctx.supabase.from('customers').update(data).eq('id', id).is('anonymized_at', null).select('id');
+      const update = ctx.supabase.from('customers').update(data).eq('id', id);
+      // Sütun müşteri yönetimi paketiyle gelir; eski şemada koşul eklenmez
+      const { data: saved, error } = await ((await getCrmMode(ctx)).available ? update.is('anonymized_at', null) : update).select('id');
       assertNoDbError(error);
       if (!saved?.length) throw new ActionError('Bu müşteri kartı artık düzenlenemiyor. Sayfayı yenileyin.', 'conflict');
       refresh('/admin/musteriler', `/admin/musteriler/${id}`);

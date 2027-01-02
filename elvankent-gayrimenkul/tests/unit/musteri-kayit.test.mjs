@@ -14,7 +14,10 @@ const M = uuid(10);
 const KART = { full_name: 'Deneme Müşteri', phone: '0532 000 00 00', email: null, notes: null };
 const cagri = (yontem) => ortam.ag.calls.filter((c) => c.method === yontem && c.table === 'customers');
 
-beforeEach(() => ortam.sifirla({ izinler: ['leads.create', 'leads.update'] }));
+beforeEach(() => {
+  ortam.sifirla({ izinler: ['leads.create', 'leads.update'] });
+  ortam.cevap['GET crm_settings'] = [{ agent_scope: 'own' }];
+});
 
 test('MK-01 kişisel bilgileri silinmiş karta kayıt yazılmaz: istek koşulludur ve eşleşme yoksa başarı dönmez', async () => {
   ortam.cevap['GET customers'] = [{ id: M, organization_id: ORG }];
@@ -31,6 +34,15 @@ test('MK-02 olağan kart kaydı başarı döner', async () => {
   ortam.cevap['PATCH customers'] = [{ id: M }];
   const r = await e.saveCustomer(M, KART);
   assert.equal(r.ok, true, JSON.stringify(r));
+});
+
+test('MK-04 müşteri yönetimi paketi kurulu olmayan şemada kayıt koşulsuz çalışır', async () => {
+  ortam.cevap['GET crm_settings'] = { status: 404, body: { code: 'PGRST205', message: 'yok', details: null, hint: null } };
+  ortam.cevap['GET customers'] = [{ id: M, organization_id: ORG }];
+  ortam.cevap['PATCH customers'] = [{ id: M }];
+  const r = await e.saveCustomer(M, KART);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(cagri('PATCH')[0].params.has('anonymized_at'), false);
 });
 
 test('MK-03 aynı telefonda birden çok kart varsa yeni müşteri yine "kayıtlı" diye reddedilir', async () => {

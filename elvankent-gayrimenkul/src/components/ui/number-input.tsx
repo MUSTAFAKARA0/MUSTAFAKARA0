@@ -26,7 +26,7 @@ export function NumberInput({
       autoComplete="off"
       value={display}
       onChange={(e) => {
-        onValueChange(wholeDigits(e.target.value));
+        onValueChange(wholeDigits(e.target.value, (e.nativeEvent as InputEvent).inputType === 'insertText'));
       }}
     />
   );

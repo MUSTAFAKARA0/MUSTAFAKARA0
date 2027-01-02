@@ -121,4 +121,4 @@ Geri yükleme komutu (yeni/boş veritabanına):
 ```bash
 pg_restore --no-owner --dbname "postgresql://postgres:SIFRE@db.PROJE.supabase.co:5432/postgres" yedek-v1-TARIH.dump
 ```
-Supabase projesine tam geri yükleme için Supabase'in "Restore to a new project" / PITR özelliği önerilir (roller ve auth şeması dahil).
+Bu komut nesnelerin sahibini değiştirir ve yeni Supabase projesinde baştan sona denenmemiştir; bkz. `docs/BACKUP_RESTORE.md` "Tam geri yükleme". Supabase projesine tam geri yükleme için Supabase'in "Restore to a new project" / PITR özelliği önerilir (roller ve auth şeması dahil).

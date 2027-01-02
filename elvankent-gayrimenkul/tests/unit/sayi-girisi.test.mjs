@@ -18,3 +18,8 @@ test('SG-01 sondaki kuruş atılır, binlik ayraçlar sayıyı değiştirmez', (
     ['', ''],
   ]) assert.equal(wholeDigits(metin), beklenen, metin);
 });
+
+test('SG-02 tuşla yazılan virgül kutudaki sayıyı kısaltmaz', () => {
+  assert.equal(wholeDigits('4.250.0,00', true), '4250000');
+  assert.equal(wholeDigits('1.250,', true), '1250');
+});
