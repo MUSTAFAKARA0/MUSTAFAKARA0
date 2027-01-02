@@ -284,5 +284,17 @@ test('HB-5: davet başka hesabın oturumunda onay kutusu olmadan kullanılmaz', 
   await plain.getByLabel('Yeni şifre (tekrar)').fill(PASSWORD);
   await plain.getByRole('button', { name: 'Hesabımı etkinleştir' }).click();
   await expect(plain.getByTestId('switch-account')).toContainText(A, { timeout: 15_000 });
+  // Kutu, araya giren bir hatadan sonra da durur ve davet tamamlanabilir
+  const send = async (confirm: string) => {
+    await plain.getByLabel('Yeni şifre', { exact: true }).fill(PASSWORD);
+    await plain.getByLabel('Yeni şifre (tekrar)').fill(confirm);
+    await plain.getByRole('checkbox').check();
+    await plain.getByRole('button', { name: 'Hesabımı etkinleştir' }).click();
+  };
+  await send(`${PASSWORD}-farkli`);
+  await expect(plain.getByRole('alert').filter({ hasText: 'eşleşmiyor' })).toBeVisible({ timeout: 15_000 });
+  await send(PASSWORD);
+  await plain.waitForURL((u) => u.pathname.startsWith('/admin') && u.pathname !== '/admin/davet', { timeout: 30_000 });
+  await expectSession(plain, C);
   await plain.context().close();
 });

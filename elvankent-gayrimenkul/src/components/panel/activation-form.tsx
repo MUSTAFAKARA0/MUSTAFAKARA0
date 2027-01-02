@@ -33,6 +33,9 @@ export function ActivationForm() {
   const [state, action, pending] = useActionState<ActivationState, FormData>(activateInvitation, {});
   const [show, setShow] = useState(false);
   const [memberPassword, setMemberPassword] = useState('');
+  // Sunucu onay istediyse kutu sonraki yanıtlarda da (şifre hatası, kod adımı) durur
+  const [asked, setAsked] = useState<string | undefined>(undefined);
+  if (state.sessionEmail !== undefined && state.sessionEmail !== asked) setAsked(state.sessionEmail);
 
   useEffect(() => {
     const value = readToken();
@@ -129,7 +132,7 @@ export function ActivationForm() {
             <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" minLength={10} />
           </Field>
         )}
-        <SwitchNotice email={state.sessionEmail ?? preview.sessionEmail} />
+        <SwitchNotice email={asked ?? preview.sessionEmail} />
         {state.error && (
           <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
             {state.error}
@@ -173,7 +176,7 @@ export function ActivationForm() {
       <Field label="Yeni şifre (tekrar)" htmlFor="confirm">
         <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={10} />
       </Field>
-      <SwitchNotice email={state.sessionEmail ?? preview.sessionEmail} />
+      <SwitchNotice email={asked ?? preview.sessionEmail} />
       {state.error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}

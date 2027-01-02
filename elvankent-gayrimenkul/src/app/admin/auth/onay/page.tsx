@@ -4,9 +4,11 @@ import Link from '@/components/common/intent-link';
 import { AuthCard } from '@/components/panel/auth-card';
 import { PlatformAuthCard } from '@/components/panel/platform-auth-card';
 import { Button } from '@/components/ui/button';
+import { createSessionClient } from '@/lib/supabase/server';
+import { openSessionUser } from '@/platform/auth/account-link';
 import { getSessionScope, getSessionUser } from '@/platform/auth/session';
 
-// same-origin: kod başka siteye sızmaz, düğmenin isteği de bu siteden geldiğini taşıyabilir
+// same-origin: adres başka siteye gönderilmez, düğmenin isteği de bu siteden geldiğini taşıyabilir
 export const metadata: Metadata = { title: 'Hesap değişikliğini onaylayın', referrer: 'same-origin' };
 
 const FIELDS = ['code', 'token_hash', 'type', 'next'] as const;
@@ -20,7 +22,8 @@ export default async function ConfirmAccountPage({ searchParams }: PageProps<'/a
   });
   const session = await getSessionUser();
   if (!fields.some(([name]) => name === 'code' || name === 'token_hash')) redirect('/admin/giris');
-  // Oturum bu arada kapandıysa soracak bir şey yok: bağlantı olağan yoldan açılır
+  // Oturum bu arada kapandıysa soracak bir şey yok: bağlantı olağan yoldan açılır. Oturum okunamadıysa hata ekranı çıkar
+  if (!session && (await openSessionUser(await createSessionClient()))) throw new Error('Oturum okunamadı');
   if (!session) redirect(`/admin/auth/callback?${new URLSearchParams(fields.map(([name, value]) => [name, value]))}`);
 
   const Card = params.next === '/platform/sifre-yenile' ? PlatformAuthCard : AuthCard;
