@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = params.get('token_hash');
   if (params.get('code') || tokenHash) {
     const open = await openSessionUser(await createSessionClient());
-    if (open && (open === 'unknown' || !accountLinkMatches(params.get(ACCOUNT_LINK_PARAM), open.id, tokenHash))) {
+    if (open && (open === 'unknown' || params.get('code') || !accountLinkMatches(params.get(ACCOUNT_LINK_PARAM), open.id, tokenHash))) {
       const ask = new URL('/admin/auth/onay', request.url);
       for (const name of ['code', 'token_hash', 'type', 'next']) {
         const value = params.get(name);

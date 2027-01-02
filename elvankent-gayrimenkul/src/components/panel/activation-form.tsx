@@ -129,7 +129,7 @@ export function ActivationForm() {
             <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" minLength={10} />
           </Field>
         )}
-        <SwitchNotice email={preview.sessionEmail} />
+        <SwitchNotice email={state.sessionEmail ?? preview.sessionEmail} />
         {state.error && (
           <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
             {state.error}
@@ -173,7 +173,7 @@ export function ActivationForm() {
       <Field label="Yeni şifre (tekrar)" htmlFor="confirm">
         <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={10} />
       </Field>
-      <SwitchNotice email={preview.sessionEmail} />
+      <SwitchNotice email={state.sessionEmail ?? preview.sessionEmail} />
       {state.error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}

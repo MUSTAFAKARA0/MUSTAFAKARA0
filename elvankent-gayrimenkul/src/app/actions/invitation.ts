@@ -46,6 +46,8 @@ export interface ActivationState {
   declined?: boolean;
   /** Ekip daveti: hesapta iki adımlı doğrulama var, kod da girilmeli */
   mfaRequired?: boolean;
+  /** Onay istenen açık hesap: ekran açıldıktan sonra oturum değiştiyse kutu bununla çizilir */
+  sessionEmail?: string;
 }
 
 const SWITCH_REQUIRED = 'Bu tarayıcıda başka bir hesabın oturumu açık. Devam etmek için hesap değişikliğini onaylayın.';
@@ -80,9 +82,12 @@ export async function activateInvitation(_prev: ActivationState, formData: FormD
   const token = formData.get('token');
   if (!isInvitationTokenFormat(token)) return { error: INVALID, invalid: true };
   // Açık oturum başka hesaba aitse davet kullanılmadan önce onay şarttır (ret oturumu değiştirmez)
-  if (formData.get('intent') !== 'decline' && formData.get('switch_account') !== '1' && (await openSessionUser(await createSessionClient()))) {
+  if (formData.get('switch_account') !== '1' && (await openSessionUser(await createSessionClient()))) {
     const preview = await inspectInvitation(token);
-    if (preview.ok && preview.sessionEmail !== undefined) return { error: SWITCH_REQUIRED };
+    // Geçersiz davet aşağıda kendi yolunda reddedilir; öteki okuma hatalarında onay durumu bilinmediği için durulur
+    if (!preview.ok && preview.error !== INVALID) return { error: preview.error };
+    const declining = preview.ok && preview.kind === 'member' && formData.get('intent') === 'decline';
+    if (preview.ok && preview.sessionEmail !== undefined && !declining) return { error: SWITCH_REQUIRED, sessionEmail: preview.sessionEmail };
   }
   // Ekip daveti (G-4): kabul / ret ayrı modülde yürür; değilse sahip daveti yolu aşağıda aynen sürer
   const memberAnswer = await answerMemberInvite(token, formData);

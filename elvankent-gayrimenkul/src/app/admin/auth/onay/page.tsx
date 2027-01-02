@@ -26,7 +26,7 @@ export default async function ConfirmAccountPage({ searchParams }: PageProps<'/a
   const Card = params.next === '/platform/sifre-yenile' ? PlatformAuthCard : AuthCard;
   const stay = (await getSessionScope()) === 'platform' ? '/platform' : '/admin';
   return (
-    <Card title="Başka bir hesaba geçilsin mi?" description={`Açık oturum: ${session.user.email ?? ''}`}>
+    <Card title="Başka bir hesaba geçilsin mi?" description={session.user.email ? `Açık oturum: ${session.user.email}` : undefined}>
       <form method="post" action="/admin/auth/callback" className="space-y-5" data-testid="account-switch">
         {fields.map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

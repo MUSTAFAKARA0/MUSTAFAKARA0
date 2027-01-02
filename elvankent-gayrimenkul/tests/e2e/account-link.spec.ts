@@ -10,7 +10,7 @@ import { freshTotp } from '../security/totp.mjs';
  *
  *  HB-1  Şifre yenileme: başka hesabın bağlantısı açılınca oturum aynı kalır, kod kullanılmaz; düğmeyle hesap değişir
  *  HB-2  Oturum yokken ve aynı hesabın e-postasındaki bağlantıda soru yok (bugünkü akış)
- *  HB-3  Onay yalnız bu sitenin formuyla verilir; bozuk etiket soruyu atlatmaz
+ *  HB-3  Onay yalnız bu sitenin formuyla verilir; etiket eşleşmezse soru yine çıkar
  *  HB-4  İki adımlı doğrulaması olan hesap ve platform yolu: onaydan sonra da kod / platform girişi istenir
  *  HB-5  Sahip daveti ve ekip daveti: onay kutusu işaretlenmeden davet kullanılmaz, oturum değişmez
  *
@@ -169,7 +169,7 @@ test('HB-2: oturum yokken ve aynı hesabın e-postasındaki bağlantıda soru so
   await page.context().close();
 });
 
-test('HB-3: onay yalnız bu sitenin formuyla verilir; bozuk etiket soruyu atlatmaz', async ({ browser }) => {
+test('HB-3: onay yalnız bu sitenin formuyla verilir; etiket eşleşmezse soru yine çıkar', async ({ browser }) => {
   const page = await freshPage(browser);
   await signIn(page, A);
   const link = await recovery(B);
@@ -271,7 +271,7 @@ test('HB-5: davet başka hesabın oturumunda onay kutusu olmadan kullanılmaz', 
     await page.context().close();
   }
 
-  // Oturum yokken onay kutusu çıkmaz
+  // Oturum yokken onay kutusu çıkmaz; ekran açıkken başka sekmede giriş yapılırsa gönderince çıkar
   const plain = await freshPage(browser);
   const C = mail('c');
   const token = randomBytes(32).toString('base64url');
@@ -279,5 +279,10 @@ test('HB-5: davet başka hesabın oturumunda onay kutusu olmadan kullanılmaz', 
   await plain.goto(`/admin/davet#t=${token}`);
   await expect(plain.getByTestId('activation-form')).toBeVisible({ timeout: 15_000 });
   await expect(plain.getByTestId('switch-account')).toHaveCount(0);
+  await signIn(await plain.context().newPage(), A);
+  await plain.getByLabel('Yeni şifre', { exact: true }).fill(PASSWORD);
+  await plain.getByLabel('Yeni şifre (tekrar)').fill(PASSWORD);
+  await plain.getByRole('button', { name: 'Hesabımı etkinleştir' }).click();
+  await expect(plain.getByTestId('switch-account')).toContainText(A, { timeout: 15_000 });
   await plain.context().close();
 });

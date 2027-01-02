@@ -34,7 +34,7 @@ export function accountLinkSuffix(userId: string | undefined, tokenHash: string)
 /** Bu tarayıcıdaki açık oturumun hesabı; oturum yoksa null. Auth sunucusuna ulaşılamazsa 'unknown' (oturum yok sayılmaz). */
 export async function openSessionUser(supabase: DB): Promise<User | 'unknown' | null> {
   const { data, error } = await supabase.auth.getUser();
-  if (isAuthRetryableFetchError(error)) return 'unknown';
+  if (isAuthRetryableFetchError(error) || error?.status === 429) return 'unknown';
   // Geçersiz ya da süresi dolmuş oturum, oturum yok demektir
   if (error || !data.user) return null;
   return data.user;
