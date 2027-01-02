@@ -1,5 +1,6 @@
 'use server';
 
+import { localPath } from '@/lib/local-path';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { cookies } from 'next/headers';
@@ -48,7 +49,7 @@ const loginSchema = z.object({
 function safeNext(next: FormDataEntryValue | null): string {
   const value = typeof next === 'string' ? next : '';
   if (value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
-  return /^\/(admin|onizleme)(\/|\?|$)/.test(value) ? value : DEFAULT_ADMIN_LANDING;
+  return /^\/(admin|onizleme)(\/|\?|$)/.test(value) && /^\/(admin|onizleme)(\/|$)/.test(localPath(value)) ? value : DEFAULT_ADMIN_LANDING;
 }
 
 /** Oturumun alanını (platform / ofis) işaretler — bkz. SESSION_SCOPE_COOKIE */

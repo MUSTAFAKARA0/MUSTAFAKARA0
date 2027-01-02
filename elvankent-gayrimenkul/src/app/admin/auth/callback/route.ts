@@ -1,3 +1,4 @@
+import { localPath } from '@/lib/local-path';
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import type { EmailOtpType } from '@supabase/supabase-js';
@@ -8,7 +9,7 @@ const OTP_TYPES: EmailOtpType[] = ['recovery', 'invite', 'magiclink', 'email', '
 function safeNext(value: string | null): string {
   // KARAY platform şifre yenileme sayfası: yalnızca bu tam adres (platform konsoluna DEĞİL)
   if (value === '/platform/sifre-yenile') return value;
-  return value && /^\/admin(\/|\?|$)/.test(value) && !value.startsWith('//') ? value : DEFAULT_ADMIN_LANDING;
+  return value && /^\/admin(\/|\?|$)/.test(value) && /^\/admin(\/|$)/.test(localPath(value)) && !value.startsWith('//') ? value : DEFAULT_ADMIN_LANDING;
 }
 
 /**

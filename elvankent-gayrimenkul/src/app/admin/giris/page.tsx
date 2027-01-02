@@ -1,3 +1,4 @@
+import { localPath } from '@/lib/local-path';
 import type { Metadata } from 'next';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: 'Giriş' };
 /** Yalnızca ofis paneli adreslerine dönülür (platforma asla; açık yönlendirme yok) */
 function safeNext(value: string | undefined): string {
   if (!value || value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
-  return /^\/admin(\/|\?|$)/.test(value) && !value.startsWith('/admin/giris') ? value : DEFAULT_ADMIN_LANDING;
+  return /^\/admin(\/|\?|$)/.test(value) && /^\/admin(\/|$)/.test(localPath(value)) && !value.startsWith('/admin/giris') ? value : DEFAULT_ADMIN_LANDING;
 }
 
 export default async function LoginPage({ searchParams }: PageProps<'/admin/giris'>) {

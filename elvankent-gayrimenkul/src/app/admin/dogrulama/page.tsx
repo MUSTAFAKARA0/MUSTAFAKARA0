@@ -1,3 +1,4 @@
+import { localPath } from '@/lib/local-path';
 import type { Metadata } from 'next';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { redirect } from 'next/navigation';
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: 'İki adımlı doğrulama', robots: {
 /** Yalnızca panel içi göreli adreslere dönülür (açık yönlendirme engeli) */
 function safeNext(value: string | undefined): string {
   if (!value || value.startsWith('//') || value.includes('\\')) return DEFAULT_ADMIN_LANDING;
-  return /^\/(admin|platform)(\/|\?|$)/.test(value) ? value : DEFAULT_ADMIN_LANDING;
+  return /^\/(admin|platform)(\/|\?|$)/.test(value) && /^\/(admin|platform)(\/|$)/.test(localPath(value)) ? value : DEFAULT_ADMIN_LANDING;
 }
 
 export default async function MfaPage({ searchParams }: PageProps<'/admin/dogrulama'>) {
