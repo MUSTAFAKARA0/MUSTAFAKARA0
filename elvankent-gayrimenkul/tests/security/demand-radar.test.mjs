@@ -525,7 +525,7 @@ describe('TD eğilim (crm_radar_trend)', () => {
     make('AN1', '2026-08-01T10:00:00+03:00', D1, 'cancelled', { anon: true });
     parts.push(ev('AN1', 1, 'created', '2026-08-01T10:00:00+03:00', D1));
     parts.push(ev('AN1', 2, 'anonymized', '2026-11-15T10:00:00+03:00', D1, 'cancelled'));
-    // LATE1: 10.12 15:00 karşılandı → as_of (10.12 12:00) SONRASI: sayılmaz; as_of bugün olunca sayılır
+    // LATE1: 10.12 15:00 karşılandı → as_of (10.12 12:00) SONRASI: sayılmaz; as_of 14.12 olunca haftalık seride sayılır
     make('LATE1', '2026-08-01T10:00:00+03:00', D1, 'fulfilled');
     parts.push(ev('LATE1', 1, 'created', '2026-08-01T10:00:00+03:00', D1));
     parts.push(ev('LATE1', 2, 'status', '2026-12-10T15:00:00+03:00', D1, 'fulfilled'));
@@ -579,6 +579,8 @@ describe('TD eğilim (crm_radar_trend)', () => {
 
   test('TD-13 karşılanan / iptal', async (t) => {
     if (skip) return t.skip(skip);
+    // Sabit an (14.12 haftası): "bugün" kullanılırsa aralık bitince beklenen sayılar değişir
+    const ARALIK = '2026-12-14T09:00:00.000Z';
     const d = ok(await trend(x.u.owner.client, x.id));
     // GF 5 karşılandı, GC 5 iptal (Kasım). R1 son olay etkin; AN1 anonimleştirme; LATE1 Aralık (tamamlanmamış kova) → sayılmaz
     assert.deepEqual([d.totals.fulfilled, d.totals.cancelled], [cnt(5), cnt(5)]);
@@ -589,11 +591,11 @@ describe('TD eğilim (crm_radar_trend)', () => {
       undefined,
       'Aralık kovası raporlanmaz',
     );
-    // as_of bugün de Aralık içinde: LATE1 hâlâ sayılmaz
-    assert.deepEqual(ok(await trend(x.u.owner.client, x.id, { asOf: new Date().toISOString() })).totals.fulfilled, cnt(5));
-    // Haftalık 02.11–13.12, as_of bugün (14.12 haftası): 09.11 haftası GF 5, 07.12 haftası LATE1 1 → bastırılır;
+    // as_of 14.12 de Aralık içinde: LATE1 hâlâ sayılmaz
+    assert.deepEqual(ok(await trend(x.u.owner.client, x.id, { asOf: ARALIK })).totals.fulfilled, cnt(5));
+    // Haftalık 02.11–13.12, as_of 14.12 haftası: 09.11 haftası GF 5, 07.12 haftası LATE1 1 → bastırılır;
     // ikincil bastırma: seride tek bastırılmış hücre → en küçük görünür (09.11 haftası 5) de bastırılır; dönem toplamı 6 görünür
-    const wk = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-02', to: '2026-12-13', asOf: new Date().toISOString() }));
+    const wk = ok(await trend(x.u.owner.client, x.id, { from: '2026-11-02', to: '2026-12-13', asOf: ARALIK }));
     assert.deepEqual(
       wk.series.map((s) => [s.start, s.fulfilled.suppressed ? 'gizli' : s.fulfilled.customers]),
       [
@@ -607,7 +609,7 @@ describe('TD eğilim (crm_radar_trend)', () => {
     );
     assert.deepEqual(wk.totals.fulfilled, cnt(6));
     // Aralık penceresi (tamamlanmış haftalar 30.11 ve 07.12): yalnız LATE1 → dönem toplamı da bastırılır (TR-11)
-    const dec = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-01', to: '2026-12-31', asOf: new Date().toISOString() }));
+    const dec = ok(await trend(x.u.owner.client, x.id, { from: '2026-12-01', to: '2026-12-31', asOf: ARALIK }));
     assert.deepEqual(dec.totals.fulfilled, HID);
     // 19.10–15.11 (dört hafta): R1'in pencere içindeki son olayı (05.11 karşılandı) → sayılır (tekrar üretilebilir geçmiş)
     const mid = ok(await trend(x.u.owner.client, x.id, { from: '2026-10-19', to: '2026-11-15' }));
