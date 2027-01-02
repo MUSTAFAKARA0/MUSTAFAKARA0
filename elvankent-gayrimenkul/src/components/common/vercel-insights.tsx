@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useSyncExternalStore } from 'react';
 import { hasAnalyticsConsent } from '@/components/common/cookie-consent';
+import { isAccountLinkUrl } from '@/lib/account-link-url';
 
 /** Ölçüm kütüphaneleri yalnızca onay verilince yüklenir: onaysız ziyaretçinin ilk betik paketine girmezler (mobil performans) */
 const Analytics = dynamic(() => import('@vercel/analytics/next').then((m) => m.Analytics));
@@ -34,6 +35,8 @@ function gate<T>(event: T): T | null {
   if (!hasAnalyticsConsent()) return null;
   // Sunum sayfaları ölçülmez: eski biçimli bağlantıda erişim anahtarı adres yolundadır, ölçüm servisine gitmemelidir
   if (isPresentationUrl((event as { url?: unknown } | null)?.url)) return null;
+  // Hesap bağlantısı sayfaları da ölçülmez: tek kullanımlık kod adrestedir
+  if (isAccountLinkUrl((event as { url?: unknown } | null)?.url)) return null;
   return event;
 }
 

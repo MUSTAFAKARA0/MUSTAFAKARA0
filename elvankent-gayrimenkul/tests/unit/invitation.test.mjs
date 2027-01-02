@@ -176,7 +176,8 @@ describe('INV-11/12/13 e-posta, kiracı ve rol bağı', () => {
     assert.match(code, /\.set\(ACTIVE_ORG_COOKIE, claim\.organization_id,/);
     assert.doesNotMatch(code, /formData\.get\('(organization|org|organization_id|organizationId|role|next|redirect)/);
     const keys = [...code.matchAll(/formData\.get\('([a-z_]+)'\)/g)].map((m) => m[1]).sort();
-    assert.deepEqual(keys, ['confirm', 'password', 'token']);
+    // intent ve switch_account yalnız onayı taşır: hesap ya da ofis seçmez
+    assert.deepEqual(keys, ['confirm', 'intent', 'password', 'switch_account', 'token']);
     // Platform tarafı: e-posta / kullanıcı / rol istemciden alınmaz
     assert.match(read('src/app/actions/platform.ts'), /export async function sendOwnerInvitationAction\(orgId: string\)/);
     assert.match(fn('platform_send_owner_invitation'), /from public\.organization_members m join auth\.users u on u\.id = m\.user_id\s+where m\.organization_id = p_org and m\.role = 'owner' and m\.status = 'active'/);

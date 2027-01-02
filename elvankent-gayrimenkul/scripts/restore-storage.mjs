@@ -59,6 +59,13 @@ if (existsSync(manifestFile)) {
 }
 
 const CONTENT_TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.avif': 'image/avif', '.svg': 'image/svg+xml' };
+/** Uzantısız özgün fotoğraf (media-originals/…/original): tür ilk baytlardan; kova yalnız görsel türlerini kabul eder */
+const sniffType = (b) =>
+  b.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'image/jpeg'
+  : b.subarray(0, 4).toString('hex') === '89504e47' ? 'image/png'
+  : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp'
+  : /^ftypavi[fs]$/.test(b.toString('latin1', 4, 12)) ? 'image/avif'
+  : 'application/octet-stream';
 function* files(dir, base = '') {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
@@ -85,7 +92,7 @@ for (const bucket of readdirSync(from).filter((d) => statSync(path.join(from, d)
       verified++;
     } else unverified++;
     if (!apply) continue;
-    const contentType = CONTENT_TYPES[path.extname(rel).toLowerCase()] ?? 'application/octet-stream';
+    const contentType = CONTENT_TYPES[path.extname(rel).toLowerCase()] ?? sniffType(buf);
     const { error } = await db.storage.from(bucket).upload(rel, buf, { contentType, upsert: overwrite });
     if (!error) uploaded++;
     else if (/exists|Duplicate/i.test(error.message)) exists++;

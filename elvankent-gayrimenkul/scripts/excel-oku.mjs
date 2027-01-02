@@ -121,7 +121,8 @@ export function* xml(s) {
         const oz = {};
         // Yapışkan arama: beklenen biçim görülmediği yerde hemen durur, uzun etiketi baştan taramaz
         const nitelik = /\s+([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
-        for (nitelik.lastIndex = ad.length; ic.slice(nitelik.lastIndex).trim(); ) {
+        const son = ic.trimEnd().length;
+        for (nitelik.lastIndex = ad.length; nitelik.lastIndex < son; ) {
           const m = nitelik.exec(ic);
           if (!m) throw new Dur('.xlsx içindeki XML bozuk');
           oz[yerel(m[1])] = coz(m[2] ?? m[3]);

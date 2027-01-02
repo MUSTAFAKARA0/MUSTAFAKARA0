@@ -14,6 +14,7 @@ import { freePrefix } from '../support/org-prefix.mjs';
  *          Taşan içerik telefonda yerleşim genişliğini (innerWidth) büyütür; bu yüzden ölçü, istenen genişliğe göredir.
  *
  *  ILT-02  Aynı sitelerin ana sayfası, alt bilgisi ve KVKK sayfası uzun e-posta ve bağlantıyla da 360 px'e sığar.
+ *  ILT-04  Uzun ofis adında da telefonda menü düğmesi kendi yerinde kalır: dokununca menü açılır.
  *  ILT-03  Çerez tablosunda sözcükler ortadan bölünmez; sığmayan tablo kendi kutusunda kayar.
  *
  * Geçici ofisler test sonunda silinir. Yalnız yerel veritabanı.
@@ -135,5 +136,29 @@ test('ILT-03 çerez tablosunda sözcük bölünmez, sayfa taşmaz (360 ve 1440 p
     expect(cells, 'çerez tablosu').toBeGreaterThan(5);
     expect(split, `${width} px: bölünen sözcükler`).toEqual([]);
     expect(await page.evaluate(() => innerWidth)).toBe(width);
+  }
+});
+
+test('ILT-04 uzun ofis adında menü düğmesi dokununca menüyü açar (her tasarım ailesi, 320 / 390 px)', async ({ page }) => {
+  test.setTimeout(300_000);
+  const ad = 'Uzun Adlı Örnek Gayrimenkul Danışmanlık';
+  for (const s of SITES) {
+    const r = await service!.from('organization_settings').update({ display_name: ad }).eq('organization_id', s.orgId);
+    if (r.error) throw r.error;
+  }
+  for (const s of SITES) {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`http://${s.host}:${PORT}/iletisim?w=${width}`);
+      const where = `${s.family ?? 'ailesiz'} · ${width} px`;
+      const ust = await page.getByRole('button', { name: 'Menüyü aç' }).evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+      });
+      expect.soft(ust, `${where}: düğmenin ortasında başka öğe var`).toBe(true);
+      if (!ust) continue;
+      await page.getByRole('button', { name: 'Menüyü aç' }).tap();
+      await expect(page.getByRole('dialog'), where).toBeVisible();
+    }
   }
 });

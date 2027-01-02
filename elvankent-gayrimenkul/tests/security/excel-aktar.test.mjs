@@ -154,7 +154,8 @@ describe('EXS Excel aktarımı', { concurrency: false }, () => {
     assert.deepEqual([m[1].email, m[1].notes, m[1].assigned_to], ['iki@example.test', "O'nun notu \\ $$ :degisken\nikinci satır", null]);
     for (const t of ['notifications', 'notification_deliveries', 'match_events', 'tasks', 'leads']) assert.equal(ok(await service.from(t).select('*').eq('organization_id', A.id)).length, 0, t);
     assert.deepEqual([ofisOzeti(B), genelOzet()], once);
-    assert.doesNotMatch(readFileSync(ilkIslem, 'utf8'), /Kurgusal|0555|example/, 'işlem dosyasında kişisel veri yok');
+    // Rastgele kimlik ve özetler çıkarılır: onaltılık dizide "0555" rastlantıyla geçebilir
+    assert.doesNotMatch(readFileSync(ilkIslem, 'utf8').replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|\b[0-9a-f]{32,}\b|exceltest-[0-9a-f]{6}/g, ''), /Kurgusal|0555|example/, 'işlem dosyasında kişisel veri yok');
   });
 
   it('EXS-04 ikinci çalıştırma', async () => {

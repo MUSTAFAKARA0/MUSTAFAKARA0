@@ -39,6 +39,7 @@ test('kaynaktaki her okumanın hatası alınır', () => {
 
 /** Hatada boş değere dönen okumalar: ekranda "kayıt yok" yazmadığı elle bakıldı. Yeni satır eklemeden önce readOrThrow düşünün */
 const REVIEWED_EMPTIED = {
+  'platform/auth/account-link.ts openSessionUser': 'geçersiz ya da süresi dolmuş oturum: oturum yok demektir; Auth sunucusuna ulaşılamaması ayrı döner',
   'app/actions/media.ts originalExists': 'yeni yükleme adresi istenir; depodaki dosya bir kez yazılır',
   'app/admin/(panel)/abonelik/page.tsx SubscriptionPage': 'yalnız eksik tablo: özellik listesi çıkmaz',
   'app/admin/(panel)/layout.tsx PanelLayout': 'rozet ve abonelik şeridi çıkmaz, panel açılır',

@@ -1,6 +1,7 @@
 'use client';
 
 import { Input } from '@/components/ui/form-controls';
+import { wholeDigits } from '@/lib/whole-digits';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 
@@ -25,8 +26,7 @@ export function NumberInput({
       autoComplete="off"
       value={display}
       onChange={(e) => {
-        const digits = e.target.value.replace(/\D/g, '').slice(0, 13).replace(/^0+(?=\d)/, '');
-        onValueChange(digits);
+        onValueChange(wholeDigits(e.target.value, (e.nativeEvent as InputEvent).inputType === 'insertText'));
       }}
     />
   );

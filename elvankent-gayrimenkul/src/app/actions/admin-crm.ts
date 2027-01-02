@@ -1,5 +1,6 @@
 'use server';
 
+import { getCrmMode } from '@/modules/crm/customers';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -67,7 +68,7 @@ export type CustomerInput = z.input<typeof customerSchema>;
 async function findCustomer(ctx: OrgContext, phone: string | null | undefined, email: string | null | undefined) {
   const digits = (phone ?? '').replace(/\D/g, '').slice(-10);
   if (digits.length === 10) {
-    const { data } = await readOrThrow('Müşteriler', ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).eq('phone_key', digits).is('deleted_at', null).maybeSingle());
+    const { data } = await readOrThrow('Müşteriler', ctx.supabase.from('customers').select('id').eq('organization_id', ctx.org.id).eq('phone_key', digits).is('deleted_at', null).order('created_at').limit(1).maybeSingle());
     if (data) return data.id;
   }
   if (email) {
@@ -84,8 +85,11 @@ export async function saveCustomer(id: string | null, input: CustomerInput): Pro
     const data = customerSchema.parse(input);
     if (id) {
       await assertOwned(ctx, 'customers', id);
-      const { error } = await ctx.supabase.from('customers').update(data).eq('id', id);
+      const update = ctx.supabase.from('customers').update(data).eq('id', id);
+      // Sütun müşteri yönetimi paketiyle gelir; eski şemada koşul eklenmez
+      const { data: saved, error } = await ((await getCrmMode(ctx)).available ? update.is('anonymized_at', null) : update).select('id');
       assertNoDbError(error);
+      if (!saved?.length) throw new ActionError('Bu müşteri kartı artık düzenlenemiyor. Sayfayı yenileyin.', 'conflict');
       refresh('/admin/musteriler', `/admin/musteriler/${id}`);
       return { id };
     }

@@ -159,7 +159,7 @@
         "expressive/light": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120",
         "expressive/dark": "720af0e85207ae59adfa2d6d6501cfdc7cd8387f71f0c3c33976d900e09a5120"
       },
-      "patternCss": "f13d4b43a856b6fbed1d60372a158190a28aa9fc8fc1c971b1455c3e9b43c747"
+      "patternCss": "d1a9f3eae0b3e25ad65b77b90529bcb8809d2652284815c31659174d5c87a5fb"
     },
     "architectural": {
       "compiled": "044b9575c02eaf88c7698f6bbff80216ba0bf43c755bfc39bb456be01a7e7abc",
@@ -223,7 +223,7 @@
     "map/map-first": "7a4182d56fa68e5dcd78e0abb8605d4c991fcd8c66c97d7bf194fd97e5c6edca",
     "gallery/grid": "bc3202c34d60cc7262de7078ff31c237e80c0677da883e1ca7c2b1fa0accdf11",
     "gallery/carousel": "d9011e68f31ef93a246e8d34a165e19eba7b9a658af48ece6327e03d132669e0",
-    "header/transparent": "081cbf25312063a26c3b2d6060c5a4f41010ff485013b9b202f8634a98b5f06d",
+    "header/transparent": "7a3830ad3e6327854d872150ab9e23eaefc72fd16393eccdb97d0aec35716ddc",
     "header/structured": "67a4e7fa5ded7a9cf5c3ec00a0cb7fe7fd1620e105de4e1360bcca6f4c84e74f",
     "header/search-bar": "c486a7773cc0a9a07391c6c251f13cf37395c75fcf97a630d69cae464c3bcb59",
     "footer/editorial": "dae438d0b4e7496affd3648e50b2dab392405db75302d81053c9db285dcc3d12",
