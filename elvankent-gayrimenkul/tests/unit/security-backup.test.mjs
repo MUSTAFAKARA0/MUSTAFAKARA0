@@ -20,9 +20,10 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -496,6 +497,34 @@ describe('BK-04 restore-storage.mjs SHA-256 doğrulaması', () => {
       assert.match(r.stderr, /--target=127\.0\.0\.1:9/);
       assert.doesNotMatch(r.stdout, /GERİ YÜKLEME/);
     }
+  });
+  test('uzantısız özgün fotoğraf kendi türüyle yüklenir (kova yalnız görsel türlerini kabul eder)', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'karay-restore-'));
+    const klasor = path.join(dir, 'media-originals', 'org');
+    const ornek = {
+      jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]),
+      png: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      webp: Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1'),
+      avif: Buffer.from('\0\0\0\x20ftypavif', 'latin1'),
+    };
+    for (const [tur, govde] of Object.entries(ornek)) {
+      mkdirSync(path.join(klasor, tur), { recursive: true });
+      writeFileSync(path.join(klasor, tur, 'original'), govde);
+    }
+    const turler = {};
+    const sunucu = createServer((req, res) => {
+      turler[req.url.split('/').at(-2)] = req.headers['content-type'];
+      req.resume().on('end', () => res.writeHead(200, { 'content-type': 'application/json' }).end('{"Key":"x","Id":"x"}'));
+    });
+    await new Promise((ok) => sunucu.listen(0, '127.0.0.1', ok));
+    const host = `127.0.0.1:${sunucu.address().port}`;
+    const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://${host}`, SUPABASE_SERVICE_ROLE_KEY: 'birim-test' };
+    for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'NODE_USE_ENV_PROXY']) delete env[k];
+    const cikis = await new Promise((ok) => spawn(process.execPath, [root + 'scripts/restore-storage.mjs', `--from=${dir}`, '--apply', `--target=${host}`], { env }).on('close', ok));
+    sunucu.close();
+    rmSync(dir, { recursive: true });
+    assert.equal(cikis, 0);
+    assert.deepEqual(turler, { avif: 'image/avif', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' });
   });
 });
 
