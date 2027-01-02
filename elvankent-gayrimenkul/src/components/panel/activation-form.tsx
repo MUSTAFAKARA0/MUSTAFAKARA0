@@ -14,6 +14,19 @@ function readToken(): string | null {
   return match?.[1] ?? null;
 }
 
+/** Bu tarayıcıda başka hesabın oturumu açıksa: kabul edince oturum değişir, önce onay alınır (sunucu da denetler) */
+function SwitchNotice({ email }: { email: string | undefined }) {
+  if (email === undefined) return null;
+  return (
+    <label className="flex items-start gap-3 rounded-2xl border border-border px-4 py-3 text-[13px] leading-relaxed" data-testid="switch-account">
+      <input type="checkbox" name="switch_account" value="1" required className="mt-1 size-4 shrink-0 accent-primary" />
+      <span>
+        Bu tarayıcıda {email ? <span className="font-semibold break-all">{email}</span> : 'başka bir hesabın'} oturumu açık. Daveti kabul edince bu oturumdan davetin hesabına geçilmesini onaylıyorum.
+      </span>
+    </label>
+  );
+}
+
 export function ActivationForm() {
   const [token, setToken] = useState<string | null>(null);
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
@@ -116,6 +129,7 @@ export function ActivationForm() {
             <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" minLength={10} />
           </Field>
         )}
+        <SwitchNotice email={preview.sessionEmail} />
         {state.error && (
           <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
             {state.error}
@@ -159,6 +173,7 @@ export function ActivationForm() {
       <Field label="Yeni şifre (tekrar)" htmlFor="confirm">
         <Input id="confirm" name="confirm" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={10} />
       </Field>
+      <SwitchNotice email={preview.sessionEmail} />
       {state.error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}

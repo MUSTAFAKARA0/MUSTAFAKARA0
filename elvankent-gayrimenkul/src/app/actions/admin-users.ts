@@ -7,6 +7,7 @@ import { isUuid } from '@/lib/utils';
 import { createServiceClient, type DB } from '@/lib/supabase/server';
 import { ActionError, assertNoDbError, ForbiddenError, NotFoundError, runAction, type ActionResult } from '@/platform/actions';
 import { logSecurityEvent, logSecurityEventStrict } from '@/platform/audit';
+import { accountLinkSuffix } from '@/platform/auth/account-link';
 import { ROLES, type OrgRole } from '@/platform/auth/permissions';
 import { requirePermission, type OrgContext } from '@/platform/auth/session';
 import { memberInvitationsAvailable, sendMemberInvitation } from '@/modules/platform/invitations/member';
@@ -445,7 +446,7 @@ function recoveryLinkSender(service: DB, targetEmail: string, origin: string, ki
     const { data, error } = await service.auth.admin.generateLink({ type: 'recovery', email: targetEmail });
     const tokenHash = data?.properties?.hashed_token;
     if (error || !tokenHash) return { ok: false };
-    const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent('/admin/sifre-yenile')}`;
+    const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent('/admin/sifre-yenile')}${accountLinkSuffix(data.user?.id, tokenHash)}`;
     const sent = await sendPasswordResetEmail(targetEmail, {
       link,
       platform: false,

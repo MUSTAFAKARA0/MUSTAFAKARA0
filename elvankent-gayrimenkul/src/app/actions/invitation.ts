@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getRequestFingerprint } from '@/lib/request';
 import { createServiceClient, createSessionClient } from '@/lib/supabase/server';
 import { logSecurityEvent } from '@/platform/audit';
+import { openSessionUser } from '@/platform/auth/account-link';
 import { authPasswordErrorMessage, passwordSchema } from '@/platform/auth/password-policy';
 import { writeSessionScopeCookie } from '@/platform/auth/scope-cookie';
 import { ACTIVE_ORG_COOKIE } from '@/platform/auth/session';
@@ -32,11 +33,12 @@ const RATE_LIMITED = 'Kısa sürede çok fazla deneme yapıldı. Lütfen birkaç
 const UNAVAILABLE = 'Hesap etkinleştirme şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.';
 
 export type InvitationPreview =
-  | { ok: true; kind: 'account'; email: string; organization: string; expiresAt: string }
+  | { ok: true; kind: 'account'; email: string; organization: string; expiresAt: string; sessionEmail?: string }
   /** Ekip daveti: mode "create" → şifre belirlenir; "signin" → mevcut şifreyle onaylanır */
-  | { ok: true; kind: 'member'; mode: 'create' | 'signin'; email: string; organization: string; role: string; expiresAt: string }
+  | { ok: true; kind: 'member'; mode: 'create' | 'signin'; email: string; organization: string; role: string; expiresAt: string; sessionEmail?: string }
   | { ok: false; error: string };
 
+/** sessionEmail: bu tarayıcıda açık olan BAŞKA hesap; davet kabul edilirse oturum değişeceği için önce kişinin onayı istenir */
 export interface ActivationState {
   error?: string;
   invalid?: boolean;
@@ -46,7 +48,18 @@ export interface ActivationState {
   mfaRequired?: boolean;
 }
 
+const SWITCH_REQUIRED = 'Bu tarayıcıda başka bir hesabın oturumu açık. Devam etmek için hesap değişikliğini onaylayın.';
+
 export async function inspectInvitation(token: unknown): Promise<InvitationPreview> {
+  const preview = await readInvitation(token);
+  if (!preview.ok) return preview;
+  const open = await openSessionUser(await createSessionClient());
+  if (!open) return preview;
+  const email = open === 'unknown' ? '' : (open.email ?? '');
+  return email.toLowerCase() === preview.email.toLowerCase() ? preview : { ...preview, sessionEmail: email };
+}
+
+async function readInvitation(token: unknown): Promise<InvitationPreview> {
   if (!isInvitationTokenFormat(token)) return { ok: false, error: INVALID };
   const service = createServiceClient();
   if (!service) return { ok: false, error: UNAVAILABLE };
@@ -66,6 +79,11 @@ export async function inspectInvitation(token: unknown): Promise<InvitationPrevi
 export async function activateInvitation(_prev: ActivationState, formData: FormData): Promise<ActivationState> {
   const token = formData.get('token');
   if (!isInvitationTokenFormat(token)) return { error: INVALID, invalid: true };
+  // Açık oturum başka hesaba aitse davet kullanılmadan önce onay şarttır (ret oturumu değiştirmez)
+  if (formData.get('intent') !== 'decline' && formData.get('switch_account') !== '1' && (await openSessionUser(await createSessionClient()))) {
+    const preview = await inspectInvitation(token);
+    if (preview.ok && preview.sessionEmail !== undefined) return { error: SWITCH_REQUIRED };
+  }
   // Ekip daveti (G-4): kabul / ret ayrı modülde yürür; değilse sahip daveti yolu aşağıda aynen sürer
   const memberAnswer = await answerMemberInvite(token, formData);
   if (memberAnswer) return memberAnswer;

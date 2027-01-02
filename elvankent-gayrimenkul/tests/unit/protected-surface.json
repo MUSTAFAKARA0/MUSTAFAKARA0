@@ -1893,6 +1893,13 @@
   "siteNoindex",
   "siteTitle"
  ],
+ "src/platform/auth/account-link.ts": [
+  "ACCOUNT_LINK_PARAM",
+  "accountLinkMatches",
+  "accountLinkSuffix",
+  "accountLinkTag",
+  "openSessionUser"
+ ],
  "src/platform/auth/landing.ts": [
   "DEFAULT_ADMIN_LANDING"
  ],

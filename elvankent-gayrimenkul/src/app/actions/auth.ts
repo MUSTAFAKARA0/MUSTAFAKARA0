@@ -2,6 +2,7 @@
 
 import { localPath } from '@/lib/local-path';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { accountLinkSuffix } from '@/platform/auth/account-link';
 import { DEFAULT_ADMIN_LANDING } from '@/platform/auth/landing';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
@@ -231,7 +232,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
         const tokenHash = data?.properties?.hashed_token;
         // Hesap yoksa (veya Auth hatası) e-posta gönderilmez; yanıt zaten aynıdır
         if (linkError || !tokenHash) return;
-        const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent(next)}`;
+        const link = `${origin}/admin/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=${encodeURIComponent(next)}${accountLinkSuffix(data.user?.id, tokenHash)}`;
         const sent = await sendPasswordResetEmail(parsed.data, { link, platform: platformReset, idempotencyKey: `password-reset/${createHash('sha256').update(tokenHash).digest('hex').slice(0, 32)}` });
         // Ayrıntı yalnızca güvenli tanımlayıcılarla loglanır (bağlantı / token / e-posta yok)
         if (!sent.ok && !sent.skipped) console.error('[password-reset] email failed', { provider: sent.provider, error: sent.error, attempts: sent.attempts });
